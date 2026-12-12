@@ -1,6 +1,7 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
+import Cell from './Cell.astro';
 interface Props {
   columns: string[];
   rows: string[][];
@@ -11,19 +12,19 @@ const { columns, rows, binaryColumns = 0 } = Astro.props;
 <div class="comparison">
   <table>
     <thead>
-      <tr>{columns.map(name => <th scope="col">{name}</th>)}</tr>
+      <tr>{columns.map(name => <th scope="col"><Cell value={name} /></th>)}</tr>
     </thead>
     <tbody>
       {rows.map(row => <tr>
         {row.map((value, i) =>
-          <td>{i < binaryColumns ? <code>{value}</code> : value}</td>)}
+          <td><Cell {value} binary={i < binaryColumns} /></td>)}
       </tr>)}
     </tbody>
   </table>
   {rows.map(row => <dl>
     {row.map((value, i) => <>
-      <dt>{columns[i]}</dt>
-      <dd>{i < binaryColumns ? <code>{value}</code> : value}</dd>
+      <dt><Cell value={columns[i]} /></dt>
+      <dd><Cell {value} binary={i < binaryColumns} /></dd>
     </>)}
   </dl>)}
 </div>
@@ -35,7 +36,6 @@ const { columns, rows, binaryColumns = 0 } = Astro.props;
   dl:last-child { border-bottom: 1px solid; }
   dt { font-weight: 600; }
   dd { margin: 0; }
-  code { font: 500 1em/1.5 var(--mono); }
   @container (max-width: 24rem) {
     .comparison table { display: none; }
     dl {

@@ -5,6 +5,12 @@ import { decode, samples } from '../../logic/numbers';
 const first = decode(0xc1540000n, 32);
 const labels = ['Sign', 'Exponent field E', 'Fraction field F'];
 const starts = [31, 30, 22];
+// Astro treats the contents of a literal math element as raw text.
+// Only these two numeric fields change when the reader edits a bit.
+const equation = `<math>
+  <msub><mn data-significand>${first.significand}</mn><mn>2</mn></msub>
+  <mo>×</mo><msup><mn>2</mn><mn data-power>${first.power}</mn></msup>
+</math>`;
 ---
 <figure id="word-inspector" class="lab floating" aria-label="IEEE 754 word inspector">
   <figcaption><span class="fig-id">03</span> Read the fields of a floating-point word</figcaption>
@@ -43,7 +49,7 @@ const starts = [31, 30, 22];
   <div class="explanation" role="status" aria-atomic="true">
     <strong data-result>{first.headline}</strong>
     <span data-info>{first.detail}</span>
-    <code><span data-equation>{first.equation}</span><sup>{first.power}</sup></code>
+    <div data-equation set:html={equation} />
   </div>
   <details>
     <summary>Exact decimal value</summary>
@@ -112,8 +118,9 @@ const starts = [31, 30, 22];
       });
       root.querySelector('[data-result]')!.textContent = value.headline;
       root.querySelector('[data-info]')!.textContent = value.detail;
-      root.querySelector('[data-equation]')!.textContent = value.equation;
-      root.querySelector('sup')!.textContent = value.power;
+      root.querySelector<HTMLElement>('[data-equation]')!.hidden = !value.power;
+      root.querySelector('[data-significand]')!.textContent = value.significand;
+      root.querySelector('[data-power]')!.textContent = value.power;
       root.querySelector('[data-exact]')!.textContent = value.exact;
       root.querySelector('details')!.hidden = ['NaN','Infinity'].includes(value.kind);
     };
@@ -177,8 +184,7 @@ const starts = [31, 30, 22];
     margin-block: .4rem;
     overflow-wrap: anywhere;
   }
-  .explanation code { color: var(--accent); }
-  .floating form label { font-family: var(--mono); }
+  [data-equation] { color: var(--accent); margin-block: .4rem; }
   .floating [role=alert] { font-weight: 650; }
   @media print {
     .floating [data-help] { display: none; }

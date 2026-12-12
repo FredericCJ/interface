@@ -1,6 +1,7 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readout } from '../../logic/readout';
 import Circuit from './Circuit.astro';
 import { signals } from './circuit';
 import Transport from './Transport.astro';
@@ -34,7 +35,8 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
   <Circuit cell={r} {fullAdder} />
   <Transport label={label + ' evaluation'} />
   <div class="explanation" role="status">
-    <strong data-result>{fullAdder ? '1 + 0 + 1 = 10₂' : '1 + 1 = 10₂'}</strong>
+    <strong data-result set:html={readout(
+      fullAdder ? '1 + 0 + 1 = 10₂' : '1 + 1 = 10₂')} />
     <span data-explain>{fullAdder
       ? 'P = 1 and G = 0. Adding the incoming 1 produces S = 0 and H = 1. The OR gate gives a carry of 1.'
       : 'Both inputs are high. XOR gives a sum of 0 and AND gives a carry of 1.'}</span>
@@ -66,6 +68,7 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
   </table>
 </figure>
 <script>
+  import { showReadout } from '../../logic/readout';
   import { full, binary } from '../../logic/adders';
   import { showCircuit } from './circuit';
   import { player } from './player';
@@ -90,7 +93,8 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
         `Second half adder. P = ${p} and carry in = ${cin}. Their sum bit is ${sum} and their carry H is ${h}.`,
         `${mode}. P = ${p}, G = ${g} and H = ${h}. The OR of G and H gives carry out = ${carry}. The sum bit is ${sum}.`,
       ];
-      root.querySelector('[data-result]')!.textContent = inputs().join(' + ') + ' = ' + output;
+      showReadout(root.querySelector('[data-result]')!,
+        inputs().join(' + ') + ' = ' + output);
       root.querySelector('[data-explain]')!.textContent = lines[step];
     }, 1950);
 

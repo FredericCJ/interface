@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+@import '../fonts/serif.css';
+@import './math.css';
+
 .feature-head {
   display: grid;
   grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
@@ -18,6 +21,7 @@
   margin-block: 1rem;
 }
 .feature-head .standfirst {
+  font-family: var(--serif);
   font-size: clamp(1.2rem, 1.55vw, 1.75rem);
   line-height: 1.42;
   text-wrap: pretty;
@@ -42,13 +46,6 @@
 }
 .feature .prose h3 { font-size: 1.55rem; margin-top: 1.4em; }
 .feature .prose strong { font-weight: 650; }
-.feature .prose .formula {
-  font: 500 1.04em/1.7 var(--mono);
-  color: var(--accent);
-  border-left: 3px solid;
-  padding-left: 1em;
-}
-.feature .prose .formula span { display: block; }
 .columns > * + *, .columns > div:not(.comparison) > * + * {
   margin-top: 1.15em;
 }

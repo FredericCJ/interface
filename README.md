@@ -19,9 +19,12 @@ The site and original articles are licensed under the
 
 Each tracked source begins with an SPDX copyright notice and licence
 identifier. JSON files keep these strings in an `_spdx` array. The
-[licence document](LICENSE) is the unmodified GNU text. IBM Plex fonts are
-distributed under the SIL Open Font License. The build includes both
-notices in `fonts.txt`.
+[licence document](LICENSE) is the unmodified GNU text. Lato, JetBrains Mono
+and STIX Two Math are distributed under the SIL Open Font License.
+Article introductions use Utopia Regular or its locally bundled web
+conversion, renamed Interface Text under the
+[Adobe/TUG grant](src/fonts/LicenseRef-Adobe-TUG-2006.txt).
+The build includes all notices in `fonts.txt`.
 
 The light palette uses black on white (21:1) and #0039CE on white
 (8.48:1). The dark palette uses white on black (21:1) and #00DFFF on

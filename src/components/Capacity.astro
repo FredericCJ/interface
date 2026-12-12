@@ -12,7 +12,10 @@
       )}
     </select>
   </div>
-  <output for="capacity" id="equivalent">8,000,000,000,000 B ≈ 7.2760 TiB</output>
+  <output for="capacity" id="equivalent">
+    <math><mn data-bytes>8,000,000,000,000</mn><mspace width=".22em"></mspace><mtext> B</mtext></math>
+    <math><mo> ≈ </mo><mn data-size>7.2760</mn><mspace width=".22em"></mspace><mtext> TiB</mtext></math>
+  </output>
   <p>Divide the byte count by 1,099,511,627,776 to get tebibytes.</p>
 </figure>
 <script>
@@ -20,8 +23,8 @@
   const result = document.querySelector<HTMLOutputElement>('#equivalent')!;
   function convert() {
     const bytes = Number(drive.value) * 10 ** 12;
-    result.value = bytes.toLocaleString('en-US') + ' B ≈ ' +
-      (bytes / 2 ** 40).toFixed(4) + ' TiB';
+    result.querySelector('[data-bytes]')!.textContent = bytes.toLocaleString('en-US');
+    result.querySelector('[data-size]')!.textContent = (bytes / 2 ** 40).toFixed(4);
   }
   drive.onchange = convert;
   convert();

@@ -3,12 +3,18 @@
 
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
+import { unified } from '@astrojs/markdown-remark';
+import remarkMath from 'remark-math';
+import { renderMath } from './src/typography.mjs';
 
 export default defineConfig({
   site: 'https://fredericcj.github.io',
   base: '/interface/',
   trailingSlash: 'always',
   integrations: [mdx()],
-  markdown: { syntaxHighlight: false },
+  markdown: {
+    syntaxHighlight: false,
+    processor: unified({ remarkPlugins: [remarkMath, renderMath] }),
+  },
   devToolbar: { enabled: false },
 });
