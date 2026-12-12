@@ -1,0 +1,86 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { views } from '../../logic/numbers';
+const first = views(0x80000000);
+const names = ['Unsigned', 'Sign and magnitude', 'Two’s complement', 'IEEE 754 binary32'];
+---
+<figure class="word-view">
+  <figcaption>One word, four interpretations</figcaption>
+  <div role="status" aria-atomic="true">
+    <strong data-hex>{first.hex}</strong>
+    <div class="octets">{first.bits.map(b => <span>{b}</span>)}</div>
+    <dl>
+      {names.map((name, i) => <div>
+        <dt>{name}</dt><dd>{first.outputs[i]}</dd>
+      </div>)}
+    </dl>
+  </div>
+  <div class="actions" hidden>
+    <button type="button" data-sign>Flip the MSB</button>
+    <button type="button" data-another>Next word →</button>
+  </div>
+</figure>
+<script>
+  import { views } from '../../logic/numbers';
+  const root = document.querySelector<HTMLElement>('.word-view');
+  if (root) {
+    const words = [0x80000000, 0x3f800000, 0xc1540000, 0xffffffff, 1];
+    let index = 0;
+    let word = words[0];
+    const draw = () => {
+      const { hex, bits, outputs } = views(word);
+      root.querySelector('[data-hex]')!.textContent = hex;
+      root.querySelectorAll('.octets span').forEach((el, i) => {
+        el.textContent = bits[i];
+      });
+      root.querySelectorAll('dd').forEach((el, i) => el.textContent = outputs[i]);
+    };
+    root.querySelector<HTMLButtonElement>('[data-sign]')!.onclick = () => {
+      word = (word ^ 0x80000000) >>> 0;
+      draw();
+    };
+    root.querySelector<HTMLButtonElement>('[data-another]')!.onclick = () => {
+      index = (index + 1) % words.length;
+      word = words[index];
+      draw();
+    };
+    root.querySelector<HTMLElement>('.actions')!.hidden = false;
+  }
+</script>
+<style>
+  .word-view {
+    container-type: inline-size;
+    width: 100%;
+    max-width: 29rem;
+    justify-self: end;
+  }
+  figcaption { font-size: 1.05rem; margin-bottom: .65rem; }
+  strong { color: var(--accent); font: 500 clamp(1.55rem, 9cqi, 2.8rem) var(--mono); }
+  .octets {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: .2rem .7rem;
+    font: 500 1rem var(--mono);
+    margin-top: .35rem;
+  }
+  dl { margin: 1.05rem 0; border-top: 2px solid; }
+  dl div {
+    padding-block: .45rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 .5rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid;
+  }
+  dd { margin: 0; font: 500 1.08rem var(--mono); }
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+  button { padding: .45rem .85rem; border: 1px solid; color: var(--accent); font-weight: 600; }
+  button:hover { text-decoration: underline; }
+  button:first-child { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+  @container (max-width: 23rem) { .octets { grid-template-columns: repeat(2,1fr); } }
+  @container (max-width: 11rem) { .octets { grid-template-columns: 1fr; } }
+  @media (max-width: 46rem) { .word-view { margin: 2rem auto 0; } }
+  @media print { .actions { display: none; } }
+</style>

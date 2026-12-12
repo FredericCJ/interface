@@ -1,0 +1,98 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { binary, signed } from '../../logic/adders';
+import { arithmetic, fmt, places } from '../../logic/numbers';
+import Transport from '../adders/Transport.astro';
+const start = arithmetic(3, 5, true);
+const labels = ['A', 'B', 'B ⊕ M', 'C in', 'Sum', 'C out'];
+const choices = Array.from({ length: 16 }, (_, i) => i);
+---
+<figure class="lab subtract" aria-label="Four-bit adder and subtractor">
+  <figcaption><span class="fig-id">02</span> One control wire, two operations</figcaption>
+  <div class="input-bar" hidden>
+    {['A','B'].map((name,k) =>
+      <label>{name}
+        <select data-operand={name}>
+          {choices.map(i => <option value={i} selected={i === (k ? 5 : 3)}>
+            {binary(i,4)} ({fmt(signed(i,4))})
+          </option>)}
+        </select>
+      </label>)}
+    <label>Operation
+      <select data-op>
+        <option value="1">Subtract</option>
+        <option value="0">Add</option>
+      </select>
+    </label>
+  </div>
+  <p data-control>M = 1. Invert B and set C0 to 1.</p>
+  <table>
+    <caption>Four full adders · carry travels from bit 0 towards bit 3</caption>
+    <thead><tr>
+      <th scope="col">Bit</th>
+      {places.map(i => <th scope="col">{i}</th>)}
+    </tr></thead>
+    <tbody>
+      {start.rows.map((row, j) => <tr>
+        <th scope="row">{labels[j]}</th>
+        {row.split('').map(v => <td>{v}</td>)}
+      </tr>)}
+    </tbody>
+  </table>
+  <Transport label="Trace the adder and subtractor" />
+  <div role="status" class="explanation">
+    <strong data-result>{start.outcome}</strong>
+    <span data-step>0011 + 1010 + 1 gives 1110. {start.flags}</span>
+  </div>
+</figure>
+<script>
+  import { arithmetic } from '../../logic/numbers';
+  import { player } from '../adders/player';
+  const root = document.querySelector<HTMLElement>('.subtract');
+  if (root) {
+    const controls = root.querySelectorAll<HTMLSelectElement>('.input-bar select');
+    const cells = root.querySelectorAll('tbody td');
+    const steps = player(root, 5, step => {
+      const [a, b, m] = Array.from(controls, el => Number(el.value));
+      const { rows, stages, outcome, flags } = arithmetic(a, b, !!m);
+      const action = m ? 'Invert B and set C0 to 1.' : 'Pass B through and set C0 to 0.';
+      root.querySelector('[data-control]')!.textContent = 'M = ' + m + '. ' + action;
+      cells.forEach((cell, index) => {
+        const r = Math.floor(index / 4), col = index % 4;
+        const i = 3 - col;
+        const level = [0, 0, 1, 1 + i, 2 + i, 2 + i][r];
+        cell.textContent = step >= level ? rows[r][col] : '?';
+        cell.classList.toggle('active', step === 1 && level === 1
+          || step >= 2 && step === i + 2 && r !== 1);
+      });
+      const stage = stages[step - 2];
+      const ready = step === 5;
+      const line = rows[0] + ' + ' + rows[2] + ' + ' + m;
+      root.querySelector('[data-result]')!.textContent = ready ? outcome :
+        step === 0 ? rows[0] + (m ? ' − ' : ' + ') + rows[1] : line;
+      root.querySelector('[data-step]')!.textContent = ready
+        ? line + ' gives ' + rows[4] + '. ' + flags
+        : stage ? `Bit ${step-2}. ${stage.a} + ${stage.b} + ${stage.cin} gives sum ${stage.sum} and carry ${stage.carry}.`
+        : step === 1 ? action + ' Start at bit 0.'
+        : 'A and B are the original operands. Each bit of B goes to an XOR gate.';
+    }, 1850);
+    controls.forEach(el => el.onchange = steps.finish);
+    root.querySelector<HTMLElement>('.input-bar')!.hidden = false;
+  }
+</script>
+<style>
+  .subtract table { margin: 1.15rem 0 1.5rem; font-size: 1.04rem; }
+  caption { text-align: left; font-size: 1rem; margin-bottom: .65rem; }
+  .subtract tr > * { text-align: center; padding: .35rem .12rem; }
+  .subtract tr > :first-child { text-align: left; width: 28%; }
+  td { font: 500 1.23rem var(--mono); }
+  tbody tr:nth-child(3) > *, tbody tr:nth-child(5) > * { border-top-width: 3px; }
+  td.active { color: var(--paper); background: var(--accent); font-weight: 700; }
+  @media (forced-colors: active) { td.active { outline: 2px solid Highlight; } }
+  @container (max-width: 16rem) {
+    .subtract table { font-size: .9rem; }
+    .subtract tr > :first-child { width: 42%; }
+    td { font-size: 1rem; }
+  }
+</style>

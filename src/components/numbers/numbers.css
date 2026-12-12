@@ -1,0 +1,53 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+@import '../adders/labs.css';
+
+.solution summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding-block: .7rem;
+  text-decoration: underline;
+}
+.lab .readings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr));
+  gap: .8rem 1.25rem;
+  margin: 1.25rem 0 .25rem;
+}
+.readings dt { font-size: 1rem; font-weight: 600; }
+.readings dd { margin: .15rem 0 0; font: 500 1.4rem var(--mono); }
+.lab .input-bar label { display: flex; gap: .5em; align-items: baseline; flex-wrap: wrap; min-width: 0; }
+.lab .input-bar select { max-width: 100%; }
+.lab .step-line { padding: .5rem .75rem; border-inline-start: .24rem solid transparent; }
+.lab .step-line.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.lab .step-line.active b { text-decoration: underline; text-underline-offset: .2em; }
+.lab .step-line code { font-size: 1em; }
+@media (forced-colors: active) {
+  .lab .step-line.active { border-color: Highlight; }
+  .feature .lab button[aria-pressed=true], .feature .lab button.primary,
+  .feature .word-view .actions button, .feature .subtract td.active {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+  }
+  .feature .lab button[aria-pressed=true], .feature .subtract td.active {
+    text-decoration: underline;
+    text-underline-offset: .15em;
+  }
+}
+@media print {
+  .lab .input-bar { display: none; }
+  .feature .lab button[aria-pressed=true], .feature .subtract td.active {
+    background: white;
+    color: black;
+    text-decoration: underline;
+  }
+  .lab .explanation { break-inside: avoid; }
+}
