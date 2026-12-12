@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+# SPDX-License-Identifier: AGPL-3.0-only
+
+node_modules/
+.astro/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

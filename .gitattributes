@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+# SPDX-License-Identifier: AGPL-3.0-only
+
+* text=auto eol=lf
+*.svg text
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary
