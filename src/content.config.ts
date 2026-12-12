@@ -13,7 +13,8 @@ const articles = defineCollection({
     published: z.coerce.date(),
     topic: z.string().min(1),
     keywords: z.array(z.string()).default([]),
-    drawing: z.enum(['disk', 'printer']).optional(),
+    inDepth: z.boolean().default(false),
+    drawing: z.enum(['disk', 'printer', 'adder']).optional(),
   }),
 });
 

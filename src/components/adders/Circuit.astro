@@ -1,0 +1,23 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Board from './Board.astro';
+import { signals } from './circuit';
+import type { full } from '../../logic/adders';
+interface Props { cell: ReturnType<typeof full>; fullAdder: boolean }
+const { cell, fullAdder } = Astro.props;
+const values = signals(cell, fullAdder);
+---
+<div class="key-line">
+  <span><i></i>1 · high</span>
+  <span><i></i>0 · low</span>
+  <span>● connection</span>
+</div>
+{fullAdder ? <>
+  <div class="wide-board"><Board layout="full" {values} /></div>
+  <div class="split-board">
+    <p>First half adder</p><Board layout="first" {values} />
+    <p>Second half adder</p><Board layout="second" {values} />
+    <p>Combine the two carries</p><Board layout="or" {values} />
+  </div>
+</> : <div class="half-board"><Board layout="first" {values} /></div>}

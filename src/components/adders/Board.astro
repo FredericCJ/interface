@@ -1,0 +1,80 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Gate from './Gate.astro';
+interface Props {
+  layout: 'first' | 'second' | 'or' | 'full';
+  values: Record<string, number>;
+}
+const { layout, values } = Astro.props;
+const full = layout === 'full';
+const or = layout === 'or';
+const [a, b, s, c] = layout === 'second' ? ['P','Cin','S','H']
+  : or ? ['H','G','Cout','']
+  : values.Cin === undefined ? ['A','B','S','C'] : ['A','B','P','G'];
+const gates = [
+  { kind: 'XOR', x: 154, y: 66, level: layout === 'second' ? 2 : 1 },
+  { kind: 'AND', x: 154, y: 184, level: layout === 'second' ? 2 : 1 },
+] as const;
+
+// Each net is a named signal. A gap at a crossing means no connection.
+type Net = [string, string, number?, number?];
+const wires: Net[] = or ? [
+  [a, 'M47 42H112V61H170'], [b, 'M47 112H112V93H170'],
+  [s, 'M251 77H339'],
+] : [
+  [a, 'M47 50H170 M80 50V72 M80 92V168H154', 80, 50],
+  [b, 'M47 82H170 M115 82V158 M115 178V200H154', 115, 82],
+];
+if (full) {
+  wires.push(
+    ['P', 'M251 66H412 M292 66V188H396', 292, 66],
+    ['G', 'M251 184H267V267H583'],
+    ['Cin', 'M47 313H338V277 M338 257V198 M338 178V98H412 M338 220H396', 338, 220],
+    ['H', 'M493 204H538V235H583'],
+    ['S', 'M493 82H681'], ['Cout', 'M664 251H681'],
+  );
+} else if (!or) {
+  wires.push([s, 'M251 66H339'], [c, 'M251 184H339']);
+}
+type Terminal = [string, number, number];
+const terminals: Terminal[] = or
+  ? [[a, 26, 42], [b, 26, 112], [s, 360, 77]]
+  : [[a, 26, 50], [b, 26, 82]];
+if (full) {
+  terminals.push(['Cin', 26, 313], ['S', 702, 82], ['Cout', 702, 251]);
+} else if (!or) {
+  terminals.push([s, 360, 66], [c, 360, 184]);
+}
+---
+<svg class="board" aria-hidden="true"
+  viewBox={full ? '0 0 790 354' : or ? '0 0 450 155' : '0 0 438 248'}>
+  {wires.map(([key, d, x, y]) =>
+    <g class="net" data-key={key} data-bit={values[key]}>
+      <path d={d} />
+      <path class="pulse" pathLength="100" d={d} />
+      {x && <circle cx={x} cy={y} r="5" />}
+    </g>
+  )}
+  {or ? <Gate x={154} y={77} kind="OR" level={3} /> :
+    gates.map(gate => <Gate {...gate} />)}
+  {full && <>
+    <Gate x={396} y={82} kind="XOR" level={2} />
+    <Gate x={396} y={204} kind="AND" level={2} />
+    <Gate x={567} y={251} kind="OR" level={3} />
+    {([['P',322,38],['G',435,289],['H',531,170]] as Terminal[]).map(([key,x,y]) =>
+      <text x={x} y={y}>
+        {key} = <tspan data-value={key}>{values[key]}</tspan>
+      </text>
+    )}
+  </>}
+  {terminals.map(([key,x,y]) =>
+    <g transform={`translate(${x} ${y})`}>
+      <rect class="post" x="-20" y="-14" width="40" height="28"
+        data-key={key} data-bit={values[key]} />
+      <text data-value={key} y="1">{values[key]}</text>
+      <text x={x === 26 ? 0 : key === 'Cout' ? 54 : 46}
+        y={x === 26 ? (y <= 50 ? -29 : 30) : 1}>{key}</text>
+    </g>
+  )}
+</svg>

@@ -1,0 +1,52 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+interface Props {
+  columns: string[];
+  rows: string[][];
+  binaryColumns?: number;
+}
+const { columns, rows, binaryColumns = 0 } = Astro.props;
+---
+<div class="comparison">
+  <table>
+    <thead>
+      <tr>{columns.map(name => <th scope="col">{name}</th>)}</tr>
+    </thead>
+    <tbody>
+      {rows.map(row => <tr>
+        {row.map((value, i) =>
+          <td>{i < binaryColumns ? <code>{value}</code> : value}</td>)}
+      </tr>)}
+    </tbody>
+  </table>
+  {rows.map(row => <dl>
+    {row.map((value, i) => <>
+      <dt>{columns[i]}</dt>
+      <dd>{i < binaryColumns ? <code>{value}</code> : value}</dd>
+    </>)}
+  </dl>)}
+</div>
+<style>
+  .comparison { container-type: inline-size; }
+  .comparison table { font-size: 1.04rem; }
+  .comparison :is(th, td) { text-align: left; }
+  dl { display: none; margin: 0; border-top: 1px solid; padding: .6rem 0; }
+  dl:last-child { border-bottom: 1px solid; }
+  dt { font-weight: 600; }
+  dd { margin: 0; }
+  code { font: 500 1em/1.5 var(--mono); }
+  @container (max-width: 24rem) {
+    .comparison table { display: none; }
+    dl {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .5rem;
+      font-size: 1rem;
+    }
+  }
+  @container (max-width: 16rem) {
+    dl { display: block; }
+    dd + dt { margin-top: .6rem; }
+  }
+</style>

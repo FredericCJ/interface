@@ -1,0 +1,73 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Transport from './Transport.astro';
+import { ripple } from '../../logic/adders';
+const columns = ripple(7, 1, 0, 4).stages.toReversed();
+---
+<figure class="column-demo" aria-labelledby="opening-label">
+  <figcaption id="opening-label">Seven plus one in binary</figcaption>
+  <div class="pencil" aria-hidden="true">
+    <span>Carry</span>
+    {columns.map((s, i) => <span class="small-bit">{i < 3 ? s.cin : ''}</span>)}
+    <span></span>
+    {columns.map(s => <b>{s.a}</b>)}
+    <span>+</span>
+    {columns.map(s => <b>{s.b}</b>)}
+    <span>Sum</span>
+    {columns.map(s => <b class="pencil-bit">{s.sum}</b>)}
+  </div>
+  <Transport compact label="Play the four columns" />
+  <p data-explain role="status">0111 + 0001 = 1000. All four bits change.</p>
+</figure>
+<script>
+  import { player } from './player';
+  const root = document.querySelector<HTMLElement>('.column-demo');
+  if (root) {
+    const bits = root.querySelectorAll<HTMLElement>('.pencil-bit');
+    const carries = root.querySelectorAll<HTMLElement>('.small-bit');
+    const notes = [
+      'Start on the right. The ones column has two 1s.',
+      'Ones · 1 + 1 = 2. Write 0 and carry 1 to the twos.',
+      'Twos · 1 + 0 + 1 = 2. Carry 1 to the fours.',
+      'Fours · 1 + 0 + 1 = 2. Carry 1 to the eights.',
+      'Eights · 0 + 0 + 1 = 1. The result is 1000, or 8.',
+    ];
+    player(root, 4, (step, forward) => {
+      bits.forEach((el, i) => {
+        el.textContent = 4 - i <= step ? String(Number(i === 0)) : '·';
+        el.classList.toggle('current', 4 - i === step);
+        carries[i].textContent = i < 3 && 3 - i <= step ? '1' : '';
+        carries[i].classList.toggle('arrive', forward && 3 - i === step);
+      });
+      root.querySelector('[data-explain]')!.textContent = notes[step];
+    }, 1750);
+  }
+</script>
+<style>
+  .column-demo { min-width: 0; max-width: 27rem; width: 100%; justify-self: end; }
+  .column-demo figcaption { font-size: 1rem; margin-bottom: .6rem; }
+  .pencil {
+    display: grid;
+    grid-template-columns: 2fr repeat(4, 1fr);
+    text-align: center;
+    font: 500 1rem/1.2 var(--mono);
+    align-items: stretch;
+    margin-bottom: 1rem;
+  }
+  .pencil > * { display: grid; align-items: center; padding-block: .08em; }
+  .pencil > :nth-child(5n+1) { text-align: left; }
+  .pencil b, .pencil > :nth-child(11) {
+    font-size: clamp(1.7rem, 3vw, 2.6rem);
+    font-weight: 500;
+  }
+  .pencil > :nth-child(n+16) { border-top: .13rem solid var(--ink); }
+  .small-bit, .pencil-bit { color: var(--accent); }
+  .small-bit { font-size: 1.3rem; }
+  .current { color: var(--paper); background: var(--accent); }
+  [data-explain] { margin-top: .85rem; min-height: 3.1em; }
+  @media (prefers-reduced-motion: no-preference) {
+    .arrive { animation: carry-left .48s ease-out; }
+    @keyframes carry-left { from { transform: translateX(85%); } }
+  }
+</style>
