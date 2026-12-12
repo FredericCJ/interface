@@ -1,0 +1,146 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { timing } from '../../logic/adders';
+import Transport from './Transport.astro';
+const traces = [timing(15,0), timing(11,0)];
+const labels = ['C0','S0','C1','S1','C2','S2','C3','S3','C4'];
+const ticks = traces[0].map(frame => frame.time);
+function path(signal: number, which: number) {
+  return traces[which].map(({signals}, i) =>
+    (i ? 'V' : 'M0 ') + (signals[signal] ? '4' : '26') + 'h10'
+  ).join(' ');
+}
+---
+<figure class="lab timing" aria-label="Timing diagram">
+  <figcaption><span class="fig-id">05</span> A rising edge at the carry input</figcaption>
+  <div class="input-bar" hidden>
+    <label>Operand A
+      <select>
+        <option value="0">1111</option>
+        <option value="1">1011</option>
+      </select>
+    </label>
+  </div>
+  <p data-stimulus>A = 1111, B = 0000. C0 rises at t = 0.</p>
+  <div class="waves" aria-hidden="true">
+    <span>Wire</span><span>Bit</span>
+    <div class="ticks">
+      {ticks.map(t => <span>{t < 0 ? '−1' : t}</span>)}
+    </div>
+    {labels.map((label, i) => <>
+      <span>{label}</span>
+      <b data-reading>{traces[0][9].signals[i]}</b>
+      <div class="trace">
+        <svg viewBox="0 0 100 30" preserveAspectRatio="none">
+          <path d={path(i,0)} data-alt={path(i,1)} vector-effect="non-scaling-stroke" />
+        </svg>
+      </div>
+    </>)}
+  </div>
+  <label hidden class="scrub">
+    <span data-time>t = 8</span>
+    <input type="range" aria-label="Gate delay time" min="-1" max="8" step="1" value="8" />
+  </label>
+  <Transport label="Step through gate delays" />
+  <div class="explanation" role="status">
+    <strong data-result>t = 8 · C4 | S = 1 | 0000</strong>
+    <span data-explain>S0, S1, S2 and S3 fall at times 1, 3, 5 and 7.
+      C1, C2, C3 and C4 rise at times 2, 4, 6 and 8.</span>
+  </div>
+</figure>
+<script>
+  import { binary, timing } from '../../logic/adders';
+  import { player } from './player';
+
+  const root = document.querySelector<HTMLElement>('.timing');
+  if (root) {
+    const select = root.querySelector('select')!;
+    const slider = root.querySelector('input')!;
+    const readings = root.querySelectorAll('[data-reading]');
+    const paths = root.querySelectorAll<SVGPathElement>('.waves path');
+    const initial = [...paths].map(p => p.getAttribute('d')!);
+    const ticks = root.querySelectorAll('.ticks span');
+    let frames = timing(15,0);
+    const run = player(root, 9, step => {
+      const { signals, time, carry, word } = frames[step];
+      const label = 't = ' + (time < 0 ? '−1' : time);
+      slider.value = String(time);
+      root.querySelector('[data-time]')!.textContent = label;
+      root.style.setProperty('--cursor', (5 + 10 * step) + '%');
+      ticks.forEach((tick,i) => tick.classList.toggle('now', step === i));
+      let change = '';
+      readings.forEach((el,i) => {
+        el.textContent = String(signals[i]);
+        const changed = step > 0 && signals[i] !== frames[step-1].signals[i];
+        el.classList.toggle('changed', changed);
+        if (changed) {
+          const signal = el.previousElementSibling!.textContent;
+          change = signal + (signals[i] ? ' rises to 1.' : ' falls to 0.');
+        }
+      });
+      root.querySelector('[data-result]')!.textContent =
+        label + ' · C4 | S = ' + carry + ' | ' + binary(word,4);
+      root.querySelector('[data-explain]')!.textContent = step === 0
+        ? 'The inputs have settled. The incoming carry is still 0.'
+        : change ? change + (step === 1 ? ' The other wires still hold their previous values.'
+          : time === 8 || (select.value === '1' && time === 5)
+            ? ' The outputs have settled.'
+            : time % 2 ? ' This sum bit responds through one XOR gate.'
+            : ' This carry follows the AND and OR gates.')
+          : 'Bit 2 held C3 low. No transition reaches bit 3.';
+    }, 1050);
+    select.onchange = () => {
+      const stop = select.value === '1';
+      frames = timing(stop ? 11 : 15,0);
+      paths.forEach((line,i) => line.setAttribute('d', stop ? line.dataset.alt! : initial[i]));
+      root.querySelector('[data-stimulus]')!.textContent =
+        'A = ' + (stop ? '1011' : '1111') + ', B = 0000. C0 rises at t = 0.';
+      run.seek(0);
+    };
+    slider.oninput = () => run.seek(Number(slider.value) + 1);
+    root.querySelectorAll<HTMLElement>('.input-bar,.scrub').forEach(el => el.hidden = false);
+  }
+</script>
+<style>
+  .timing { --cursor: 95%; }
+  .input-bar label { display: flex; gap: .55rem; align-items: baseline; flex-wrap: wrap; }
+  .waves {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    column-gap: .75rem;
+    align-items: center;
+    font: 500 .98rem var(--mono);
+    margin-block: 1.4rem;
+  }
+  .waves b { text-align: center; }
+  .ticks { display: grid; grid-template-columns: repeat(10,1fr); text-align: center; }
+  .ticks span { padding-block: .32em; }
+  .ticks .now, .waves .changed { background: var(--accent); color: var(--paper); }
+  .trace { position: relative; padding-block: .35rem; }
+  .trace svg { width: 100%; height: 1.95rem; }
+  .trace path { stroke: var(--ink); stroke-width: 2; fill: none; }
+  .trace::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: var(--cursor);
+    border-left: .2rem solid var(--accent);
+  }
+  .changed + .trace path { stroke: var(--accent); stroke-width: 3; }
+  .scrub { display: flex; flex-wrap: wrap; gap: 1rem; margin-block: .9rem; align-items: center; }
+  .scrub span { font: 500 1rem var(--mono); min-width: 4.5em; }
+  .scrub input { flex: 1; min-width: 0; width: 100%; min-height: 2rem; accent-color: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .trace::after { transition: left .22s linear; }
+  }
+  @container (max-width: 26rem) {
+    .waves { column-gap: .35rem; font-size: .875rem; }
+    .ticks span:first-child { letter-spacing: -.1em; }
+  }
+  @container (max-width: 17rem) {
+    .waves { grid-template-columns: auto auto minmax(0, 1fr); }
+    .ticks { display: flex; justify-content: space-between; }
+    .ticks span:not(:first-child,:last-child) { display: none; }
+  }
+</style>

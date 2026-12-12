@@ -1,0 +1,286 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { ripple } from '../../logic/adders';
+import Circuit from './Circuit.astro';
+import Transport from './Transport.astro';
+const { stages } = ripple(7, 1, 0, 8);
+---
+<figure class="lab chain" aria-label="Ripple-carry adder simulator">
+  <figcaption><span class="fig-id">04</span> Follow the carry chain</figcaption>
+  <div class="input-bar" hidden>
+    <label>Width
+      <select data-width>
+        <option value="4">4 bits</option>
+        <option value="8">8 bits</option>
+      </select>
+    </label>
+    {['A', 'B'].map((name, i) =>
+      <label>{name}
+        <input type="number" min="0" max="15" required value={i ? 1 : 7}
+          data-number={name} aria-label={name + ' in decimal'} />
+      </label>
+    )}
+    <button type="button" data-cin aria-pressed="false" aria-label="Carry in">C in <b>0</b></button>
+  </div>
+  <p hidden data-invalid role="alert"></p>
+  <div hidden class="presets">
+    <span>Try</span>
+    <button type="button" data-preset="sign">7 + 1</button>
+    <button type="button" data-preset="all">15 + 1</button>
+    <button type="button" data-preset="mid">5 + 3</button>
+    <button type="button" data-preset="none">2 + 5</button>
+  </div>
+  <p class="chain-note" hidden>Enter decimal values or flip the A and B bits. Select a stage to inspect it.</p>
+  <div class="chain-legend">G generates · P propagates · K kills</div>
+  <div class="strip">
+    <div class="names" aria-hidden="true">
+      <span>Bit</span><span>A</span><span>B</span><span>Stage</span>
+      <span>C out</span><span>Sum</span>
+    </div>
+    <div class="bank">
+      {stages.map((stage, i) =>
+        <div class="slice" hidden={i >= 4} data-index={i}>
+          <span class="position">{i}</span>
+          {(['a','b'] as const).map(key =>
+            <button type="button" data-flip={key} disabled
+              aria-label={key.toUpperCase() + ' bit ' + i}
+              aria-pressed={!!stage[key]}>{stage[key]}</button>
+          )}
+          <button data-inspect type="button" disabled
+            aria-label={'Inspect bit ' + i + ', ' + stage.mode}>{stage.mode[0]}</button>
+          <span class="outgoing">
+            <i aria-hidden="true"></i><b>{stage.carry}</b>
+          </span>
+          <span class="sum-bit">{stage.sum}</span>
+        </div>
+      )}
+    </div>
+  </div>
+  <Transport label="Ripple one column at a time" />
+  <div class="explanation" role="status">
+    <strong data-result>0111 + 0001 + 0 = 0 | 1000</strong>
+    <span data-explain>Bit 0 generates a carry. Bits 1 and 2 pass it on. Bit 3 absorbs it.</span>
+  </div>
+  <details class="inspect-gates">
+    <summary>Inside bit <span data-inspected>3</span> · gate diagram</summary>
+    <Circuit cell={stages[3]} fullAdder />
+  </details>
+  <dl class="totals">
+    <div><dt>Unsigned</dt><dd data-unsigned>7 + 1 = 8</dd></div>
+    <div><dt>Two’s complement</dt><dd data-signed>7 + 1 = 8, stored as −8</dd></div>
+    <div><dt>Carry out</dt><dd data-carry>0</dd></div>
+    <div><dt>Signed overflow</dt><dd data-overflow>1</dd></div>
+  </dl>
+</figure>
+<script>
+  import { ripple, binary, signed } from '../../logic/adders';
+  import { showCircuit } from './circuit';
+  import { player } from './player';
+
+  const root = document.querySelector<HTMLElement>('.chain');
+  if (root) {
+    const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
+      root.querySelector<T>(selector)!;
+    const widthSelect = find<HTMLSelectElement>('[data-width]');
+    const [left,right] = root.querySelectorAll<HTMLInputElement>('[data-number]');
+    const cin = find<HTMLButtonElement>('[data-cin]');
+    const slices = root.querySelectorAll<HTMLElement>('.slice');
+    const warning = find('[data-invalid]');
+    const schematic = find('.inspect-gates');
+    let width: 4 | 8 = 4;
+    let a = 7, b = 1, c = 0;
+    let inspect = 3;
+    const fmt = (v: number) => String(v).replace('-', '−');
+    const run = player(root, width, (step, forward) => {
+      const { stages, sum, overflow, carry } = ripple(a,b,c,width);
+      const done = step === width;
+      if (forward && done) inspect = width - 1;
+      const index = done ? inspect : step - 1;
+      slices.forEach((cell, i) => {
+        cell.hidden = i >= width;
+        if (cell.hidden) return;
+        const stage = stages[i];
+        const known = i < step;
+        cell.classList.toggle('inspected', index === i);
+        cell.classList.toggle('passing', forward && i === step - 1);
+        for (const key of ['a','b'] as const) {
+          const btn = cell.querySelector<HTMLButtonElement>('[data-flip=' + key + ']')!;
+          btn.textContent = String(stage[key]);
+          btn.setAttribute('aria-pressed',String(!!stage[key]));
+        }
+        const gate = cell.querySelector<HTMLButtonElement>('[data-inspect]')!;
+        gate.textContent = stage.mode[0];
+        gate.setAttribute('aria-label', 'Inspect bit ' + i + ', ' + stage.mode);
+        gate.setAttribute('aria-pressed', String(index === i));
+        const out = cell.querySelector<HTMLElement>('.outgoing')!;
+        out.querySelector('b')!.textContent = known ? String(stage.carry) : '?';
+        out.dataset.bit = known ? String(stage.carry) : '?';
+        cell.querySelector('.sum-bit')!.textContent = known ? String(stage.sum) : '?';
+      });
+      const stage = stages[index];
+      find('[data-inspected]').textContent = String(Math.max(0, index));
+      showCircuit(schematic, stage ?? stages[0], true, stage ? 3 : 0, false);
+      const equation = binary(a,width) + ' + ' + binary(b,width) + ' + ' + c;
+      const bits = '?'.repeat(width-step) + binary(sum,width).slice(width-step);
+      find('[data-result]').textContent = equation + ' = ' + (done ? carry : '?') + ' | ' + bits;
+      find('[data-explain]').textContent = !stage
+        ? 'Begin at bit 0 with a carry in of ' + c + '. Question marks hide outputs until their turn.'
+        : `Bit ${index} · ${stage.mode}. ${stage.a} + ${stage.b} + ${stage.cin} gives sum ${stage.sum} and carry ${stage.carry}. P = ${stage.p}, G = ${stage.g}, H = ${stage.h}.`;
+      const extra = c ? ' + 1' : '';
+      const sa = signed(a,width), sb = signed(b,width);
+      const stored = (n: number) => ', stored as ' + fmt(n);
+      find('[data-unsigned]').textContent = done
+        ? `${a} + ${b}${extra} = ${a+b+c}` + (carry ? stored(sum) : '') : '…';
+      find('[data-signed]').textContent = done
+        ? `${fmt(sa)} + ${sb < 0 ? '(' + fmt(sb) + ')' : sb}${extra} = ${fmt(sa+sb+c)}`
+          + (overflow ? stored(signed(sum,width)) : '') : '…';
+      find('[data-carry]').textContent = done ? String(carry) : '…';
+      find('[data-overflow]').textContent = done
+        ? `${stages[width-1].cin} XOR ${carry} = ${overflow}` : '…';
+    });
+
+    function set(x: number, y: number, input: number, index = width - 1) {
+      a = x; b = y; c = input; inspect = index;
+      left.value = String(x);
+      right.value = String(y);
+      warning.hidden = true;
+      cin.setAttribute('aria-pressed', String(!!c));
+      cin.querySelector('b')!.textContent = String(c);
+      run.seek(width,width,false);
+    }
+    function changeWidth() {
+      width = widthSelect.value === '8' ? 8 : 4;
+      const max = 2 ** width - 1;
+      left.max = right.max = String(max);
+      find('[data-preset=sign]').textContent = (max >> 1) + ' + 1';
+      find('[data-preset=all]').textContent = max + ' + 1';
+      set(a & max,b & max,c);
+    }
+    widthSelect.onchange = changeWidth;
+    for (const field of [left, right]) {
+      field.oninput = () => {
+        if (!left.validity.valid || !right.validity.valid) {
+          warning.textContent = 'Use whole numbers from 0 to ' + left.max
+            + '. The diagram retains the last valid inputs.';
+          warning.hidden = false;
+          return;
+        }
+        set(left.valueAsNumber, right.valueAsNumber, c);
+      };
+    }
+    cin.onclick = () => set(a,b,c ^ 1);
+    find('[data-preset=sign]').onclick = () => set(2 ** (width-1)-1,1,0);
+    find('[data-preset=all]').onclick = () => set(2 ** width-1,1,0);
+    find('[data-preset=mid]').onclick = () => set(5,3,0);
+    find('[data-preset=none]').onclick = () => set(2,5,0);
+    slices.forEach((cell,i) => {
+      cell.querySelector<HTMLButtonElement>('[data-flip=a]')!.onclick = () => set(a ^ (1<<i),b,c,i);
+      cell.querySelector<HTMLButtonElement>('[data-flip=b]')!.onclick = () => set(a,b ^ (1<<i),c,i);
+      cell.querySelector<HTMLButtonElement>('[data-inspect]')!.onclick = () => set(a,b,c,i);
+    });
+    root.querySelectorAll<HTMLElement>('.input-bar,.chain-note,.presets').forEach(el => el.hidden = false);
+    root.querySelectorAll<HTMLButtonElement>('button[disabled]').forEach(btn => {
+      if (btn.closest('.slice')) btn.disabled = false;
+    });
+    changeWidth();
+  }
+</script>
+<style>
+  .inspect-gates { margin-top: .6rem; }
+  .presets { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+  .chain .presets button { border: none; color: var(--accent); text-decoration: underline; padding: .25em; }
+  .input-bar label { display: flex; align-items: baseline; gap: .4rem; }
+  .input-bar input { width: 5.4rem; }
+  .chain-legend { font-weight: 550; margin-top: 1.25rem; }
+  .strip { display: flex; margin: 1.15rem 0 1.6rem; }
+  .bank { flex: 1; display: flex; flex-direction: row-reverse; }
+  .names, .slice {
+    display: grid;
+    grid-template-rows: 1.9rem 2.7rem 2.7rem 3.6rem 2.3rem 2.4rem;
+    gap: .45rem;
+    align-items: center;
+    justify-items: center;
+  }
+  .names { justify-items: start; padding-right: .75rem; }
+  .slice { flex: 1; font: 500 1.15rem var(--mono); }
+  .slice button { min-width: 2.6rem; font: inherit; padding: .25em; }
+  .slice button[data-inspect] {
+    min-width: 70%;
+    border: 2px solid;
+    position: relative;
+  }
+  .slice.inspected button[data-inspect] {
+    border-color: var(--paper);
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+  }
+  .slice.inspected button[data-inspect]:focus-visible {
+    outline: 3px double var(--ink); outline-offset: 2px;
+  }
+  .outgoing {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+  .outgoing i, .outgoing::after {
+    content: '';
+    border-top: 2px dashed currentColor;
+    position: relative;
+  }
+  .outgoing i::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -2px;
+    width: .5rem;
+    height: .5rem;
+    border-left: .15rem solid;
+    border-bottom: .15rem solid;
+    transform: translateY(-45%) rotate(45deg);
+  }
+  .outgoing[data-bit="1"] { color: var(--accent); }
+  .outgoing[data-bit="1"] i, .outgoing[data-bit="1"]::after { border-top: 3px solid; }
+  .outgoing b { padding-inline: .35em; font-weight: 500; }
+  .position { font-size: .95rem; }
+  .sum-bit { font-weight: 600; font-size: 1.45rem; }
+  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: .25rem; }
+  .totals dt { font-weight: 600; }
+  .totals dd { margin: .2em 0 0; font: 500 1rem/1.5 var(--mono); }
+  @media (prefers-reduced-motion: no-preference) {
+    .passing .outgoing b { animation: pass .52s ease-out; }
+    @keyframes pass { from { transform: translateX(80%); } }
+  }
+  @container (max-width: 37rem) {
+    .strip, .bank { display: grid; }
+    .names, .slice {
+      grid-template-rows: auto;
+      grid-template-columns: .7fr 1fr 1fr 1.15fr 1fr 1fr;
+      justify-items: center;
+      padding: .2rem 0;
+      gap: .15rem;
+    }
+    .names { text-align: center; font-size: .9rem; }
+    .slice button { min-width: 2.3rem; min-height: 2.4rem; }
+    .slice button[data-inspect] { min-width: 2.3rem; }
+    .outgoing { display: flex; flex-direction: column-reverse; }
+    .outgoing::after { display: none; }
+    .outgoing i, .outgoing[data-bit="1"] i { border: 0; height: .8em; }
+    .outgoing i::before { left: -.3em; top: 0; transform: rotate(-45deg); }
+    .passing .outgoing b { animation: none; }
+    .totals { grid-template-columns: 1fr; }
+  }
+  @container (max-width: 16rem) {
+    .strip { display: block; }
+    .names { display: none; }
+    .slice { grid-template-columns: repeat(2, minmax(0,1fr)); gap: .65rem; padding: 1rem 0; border-block-start: 1px solid; }
+    .slice > * { display: flex; flex-wrap: wrap; justify-content: center; font-size: .85rem; }
+    .slice .position::before { content: 'Bit '; white-space: pre; }
+    [data-flip=a]::before { content: 'A'; }
+    [data-flip=b]::before { content: 'B'; }
+    .outgoing i { display: none; }
+    .outgoing::before { content: 'C out'; }
+    .sum-bit::before { content: 'Sum '; white-space: pre; }
+  }
+</style>

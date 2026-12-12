@@ -1,0 +1,72 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { MarkdownHeading } from 'astro';
+interface Props { headings: MarkdownHeading[] }
+const chapters = Astro.props.headings.filter(h => h.depth === 2);
+---
+<nav class="contents" aria-label="In this article">
+  <h2>In this article</h2>
+  <ol>
+    {chapters.map(({ slug, text }, i) => <li>
+      <a href={'#' + slug}>
+        <span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>
+        {text}
+      </a>
+    </li>)}
+  </ol>
+</nav>
+<script>
+  const nav = document.querySelector('.contents');
+  if (nav) {
+    const links = [...nav.querySelectorAll('a')];
+    const sections = links.map(link => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+    let previous = -1;
+    function markSection() {
+      const active = sections.findLastIndex(h => h && h.getBoundingClientRect().top < innerHeight * .32);
+      if (active === previous) return;
+      links[previous]?.removeAttribute('aria-current');
+      links[active]?.setAttribute('aria-current', 'location');
+      previous = active;
+    }
+    markSection();
+    window.addEventListener('scroll', markSection, { passive: true });
+    window.addEventListener('resize', markSection);
+  }
+</script>
+<style>
+  .contents { padding-block: .35rem; }
+  h2 { font-size: 1.15rem; letter-spacing: -.02em; }
+  ol { list-style: none; padding: 0; margin: .85rem 0 0; }
+  a {
+    display: flex;
+    align-items: baseline;
+    padding-block: .48rem;
+    gap: .75rem;
+    font-size: 1rem;
+    line-height: 1.4;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  span { color: var(--accent); font: 500 .88rem var(--mono); }
+  a[aria-current], a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    font-weight: 600;
+  }
+  @media (min-width: 60rem) and (min-height: 35rem) {
+    .contents {
+      position: sticky;
+      top: 1.6rem;
+      max-height: calc(100dvh - 3rem);
+      overflow-y: auto;
+      padding-inline: .5rem;
+      margin-inline: -.5rem;
+    }
+  }
+  @media (max-width: 59.99rem) {
+    .contents { padding-bottom: 1.25rem; border-bottom: 1px solid; }
+    ol { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+  }
+  @media print { .contents { display: none; } }
+</style>

@@ -1,0 +1,75 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { full } from '../../logic/adders';
+const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
+---
+<figure class="lab modes" aria-label="Compare carry behaviours">
+  <figcaption><span class="fig-id">03</span> One input, three different responses</figcaption>
+  <button hidden type="button" aria-label="Toggle shared carry in" aria-pressed="true">
+    Carry in <b>1</b>
+  </button>
+  <div class="cases">
+    {examples.map(({a,b,mode,carry}) => <div class="case">
+      <span>A B = {a}{b}{mode === 'Propagate' ? ' or 10' : ''}</span>
+      <div class="route">
+        <b data-in>1</b><i></i>
+        <strong>{mode}</strong>
+        <i></i><b data-out>{carry}</b>
+      </div>
+    </div>)}
+  </div>
+  <p role="status">The outputs are 0, 1 and 1. Only the middle circuit passes on a change in the carry input.</p>
+</figure>
+<script>
+  import { full } from '../../logic/adders';
+  const group = document.querySelector<HTMLElement>('.modes');
+  if (group) {
+    const button = group.querySelector('button')!;
+    button.hidden = false;
+    button.onclick = () => {
+      const input = Number(button.getAttribute('aria-pressed') !== 'true');
+      button.setAttribute('aria-pressed', String(!!input));
+      button.querySelector('b')!.textContent = String(input);
+      group.querySelectorAll('[data-in]').forEach(el => el.textContent = String(input));
+      group.querySelectorAll('[data-out]').forEach((el,i) => {
+        el.textContent = String(full(i >> 1, Number(i > 0),input).carry);
+      });
+      group.classList.add("touched");
+      group.classList.toggle('low', !input);
+      group.querySelector('[role=status]')!.textContent =
+        'The outputs are 0, ' + input + ' and 1. Only the middle circuit changed its carry out.';
+    };
+  }
+</script>
+<style>
+  .cases { display: grid; gap: 1.4rem; grid-template-columns: repeat(3,1fr); margin-block: 1.45rem; }
+  .case > span { font: 500 .95rem var(--mono); }
+  .route { display: flex; align-items: center; margin-block: .6rem; }
+  .route b { font: 500 1.1rem var(--mono); }
+  .route i { flex: 1; border-top: 2px solid; min-width: 1em; position: relative; margin-inline: .35em; }
+  .route i::after {
+    content: '';
+    position: absolute;
+    right: 0; top: -.325em;
+    width: .46em; height: .46em;
+    transform: rotate(45deg);
+    border-top: 2px solid; border-right: 2px solid;
+  }
+  .route strong { font-size: 1rem; border: 2px solid; padding: .5em; }
+  .case:nth-child(2) .route { color: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .modes.touched:not(.low) .case:nth-child(2) [data-out] { animation: high .5s ease-out; }
+    .modes.low .case:nth-child(2) [data-out] { animation: low .5s ease-out; }
+    @keyframes high { from { transform: translateX(-1em); } }
+    @keyframes low { from { transform: translateX(-1em); } }
+  }
+  @container (max-width: 43rem) {
+    .cases { grid-template-columns: 1fr; gap: .4rem; }
+    .route strong { min-width: 7em; text-align: center; }
+  }
+  @container (max-width: 14rem) {
+    .route strong { min-width: 0; padding: .3em; }
+    .route i { min-width: .55em; margin-inline: .18em; }
+  }
+</style>

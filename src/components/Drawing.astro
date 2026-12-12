@@ -1,14 +1,25 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
-interface Props { kind: 'disk' | 'printer' }
+interface Props { kind: 'disk' | 'printer' | 'adder' }
 const { kind } = Astro.props;
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 ---
 <svg class="drawing" viewBox="0 0 260 168" fill="var(--paper)"
   stroke="currentColor" stroke-width="2" stroke-linejoin="round"
   aria-hidden="true">
-  {kind === 'disk' ? (
+  {kind === 'adder' ? (
+    <g stroke-width="3.5">
+      <path d="M15 29H113M15 55H113M55 29v19m0 14v50h50M80 55v50m0 14v19h25M174 42h68M174 125h68" fill="none"/>
+      <path d="M102 15Q149 13 175 42Q149 71 102 69Q124 42 102 15Z"/>
+      <path d="M93 15Q115 42 93 69" fill="none"/>
+      <path d="M105 98h42a27 27 0 0 1 0 54h-42Z"/>
+      {[ [15,29], [15,55], [242,42], [242,125] ].map(([x,y]) =>
+        <circle cx={x} cy={y} r="6" />)}
+      <circle cx="55" cy="29" r="3.5" fill="currentColor"/>
+      <circle cx="80" cy="55" r="3.5" fill="currentColor"/>
+    </g>
+  ) : kind === 'disk' ? (
     <g transform="translate(7 7)">
       <path d="M11 63v22l136 67 87-58V72" fill="currentColor" />
       <path d="M11 69l136 67 87-58M11 82l136 67 87-58M147 136v13"

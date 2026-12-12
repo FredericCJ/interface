@@ -1,0 +1,385 @@
+---
+# SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+# SPDX-License-Identifier: AGPL-3.0-only
+title: How binary adders work
+description: >-
+  Why does adding one to seven change four bits? Follow a carry from a half
+  adder through a full adder and into a ripple-carry chain.
+published: 2026-12-13
+topic: Digital logic
+drawing: adder
+inDepth: true
+keywords: [
+  half adder, full adder, ripple carry adder, addition, binary arithmetic,
+  digital electronics, XOR, gates, propagation delay, computer architecture,
+  signed overflow, carry lookahead
+]
+---
+
+import Comparison from '../components/Comparison.astro';
+import OneBit from '../components/adders/OneBit.astro';
+import Modes from '../components/adders/Modes.astro';
+import Chain from '../components/adders/Chain.astro';
+import Timing from '../components/adders/Timing.astro';
+import Challenge from '../components/adders/Challenge.astro';
+
+I like to start with the leftmost column of `0111 + 0001`. Both
+digits are zero. Yet this is the only column where the answer contains
+a one. How does that column find out what happened three places away?
+
+There is a wire for that. What makes an adder interesting is how little
+information the wire needs to carry, and how long the last column may
+have to wait for it.
+
+## One column, two weights
+
+Read `0111` from the right. The digits have weights 1, 2, 4 and 8.
+Seven uses the first three. Add a single unit and the ones column now
+contains two units. Regroup them as a single 2. The twos column
+already had a 2, so we now have a 4 to add to the fours column.
+There too we find a 1 waiting. Two fours make eight.
+
+The **carry** is the record of each exchange. A 1 leaving the ones
+column and a 1 entering the twos column refer to the very same pair of
+units. The wire has no idea what a two is. Its position gives the bit
+its value.
+
+Call the input bits A and B. Call the output that stays in this
+column S, and the one going to the next column C. In ordinary integer
+arithmetic, the little circuit must satisfy
+
+<div class="formula">A + B = S + 2C</div>
+
+If both inputs are 1, the right side must equal two. With only 0 and 1
+available for S and C, the only choice is S = 0 and C = 1. Read the two
+output bits together, carry first, and you get `10` in binary.
+
+This is enough to design our first piece of hardware.
+
+## The half adder
+
+For S to be 1, exactly one input must be high. A two-input
+**exclusive OR** gate, or XOR, answers that question. For C to be 1,
+both inputs must be high. An **AND** gate answers the second question.
+Each gate gets a copy of each input, so neither has to wait for the other.
+
+<div class="formula">
+  <span>S = A ⊕ B</span>
+  <span>C = A ∧ B</span>
+</div>
+
+The symbol ⊕ means XOR, ∧ means AND and ∨ will mean inclusive OR.
+In the diagrams, follow the wires from left to right. A dot joins
+wires. At a crossing with a gap, the signals stay separate.
+
+<OneBit />
+
+### Why an ordinary OR fails
+
+Start at the bottom of the table, with A and B both high. An ordinary
+OR would leave a 1 in the ones column. The AND would also send a 1 to
+the twos column. Together they would claim that 1 + 1 equals three.
+That last row is the only row that distinguishes XOR from OR.
+
+Try turning off either input and then exchanging the two inputs.
+Both outputs stay the same under the exchange. The circuit is counting
+the number of ones presented to it. XOR reports whether that count is
+odd. AND reports whether it reached two.
+
+### Where the missing half went
+
+A **half adder** has everything it needs at the right edge of a sum
+with no incoming carry. Move it one place to the left in our example.
+It sees A = 1 and B = 0. With those two inputs alone it will always
+return S = 1 and C = 0.
+
+That answer works for the twos column of `0111 + 0000`. It fails for
+the same column of `0111 + 0001`. Both local operands are identical in
+the two calculations. The column needs a third input to tell the cases
+apart.
+
+## The full adder
+
+Call the incoming carry **Cin** and the outgoing carry **Cout**. All
+three inputs have the same weight at this column. The greatest possible total is three,
+which still fits in two output bits.
+
+<div class="formula">A + B + Cin = S + 2Cout</div>
+
+One way to build this circuit is to reuse the half adder twice.
+
+1. Add A and B. Keep the provisional sum **P** and the carry **G**.
+2. Add P and Cin. This produces the final sum **S** and a second
+   possible carry **H**.
+3. Combine G and H with an OR gate. Either source can supply Cout.
+
+<div class="formula">
+  <span>P = A ⊕ B &nbsp; G = A ∧ B</span>
+  <span>S = P ⊕ Cin &nbsp; H = P ∧ Cin</span>
+  <span>Cout = G ∨ H</span>
+</div>
+
+Follow `1 + 0 + 1` through the diagram. The first XOR produces a 1.
+The incoming carry meets it at the second half adder, which now has
+two ones to exchange. Replay the evaluation to see the intermediate
+values. A question mark covers an output until its step.
+
+<OneBit fullAdder />
+
+### Why the carries can share an OR gate
+
+There is a small proof hidden in that last connection. Suppose both
+half adders could generate a carry at once. An OR would collapse two
+outgoing carries into one and lose information.
+
+For G to be 1, A and B must both be 1. That forces P to 0, so H must
+be 0. Conversely, if H is 1 then P is 1, which excludes G. This makes
+G and H mutually exclusive. Adding their integer values is equivalent
+to taking their logical OR.
+
+Substitute the second half adder’s identity into the first and the
+whole construction follows.
+
+<div class="formula">
+  <span>A + B + Cin</span>
+  <span>= P + 2G + Cin</span>
+  <span>= S + 2H + 2G</span>
+  <span>= S + 2Cout</span>
+</div>
+
+Now try all three inputs high. The first half adder produces a carry
+and a zero. The second passes the incoming 1 into S. The result is
+`11`, or three. S measures the parity of the three inputs. Cout is a
+**majority function**. Any two high inputs suffice.
+
+## Three ways to handle a carry
+
+Imagine covering the Cin pin with a finger. How much of the answer
+can you predict from A and B alone?
+
+<Comparison
+  columns={['A and B', 'Effect on an incoming carry', 'Cout']}
+  rows={[
+    ['0 and 0', 'Kill it', '0'],
+    ['0 and 1, or 1 and 0', 'Propagate it', 'Cin'],
+    ['1 and 1', 'Generate a carry locally', '1'],
+  ]}
+/>
+
+<Modes />
+
+A subtle distinction matters here. A stage can **propagate** even
+when its output is 0. Propagation means that changing Cin changes
+Cout. Equally, a high output at a generate stage tells you nothing
+about the carry coming in.
+
+This explains the names P and G. In this design, P is the exclusive
+OR of the inputs. The carry equation reads like a complete description
+of what the wire can do.
+
+<div class="formula">Cout = G ∨ (P ∧ Cin)</div>
+
+You may see P defined using inclusive OR in a carry network. That also
+works for this carry equation. The only case it changes is A = B = 1,
+when G has already forced the output high. To use P again in the **sum**
+equation above, we need the XOR definition.
+
+## The ripple-carry adder
+
+Number the columns from bit 0 at the right. Let C0 be the external
+carry input. Bit 0 supplies C1, bit 1 supplies C2, and so on. Connect
+the Cout pin of each full adder to the Cin pin of its neighbour. That
+is the entire interconnection rule for a **ripple-carry adder**.
+
+For ordinary addition set C0 to zero. Keeping the first cell as a full
+adder buys something useful. The same circuit can add an incoming
+carry from an earlier word. With a fixed zero at C0, a half adder would
+also do the job at bit 0.
+
+In the demonstrator, bit 0 is on the right on a wide screen and at
+the top on a narrow one. Follow the arrows towards the higher weights.
+The vertical bar in the result separates the final carry from the bits
+stored in the word.
+
+Select a stage and expand **Inside bit** to see its gates. Leave
+the diagram open as you step through the columns. Watch the Cout
+of one cell become the Cin of the next. These steps show which bits
+depend on each other. We will measure the delay through the gates
+separately.
+
+<Chain />
+
+### Three experiments
+
+- **7 + 1.** In four bits, the rightmost pair generates C1. Bits 1
+  and 2 propagate. The leftmost pair kills the carry, but the incoming
+  1 survives as the eights digit. We have found the source of that
+  mysterious leftmost 1.
+- **15 + 1.** Change just the top bit of A. The last cell now
+  propagates too. The result is `1 | 0000`. The 1 on the far left
+  is worth sixteen and sits outside the four-bit word.
+- **5 + 3.** The operand pairs at bits 1 and 2 are mirror images.
+  They both propagate. Now flip bit 1 of B to zero. That bit kills
+  the carry, and the fours column gets a different answer even though
+  neither of its operand bits changed.
+
+Switch to eight bits. Try `255 + 0` and toggle the carry input. Every
+operand pair differs. A change to a single input at the right reaches
+the output at the opposite end.
+
+### Why a single wire per boundary suffices
+
+Each cell can receive at most three units of its own weight. After
+writing one sum bit, it can pass at most one unit of the next weight.
+That bound holds regardless of the number of lower columns.
+
+For a more formal check, write the full-adder identity for column
+*i* and multiply it by the weight of that column.
+
+<div class="formula">
+  2<sup>i</sup>(A<sub>i</sub> + B<sub>i</sub> + C<sub>i</sub>)
+  = 2<sup>i</sup>S<sub>i</sub> + 2<sup>i+1</sup>C<sub>i+1</sub>
+</div>
+
+Sum this over all *n* columns. Every internal carry appears once on
+each side with exactly the same weight. Those terms cancel. Only the
+two boundary carries survive.
+
+<div class="formula">A + B + C0 = S + 2<sup>n</sup>C<sub>n</sub></div>
+
+Here A, B and S denote the unsigned values of entire words. Keep just
+S and you have addition modulo 2<sup>n</sup>. Keep the final carry as
+well and you have the exact unsigned answer.
+
+## How long does a carry take?
+
+If I draw four boxes and animate them in order, it is easy to give the
+impression that the fourth box is idle until the third finishes.
+Look again at the gate diagram. **Every column can compute P and G as
+soon as its own A and B arrive.** Only part of the calculation depends
+on the incoming carry.
+
+For a clean experiment, hold A = `1111` and B = `0000` long enough
+for every wire to settle. Each P is 1 and each G is 0. At time zero
+raise C0 from 0 to 1. Nothing else changes at the inputs.
+
+Give each two-input gate one unit of delay. Ignore wire delay. In
+this model the sum travels through one XOR. The carry passes through
+an AND to make H, then an OR to make Cout. That is why the sum bit
+changes one unit before the carry leaves the same cell.
+
+<Timing />
+
+### Reading the trace
+
+The top line shows the stimulus. Each pair of lines below it shows a
+sum bit and the carry leaving that bit. The vertical cursor selects
+the sample listed beside each wire. Time −1 shows the circuit before
+the change. A sample at time *t* includes all gate changes scheduled
+for that instant.
+
+At time 1, S0 falls and the four sum bits read `1110`. At time 2,
+C1 rises. At time 3, S1 falls and the word reads `1100`. The remaining
+sum bits fall at times 5 and 7. Only at time 8 does C4 rise, giving
+the complete result `1 | 0000`.
+
+The intermediate words are a reason to care about propagation delay.
+An observer sampling the output at time 3 could read twelve during a
+transition from fifteen to sixteen. A receiving register must allow
+the combinational path to settle before its setup interval begins.
+
+Now select **1011** as A. Bit 2 has two zero inputs. S2 still responds
+to C2 at time 5, but C3 stays low. Bit 3 sees no reason to change.
+This time the same circuit settles sooner.
+
+### The cost of width
+
+Under the assumptions of the first experiment, a change at C0 takes
+2 × *n* gate delays to reach C<sub>n</sub>. The most significant sum bit
+takes 2 × (*n* − 1) + 1. Each extra stage adds two delays to the carry
+path. The worst-case depth grows **linearly** with width.
+
+Those numbers describe a particular transition through this five-gate
+cell. Changing A or B can first require the computation of P or G.
+A real implementation also has unequal rise and fall delays, loading,
+wire capacitance and sometimes dedicated carry circuitry. A gate count
+alone cannot give a clock frequency.
+
+## Carry and signed overflow
+
+Consider the two four-bit examples again, this time with the same
+wires interpreted as two’s-complement values. The top bit now has
+weight −8. The other three still weigh 4, 2 and 1.
+
+<Comparison
+  columns={['Inputs', 'Stored bits', 'Carry out', 'Signed overflow']}
+  rows={[
+    ['0111 + 0001', '1000', '0', '1'],
+    ['1111 + 0001', '0000', '1', '0'],
+  ]}
+  binaryColumns={2}
+/>
+
+Seven plus one fits in an unsigned four-bit word. The signed range
+ends at seven, though, and `1000` represents −8. The first addition
+has signed overflow with no carry out.
+
+In the second row, `1111` represents −1. Adding one gives exactly
+zero. The carry out is high and the signed answer is correct.
+
+For a two’s-complement adder the overflow bit V is the exclusive OR
+of the carry **into** the sign bit and the carry **out of** it.
+
+<div class="formula">V = C<sub>n−1</sub> ⊕ C<sub>n</sub></div>
+
+To see why, split the sign column into the same three cases as before.
+If the sign bits differ, the column propagates. The two carries agree.
+If both signs are zero, Cout is zero and only an incoming 1 can make
+the result negative. If both signs are one, Cout is one and only an
+incoming 0 can make the result nonnegative. In both failure cases the
+carries differ.
+
+## Build a carry path
+
+Predicting the answer is one skill. Choosing inputs to force a
+particular internal signal is another. In this exercise, several
+different pairs of operands give the target total. The path matters
+as much as the sum.
+
+<Challenge />
+
+## Beyond the ripple
+
+There is another way to answer the question about the top bit of
+`0111 + 0001`. Expand the carry equation for just two stages.
+
+<div class="formula">
+  <span>C1 = G0 ∨ (P0 ∧ C0)</span>
+  <span>C2 = G1 ∨ (P1 ∧ G0) ∨ (P1 ∧ P0 ∧ C0)</span>
+</div>
+
+The second line no longer needs the value on the C1 wire. It says
+exactly when a carry reaches bit 2. Bit 1 can generate one, bit 1
+can pass on a carry from bit 0, or both bits can pass on C0.
+
+Treat those two columns as one larger block. The first two terms
+make its generate signal. The product P1 ∧ P0 makes its propagate
+signal. Adjacent blocks can be combined by the same rule, which is
+the idea behind carry lookahead and parallel-prefix adders. A balanced
+tree can reduce carry depth to logarithmic growth at the cost of more
+logic and wiring.
+
+For me, the useful part of `7 + 1` is that the two zeros on the left
+never need to know the number seven. All the information they require
+about the lower three columns fits on a single wire.
+
+## Further reading
+
+- [Cornell CS 3410, Gates & Logic](https://www.cs.cornell.edu/courses/cs3410/2025sp/notes/logic.html)
+  develops an adder from Boolean operations and truth tables.
+- [MIT 6.004, Design Tradeoffs](https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c8/c8s1/)
+  follows the critical path and compares ripple carry with faster designs.
+- [Computation Structures, Design Tradeoffs](https://computationstructures.org/notes/tradeoffs/notes.html)
+  derives the generate and propagate equations for groups of bits.
+- [Cornell CS 3410, Numbers and Arithmetic, slide 12 (PDF)](https://www.cs.cornell.edu/courses/cs3410/2015fa/slides/03-numbers-and-arithmetic.pdf#page=12)
+  shows the overflow detector attached to a four-bit adder.
