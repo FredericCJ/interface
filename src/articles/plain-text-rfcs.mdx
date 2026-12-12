@@ -1,0 +1,95 @@
+---
+# SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+# SPDX-License-Identifier: AGPL-3.0-only
+title: Why Internet standards still come in plain text
+description: A single control character in an old RFC tells the story of paper terminals, fixed-width text and the Internet’s enduring document format.
+topic: Internet history
+published: 2026-12-12
+keywords: [ASCII, form feed, '0x0C', teletype, XML, RFCXML, RFC 2223, IETF, HTTP, standards, printer]
+drawing: printer
+---
+
+import PageBreak from '../components/PageBreak.astro';
+
+Open [RFC 2223 as plain text](https://www.rfc-editor.org/rfc/rfc2223.txt)
+and look just below the first page number. Depending on your editor,
+you may see a blank line, a small box or the rather mysterious pair
+`^L`. There is a printer instruction in the file.
+
+## A byte that moves paper
+
+On a teletypewriter, a carriage return brings the
+print head back to the start of a line. A line feed advances the paper
+by one line. A **form feed** moves the printing position to the first
+designated line on the next sheet. You can find all three described in
+[RFC 20](https://www.rfc-editor.org/rfc/rfc20.txt), published in 1969.
+
+Form feed is ASCII character 12, hexadecimal `0C`, written `\f` in C.
+The caret and the L are one way of *displaying* that byte. Looking for
+the two literal characters in the file would miss it.
+
+<PageBreak />
+
+My favourite example of this convention is the document that explains
+it. Section 3a of RFC 2223, the 1997 instructions for RFC authors,
+allowed at most 72 characters per line and 58 lines per page, including
+headers, footers and page numbers. A form feed went on its own line.
+In the appendix, the editors describe the Perl script they needed to
+persuade their typesetting pipeline to put that byte in the right place.
+
+## Why the columns mattered
+
+In the early days, a Request for Comments could start life in handwriting, on a typewriter
+or in a mainframe typesetting system. Some of the source formats became
+difficult to read as the tools disappeared. ASCII gave the series a
+common representation that a wide range of machines could display,
+print and archive.
+
+Consider the [TCP header in RFC 793, page 15](https://www.rfc-editor.org/rfc/rfc793.txt).
+The top row counts bit positions from 0 to 31. Two port numbers each
+occupy half the width. The sequence number fills the next row. Move a
+vertical bar a couple of columns and you have changed what the drawing
+says about a field. A fixed-width font is part of the reading equipment.
+
+That is one reason I still download the text. I can put two generations
+of a specification side by side in a terminal, search for the same
+phrase in both and see what changed. On a phone, I prefer the HTML.
+
+## The page breaks went away
+
+Try counting form feeds in two files from the RFC Editor. This example
+uses Python 3 and reads the response as bytes so there is no text
+decoding or newline conversion in the way.
+
+```python
+from urllib.request import urlopen
+
+for number in (2223, 9110):
+    url = f"https://www.rfc-editor.org/rfc/rfc{number}.txt"
+    with urlopen(url) as response:
+        data = response.read()
+    print(number, data.count(b"\x0c"))
+```
+
+I get **20** in the old instructions and **zero** in
+[RFC 9110, HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.txt).
+The latter is a substantial document. It would be a formidable single
+sheet of paper.
+
+The change has a date. In October 2019, RFC 8651 was the first RFC
+published under the new framework. Today the definitive version is
+RFCXML. The RFC Production Center publishes HTML, PDF and plain text
+from it. The text can carry UTF-8, and the copy of RFC 9110 above has
+no running page headers to interrupt a search.
+
+The old machinery left two separable ideas behind. One was a precise
+way to tell a printer when to turn the page. The other was that a
+reader ought to be able to open an Internet standard with the simplest
+text tools available. I’m glad we kept the second.
+
+## Sources
+
+- [RFC 20, ASCII format for network interchange, section 5.2](https://www.rfc-editor.org/rfc/rfc20.txt)
+- [RFC 2223, Instructions to RFC Authors, section 3a and appendix](https://www.rfc-editor.org/rfc/rfc2223.txt)
+- [RFC 6949, RFC Series Format Requirements and Future Development](https://www.rfc-editor.org/rfc/rfc6949.txt)
+- [RFC 9720, RFC Formats and Versions, section 1.3](https://www.rfc-editor.org/rfc/rfc9720.html#section-1.3)

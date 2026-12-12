@@ -1,0 +1,29 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+---
+<figure class="example">
+  <figcaption>One byte count, two scales</figcaption>
+  <div id="capacity-controls" hidden>
+    <label for="capacity">Drive label</label>
+    <select id="capacity">
+      {[1, 2, 4, 8, 12, 16, 20, 24].map(n =>
+        <option value={n} selected={n === 8}>{n} TB</option>
+      )}
+    </select>
+  </div>
+  <output for="capacity" id="equivalent">8,000,000,000,000 B ≈ 7.2760 TiB</output>
+  <p>Divide the byte count by 1,099,511,627,776 to get tebibytes.</p>
+</figure>
+<script>
+  const drive = document.querySelector<HTMLSelectElement>('#capacity')!;
+  const result = document.querySelector<HTMLOutputElement>('#equivalent')!;
+  function convert() {
+    const bytes = Number(drive.value) * 10 ** 12;
+    result.value = bytes.toLocaleString('en-US') + ' B ≈ ' +
+      (bytes / 2 ** 40).toFixed(4) + ' TiB';
+  }
+  drive.onchange = convert;
+  convert();
+  document.getElementById('capacity-controls')!.hidden = false;
+</script>

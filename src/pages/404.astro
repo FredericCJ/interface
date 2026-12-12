@@ -1,0 +1,12 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Shell from '../components/Shell.astro';
+import { url } from '../publication';
+---
+<Shell noindex title="Page not found">
+  <div class="reading about">
+    <h1>Page not found</h1>
+    <p class="prose">This address has no article. <a href={url()}>Browse Interface</a>.</p>
+  </div>
+</Shell>

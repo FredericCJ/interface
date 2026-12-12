@@ -1,0 +1,38 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { render } from 'astro:content';
+import type { Article } from '../../publication';
+import { author, latest, permalink, repository, url } from '../../publication';
+import Shell from '../../components/Shell.astro';
+import Metadata from '../../components/Metadata.astro';
+import Icon from '../../components/Icon.astro';
+
+export async function getStaticPaths() {
+  const entries = await latest();
+  return entries.map((item, i) => ({
+    params: { id: item.id },
+    props: { item, next: entries.length > 1 ? entries[(i + 1) % entries.length] : null },
+  }));
+}
+interface Props { item: Article; next: Article | null }
+const { item, next } = Astro.props;
+const { Content } = await render(item);
+const { title, description, published } = item.data;
+const corrections = repository + '/issues/new?title=' + encodeURIComponent('Correction — ' + title);
+---
+<Shell {title} {description} {published} section="Articles">
+  <article class="reading">
+    <a class="back" href={url('#articles')}><Icon name="back" size={18} /> All articles</a>
+    <header class="article-heading">
+      <Metadata item={item} />
+      <h1>{title}</h1>
+      <p class="byline">by <a href={url('about/')}>{author}</a></p>
+    </header>
+    <div class="prose"><Content /></div>
+    <div class="after">
+      <a href={corrections}>Suggest a correction</a>
+      {next && <p>Read next<br /><a href={permalink(next)}>{next.data.title} →</a></p>}
+    </div>
+  </article>
+</Shell>

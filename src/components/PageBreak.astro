@@ -1,0 +1,34 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+// Byte sequence around the first form feed of rfc2223.txt, LF line endings.
+const segments = [
+  { hex: '5B 50 61 67 65 20 31 5D', text: '[Page 1]' },
+  { hex: '0A', text: 'LF' },
+  { hex: '0C', text: 'FF' },
+  { hex: '0A', text: 'LF' },
+  { hex: '52 46 43 20 32 32 32 33', text: 'RFC 2223' },
+];
+---
+<figure class="example">
+  <figcaption>Across the first page break in RFC 2223</figcaption>
+  <button class="switch" hidden id="encoding" aria-pressed="false">Hexadecimal</button>
+  <div class="octets" aria-live="polite" aria-atomic="true">
+    {segments.map(({hex, text}) =>
+      <code data-hex={hex} data-text={text} class:list={{control: text === 'FF'}}>{text}</code>
+    )}
+  </div>
+  <p>LF ends a line. <strong>FF</strong> advances the page. The boxes mark
+    groups of bytes, with no spaces inserted into the file.</p>
+</figure>
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('#encoding')!;
+  toggle.hidden = false;
+  toggle.onclick = () => {
+    const hex = toggle.getAttribute('aria-pressed') !== 'true';
+    toggle.setAttribute('aria-pressed', String(hex));
+    for (const group of document.querySelectorAll<HTMLElement>('[data-hex]')) {
+      group.textContent = (hex ? group.dataset.hex : group.dataset.text)!;
+    }
+  };
+</script>

@@ -1,0 +1,15 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { dateLabel, minutes, type Article } from '../publication';
+interface Props { item: Article }
+const { item } = Astro.props;
+const { topic, published } = item.data;
+---
+<div class="meta">
+  <strong>{topic}</strong>
+  <div class="details">
+    <time datetime={published.toISOString().slice(0, 10)}>{dateLabel.format(published)}</time>
+    <span>{minutes(item)} min read</span>
+  </div>
+</div>

@@ -1,0 +1,56 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Shell from '../components/Shell.astro';
+import Chip from '../components/Chip.astro';
+import Story from '../components/Story.astro';
+import Icon from '../components/Icon.astro';
+import { author, intro, latest, url } from '../publication';
+const items = await latest();
+---
+<Shell section="Articles">
+  <div class="hero">
+    <div class="identity">
+      <h1>Interface<span aria-hidden="true">_</span></h1>
+      <p class="byline">by <a href={url('about/')}>{author}</a></p>
+      <p class="intro">{intro}</p>
+    </div>
+    <Chip />
+  </div>
+  <section aria-labelledby="articles" id="catalogue">
+    <div class="flex section-title">
+      <h2 id="articles">Latest articles</h2>
+      <div class="views" hidden role="group" aria-label="Article layout">
+        <button aria-label="List view" title="List view" aria-pressed="true" data-view="list">
+          <Icon name="list" />
+        </button>
+        <button aria-label="Grid view" title="Grid view" aria-pressed="false" data-view="grid">
+          <Icon name="grid" size={20} />
+        </button>
+      </div>
+    </div>
+    <div class="stories" id="stories">
+      {items.map(item => <Story item={item} />)}
+    </div>
+  </section>
+</Shell>
+<script>
+  const views = document.querySelector<HTMLElement>('.views')!;
+  const stories = document.getElementById('stories')!;
+  const buttons = views.querySelectorAll('button');
+  function select(grid: boolean) {
+    stories.classList.toggle('grid', grid);
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String((button.dataset.view === 'grid') === grid));
+    }
+  }
+  for (const button of buttons) {
+    button.onclick = () => {
+      select(button.dataset.view === 'grid');
+      try { localStorage.setItem('interface-view', button.dataset.view!); }
+      catch { /* The current page still switches layout. */ }
+    };
+  }
+  try { select(localStorage.getItem('interface-view') === 'grid'); } catch {}
+  views.hidden = false;
+</script>

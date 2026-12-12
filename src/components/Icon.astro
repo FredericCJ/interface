@@ -1,0 +1,22 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+const paths = {
+  rss: 'M4 4a16 16 0 0 1 16 16M4 10a10 10 0 0 1 10 10M5 18a1 1 0 1 1 0 2 1 1 0 0 1 0-2',
+  search: 'M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+  moon: 'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0 M12 0v4m0 16v4M0 12h4m16 0h4M3.5 3.5l3 3m11 11 3 3m0-17-3 3m-11 11-3 3',
+  arrow: 'M2 12h19m-8-8 8 8-8 8',
+  back: 'M22 12H3m8-8-8 8 8 8',
+  close: 'M4 4l16 16M20 4 4 20',
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  list: 'M2 5h3m3 0h14M2 12h3m3 0h14M2 19h3m3 0h14',
+  up: 'M12 22V3m-8 8 8-8 8 8',
+};
+interface Props { name: keyof typeof paths; size?: number }
+const { name, size = 22 } = Astro.props;
+---
+<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24"
+  fill="none" stroke="currentColor" stroke-width="2">
+  <path d={paths[name]} />
+</svg>

@@ -1,0 +1,23 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Shell from '../components/Shell.astro';
+import Story from '../components/Story.astro';
+import { latest } from '../publication';
+const groups = Object.groupBy(await latest(), item => item.data.topic);
+const topics = Object.keys(groups).sort();
+---
+<Shell title="Topics" section="Topics" description="Browse Interface articles by subject.">
+  <div class="page-heading">
+    <h1>Topics</h1>
+    <nav aria-label="Jump to topic" class="jump">
+      {topics.map((topic, i) => <a href={'#topic-' + i}>{topic}</a>)}
+    </nav>
+  </div>
+  {topics.map((topic, i) => (
+    <section class="topic">
+      <h2 id={'topic-' + i}>{topic}</h2>
+      {groups[topic]?.map(item => <Story item={item} />)}
+    </section>
+  ))}
+</Shell>
