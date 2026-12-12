@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import Shell from '../components/Shell.astro';
+import Profiles from '../components/Profiles.astro';
 import { author, repository, url } from '../publication';
 ---
 <Shell title="About" section="About" description={'About Interface and its author, ' + author + '.'}>
@@ -14,6 +15,7 @@ import { author, repository, url } from '../publication';
         that sends it and the program that reads it.</p>
       <p>Sometimes the two ends agree on every bit and still disagree on what
         the value means. That’s the kind of question I like to follow here.</p>
+      <Profiles showId />
       <h2>What I write about</h2>
       <p>Interface is my independent publication about low-level software,
         computer science, computer engineering and their history. Some pieces
@@ -22,9 +24,8 @@ import { author, repository, url } from '../publication';
       <p>I link to the specifications and source material so you can check
         the reasoning yourself. The opinions here are my own.</p>
       <h2>Follow or correct a story</h2>
-      <p>Browse the <a href={url('topics/')}>topics</a>, subscribe via
-        <a href={url('rss.xml')}>RSS</a> or find me on
-        <a href="https://github.com/FredericCJ">GitHub</a>. If you spot an
+      <p>Browse the <a href={url('topics/')}>topics</a> or subscribe via
+        <a href={url('rss.xml')}>RSS</a>. If you spot an
         error, <a href={repository + '/issues/new'}>open an issue</a> with
         the article title and a reference or an example.</p>
       <p>The site and original writing are available under the

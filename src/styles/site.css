@@ -110,7 +110,16 @@ h3 { font-size: clamp(1.45rem, 2.45vw, 2rem); font-weight: 650; }
   column-gap: 1.75rem;
   font-size: 1rem;
 }
-.foot span { margin-right: auto; }
+.credit { margin-right: auto; }
+.profiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .65rem 1.4rem;
+  font-weight: 550;
+}
+.credit .profiles { margin-top: .5rem; }
+.identity .profiles { margin-top: 1.25rem; }
 .foot a, .back { display: inline-flex; gap: .4em; align-items: center; }
 dialog {
   width: min(35rem, 90%);
@@ -277,7 +286,7 @@ output { font: 500 1em/1.6 var(--mono); display: block; margin-top: .7em; color:
   .drawing, .grid .drawing { width: min(48%, 12rem); margin: 0 auto 1.3rem; }
   .grid { display: block; }
   .section-title { padding-block: 1.05rem; }
-  .foot span { width: 100%; }
+  .credit { width: 100%; }
   .reading { padding-top: 1.8rem; }
   .article-heading { margin-top: 2rem; }
   .prose { margin-top: 1.75rem; }

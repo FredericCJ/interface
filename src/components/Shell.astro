@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { author, intro, latest, permalink, repository, url } from '../publication';
 import Icon from './Icon.astro';
+import Profiles from './Profiles.astro';
 import '../styles/site.css';
 
 interface Props {
@@ -76,7 +77,10 @@ const navigation = [
       <slot />
     </main>
     <footer class="wrap foot">
-      <span>© 2026 {author}</span>
+      <div class="credit">
+        <span>© 2026 {author}</span>
+        <Profiles />
+      </div>
       <a href={repository}>Source code</a>
       <a href={repository + '/blob/main/LICENSE'}>AGPLv3</a>
       <a href={url('rss.xml')}>RSS feed</a>

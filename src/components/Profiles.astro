@@ -1,0 +1,13 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+interface Props { showId?: boolean }
+const { showId = false } = Astro.props;
+const orcid = '0009-0003-7750-4573';
+---
+<nav class="profiles" aria-label="Author profiles">
+  <a href="https://www.linkedin.com/in/fredericferragne/" rel="me">LinkedIn</a>
+  <a href="https://github.com/FredericCJ" rel="me">GitHub</a>
+  <a href={'https://orcid.org/' + orcid} rel="me"
+    >{showId ? 'ORCID ' + orcid : 'ORCID'}</a>
+</nav>
