@@ -39,7 +39,22 @@ function measure() {
       problems.push(el.className + ' leaves unused space');
     }
   }
-  const blocks = '.story, .columns, .prose, figure, table, pre, .transport';
+  const blocks = '.story, .columns, .prose, figure, table, pre, .transport, '
+    + '.formula, .lab [data-result], .sum, [data-equation]';
+  const families = [
+    ['body', 'Lato'],
+    ['.standfirst', 'Interface Text'],
+    ['pre code, .word-view strong', 'JetBrains Mono Variable'],
+    ['math', 'STIX Two Math'],
+  ];
+  for (const [selector, family] of families) {
+    const sample = document.querySelector(selector);
+    if (!sample) continue;
+    const font = getComputedStyle(sample).fontFamily;
+    const loaded = [...document.fonts].some(face =>
+      face.family.replace(/["']/g, '') === family && face.status === 'loaded');
+    if (!font.includes(family) || !loaded) problems.push('Missing ' + family);
+  }
   for (const el of all('.wrap')) {
     if (el.clientWidth !== innerWidth) problems.push('Capped ' + el.className);
   }
@@ -56,7 +71,7 @@ function measure() {
     }
   }
   const text = 'h1, h2, h3, p, .meta, .bar a, .contents a, .lab button, '
-    + 'figcaption, th, td, pre, .foot a, .word-view strong, .pencil b';
+    + 'figcaption, th, td, pre, code, math, .foot a, .word-view strong, .pencil b';
   const sizes = all(text).map(el =>
     parseFloat(getComputedStyle(el).fontSize) * devicePixelRatio);
   for (const label of all('.board text')) {
