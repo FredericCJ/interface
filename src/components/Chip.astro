@@ -1,0 +1,96 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+// The pad rows share the same 2:1 projection as the circuit board.
+// Each track ends at a via. A path in the opposite bank mirrors it.
+const pins = Array.from({ length: 18 }, (_, i) => i);
+const routes = [
+  'l42 21v21l54 27',
+  'l52 26v13l35 17.5',
+  'l61 30.5v8l69 34.5',
+  'l68.8 34.4h24l52 26',
+  'l64.6 32.3h35l24 12',
+  'l60.4 30.2h46l58 29h26',
+  'l56.2 28.1h58l32 16',
+  'l52 26h70l46 23h44',
+  'l47.8 23.9h81l24 12h26',
+  'l43.6 21.8h64',
+  'l39.4 19.7h90l35 17.5h30',
+  'l35.2 17.6h94l25 12.5',
+  'l31 15.5h45l15 7.5h79',
+  'l26.8 13.4h51l15 7.5h28',
+  'l22.6 11.3h88l14 7h29',
+  'l18.4 9.2h64',
+  'l14.2 7.1h71l18-9h32',
+  'l10 5h42l19-9.5h32',
+];
+---
+<svg class="chip" viewBox="0 0 630 330" role="img"
+  aria-label="An integrated circuit in isometric view. Rows of leads connect the chip to copper traces that fan out to vias on a circuit board."
+  fill="none" stroke="currentColor" stroke-linejoin="round">
+  <defs>
+    <marker id="via" viewBox="0 0 10 10" refX="5" refY="5"
+      markerWidth="6" markerHeight="6">
+      <circle cx="5" cy="5" r="3.5" fill="var(--paper)" stroke-width="2"/>
+    </marker>
+    <g id="traces" stroke-width="1.55">
+      {routes.map((d, i) => (
+        <path transform={`translate(${30.4 + i*7.8} ${78.3 - i*3.9})`}
+          d={'M0 0' + d} marker-end="url(#via)" />
+      ))}
+    </g>
+    <g id="bank">
+      <use href="#traces" />
+      <use href="#traces" transform="scale(-1 1)" />
+    </g>
+    <g id="lead" stroke-width="1.6">
+      <path fill="var(--paper)" d="M0 0l-16 8v12l-11 5.5v4l5 2.5 15-7.5v-12l12-6V2.5Z"/>
+      <path d="M5 2.5l-16 8v12l-11 5.5v4M-11 10.5l-5-2.5m5 14.5-5-2.5m-6 8-5-2.5"/>
+      <path fill="currentColor" d="M-11 11v11l4 2V13l10-5V4Z"/>
+    </g>
+    <g id="leads">
+      {pins.map(n => <use href="#lead" x={-139 + n*7.8} y={n*3.9} />)}
+    </g>
+    <g id="pad-row">
+      {pins.map(n => <path d="M-68 0v10h3V0Z" transform={`translate(${n*7.8},0)`} />)}
+    </g>
+    <g id="logic">
+      <path d="M0 0h40v36H0Z M3 3h9v28H3Z M15 3h22v16H15Z M15 22h22v9H15Z"/>
+      <path d="M6 6v22m3-22v22M18 6h16m-16 3h16m-16 3h16m-16 3h16m-16 10h16m-16 3h16"/>
+    </g>
+    <g id="cache">
+      {pins.slice(0, 13).map(n => <path d={`M0 ${n*2.6}h17m2 0h17`} />)}
+    </g>
+  </defs>
+  <g transform="translate(315 162)">
+    <use href="#bank" />
+    <use href="#bank" transform="scale(1 -1)" />
+    <path d="M-160 0L0-80 160 0 0 80Z" fill="var(--paper)" />
+    <g transform="translate(0 -21)" stroke-width="2">
+      <path d="M-151-6 0-81 151-6v16L0 86l-151-76Z" fill="currentColor"/>
+      <path d="M-151 5 0 80 151 5M0 69V85" stroke="var(--paper)" stroke-width="1.4"/>
+      <use href="#leads" y="3" />
+      <use href="#leads" y="3" transform="scale(-1 1)" />
+      <path d="M-151-8 0-83 151-8v6L0 73l-151-75Z" fill="var(--paper)"/>
+      <path d="M-151-8 0-83 151-8 0 67Z" fill="currentColor" />
+      <path d="M-138-8 0-77 138-8 0 61Z" stroke="var(--paper)" stroke-width="1.4"/>
+      <g transform="matrix(1 .5 -1 .5 0 -8)" stroke-width="1.25" stroke="var(--paper)">
+        {[0,90,180,270].map(r => <use href="#pad-row" transform={`rotate(${r}) translate(0 -67)`} />)}
+      </g>
+      <path d="M-109-21 0-75 109-21V-9L0 46-109-9Z" fill="currentColor" stroke="var(--paper)"/>
+      <path d="M-109-21 0 34 109-21M0 34v12" stroke="var(--paper)" />
+      <g transform="matrix(1 .5 -1 .5 0 -21)">
+        <rect x="-54" y="-54" width="108" height="108" fill="var(--paper)" />
+        <rect x="-50" y="-50" width="100" height="100" fill="currentColor" />
+        <g stroke="var(--paper)" stroke-width="1.25">
+          <use href="#logic" x="-46" y="-46" />
+          <use href="#logic" transform="rotate(180)" x="-46" y="-46" />
+          <use href="#cache" x="7" y="-44" />
+          <use href="#cache" x="-43" y="13" />
+          <path d="M-47-6h39L4 6h43M-47-2h38L3 10m44-8H6L-3-7v-39M1-46v38l7 6h39M-4 45V10l-8-8h-35M0 45V10M5-46h41v37H5ZM-46 9h39v37h-39Z" />
+        </g>
+      </g>
+      <ellipse cx="0" cy="56" rx="4" ry="2" fill="var(--paper)" stroke="none"/>
+    </g>
+  </g>
+</svg>

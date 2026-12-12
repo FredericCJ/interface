@@ -1,0 +1,19 @@
+{
+  "_spdx": [
+    "SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne",
+    "SPDX-License-Identifier: AGPL-3.0-only"
+  ],
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    ".astro/types.d.ts",
+    "**/*"
+  ],
+  "exclude": [
+    "dist"
+  ]
+}
