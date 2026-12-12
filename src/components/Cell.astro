@@ -1,0 +1,15 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { typeset } from '../typography.mjs';
+
+interface Props { value: string; binary?: boolean }
+const { value, binary } = Astro.props;
+const parts = value.split(/(\$[^$]+\$)/g);
+---
+{parts.map((part, i) => i % 2
+  ? <span class="inline-math" set:html={typeset(part.slice(1, -1))} />
+  : binary && part ? <code>{part}</code> : part)}
+<style>
+  code { font: 500 1em/1.5 var(--mono); }
+</style>

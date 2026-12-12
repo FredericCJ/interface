@@ -1,6 +1,7 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readout } from '../../logic/readout';
 import { bit } from '../../logic/adders';
 const names = ['A', 'B'];
 ---
@@ -25,7 +26,7 @@ const names = ['A', 'B'];
       <button type="button" data-reset>Reset</button>
     </div>
     <div role="status" class="explanation">
-      <strong data-result>7 + 1 = 8</strong>
+      <strong data-result set:html={readout('7 + 1 = 8')} />
       <span data-tip>Flip bits in A or B, then check the path.</span>
     </div>
   </div>
@@ -39,6 +40,7 @@ const names = ['A', 'B'];
   </details>
 </figure>
 <script>
+  import { showReadout } from '../../logic/readout';
   import { bit, ripple } from '../../logic/adders';
 
   const root = document.querySelector<HTMLElement>('.challenge');
@@ -56,7 +58,8 @@ const names = ['A', 'B'];
       values.forEach((el,i) => el.textContent = String(operands[i]));
       const [a,b] = operands;
       const { stages, carry } = ripple(a,b,0,4);
-      root!.querySelector('[data-result]')!.textContent = a + ' + ' + b + ' = ' + (a+b);
+      showReadout(root!.querySelector('[data-result]')!,
+        a + ' + ' + b + ' = ' + (a+b));
       feedback.textContent = !check ? 'Flip bits in A or B, then check the path.'
         : !stages[0].g ? 'Bit 0 needs two ones to generate a carry.'
         : !stages[1].p ? 'Bit 0 works. At bit 1, set exactly one input high to propagate its carry.'

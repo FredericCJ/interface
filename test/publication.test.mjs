@@ -21,7 +21,14 @@ test('all tracked sources have SPDX headers and LICENSE is verbatim', () => {
       continue;
     }
     assert.match(header, /SPDX-FileCopyrightText: \d{4} .+/, file);
-    assert.match(header, /SPDX-License-Identifier: AGPL-3\.0-only/, file);
+    // The two bundled third-party font files retain the original grant.
+    if (file === 'src/fonts/serif.css'
+      || file === 'src/fonts/LicenseRef-Adobe-TUG-2006.txt') {
+      assert.match(header, /SPDX-FileCopyrightText: 1991 Adobe Systems Incorporated/);
+      assert.match(header, /SPDX-License-Identifier: LicenseRef-Adobe-TUG-2006/);
+    } else {
+      assert.match(header, /SPDX-License-Identifier: AGPL-3\.0-only/, file);
+    }
   }
 });
 
@@ -67,7 +74,9 @@ test('both examples expose their initial result without client scripts', () => {
   const disk = read('dist/articles/drive-capacity/index.html');
   const rfc = read('dist/articles/plain-text-rfcs/index.html');
   const tebibytes = (8e12 / 2 ** 40).toFixed(4);
-  assert.ok(disk.includes('8,000,000,000,000 B ≈ ' + tebibytes + ' TiB'));
+  const result = disk.match(/<output[^>]*>(.*?)<\/output>/s)[1];
+  const label = result.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  assert.equal(label, '8,000,000,000,000 B ≈ ' + tebibytes + ' TiB');
   const bytes = [...rfc.matchAll(/data-hex="([A-F0-9 ]+)"/g)]
     .map(match => match[1].replaceAll(' ', '')).join('');
   assert.equal(Buffer.from(bytes, 'hex').toString(), '[Page 1]\n\f\nRFC 2223');

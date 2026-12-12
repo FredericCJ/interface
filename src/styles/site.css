@@ -3,22 +3,21 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-@import '@fontsource/ibm-plex-mono/latin-500.css';
-
-@font-face {
-  font-family: 'Plex';
-  src: url('@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2') format('woff2');
-  font-weight: 100 700;
-  font-display: swap;
-}
+@import '@fontsource/lato/latin-400.css';
+@import '@fontsource/lato/latin-400-italic.css';
+@import '@fontsource/lato/latin-700.css';
+@import '@fontsource/lato/latin-900.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
 
 :root {
   --paper: #fff;
   --ink: #000;
   --accent: #0039ce;
-  --mono: 'IBM Plex Mono', monospace;
+  --sans: Lato, Arial, sans-serif;
+  --serif: 'Interface Text', Georgia, serif;
+  --mono: 'JetBrains Mono Variable', monospace;
   color-scheme: light;
-  font-family: Plex, Arial, sans-serif;
+  font-family: var(--sans);
   line-height: 1.5;
   color: var(--ink);
   background: var(--paper);
@@ -89,7 +88,7 @@ h3 { font-size: clamp(1.45rem, 2.45vw, 2rem); font-weight: 650; }
   color: inherit;
   text-decoration: none;
   font-size: 1.08rem;
-  font-weight: 550;
+  font-weight: 700;
   min-height: 2.7rem;
 }
 .bar a.brand { font-size: 1.65rem; font-weight: 700; letter-spacing: -.05em; }
@@ -101,7 +100,7 @@ h3 { font-size: clamp(1.45rem, 2.45vw, 2rem); font-weight: 650; }
 .bar nav [aria-current], .bar nav a:hover { border-bottom-color: currentColor; color: var(--accent); }
 .utilities { margin-left: auto; gap: .65rem; }
 .utilities .rss {
-  font: 500 .98rem var(--mono);
+  font: 700 1rem var(--sans);
   padding-right: 1.5rem;
   position: relative;
 }
@@ -126,7 +125,7 @@ h3 { font-size: clamp(1.45rem, 2.45vw, 2rem); font-weight: 650; }
   flex-wrap: wrap;
   align-items: baseline;
   gap: .65rem 1.4rem;
-  font-weight: 550;
+  font-weight: 700;
 }
 .credit .profiles { margin-top: .5rem; }
 .identity .profiles { margin-top: 1.25rem; }
@@ -156,9 +155,9 @@ dialog li { border-top: 1px solid; padding-block: .9rem; font-size: 1.1rem; font
 }
 .hero h1 {
   font-size: clamp(3.8rem, 8.35vw, 9.6rem);
-  letter-spacing: -.07em;
+  letter-spacing: -.045em;
   line-height: 1.04;
-  font-weight: 680;
+  font-weight: 900;
 }
 .hero h1 span {
   display: inline-block;
@@ -169,8 +168,8 @@ dialog li { border-top: 1px solid; padding-block: .9rem; font-size: 1.1rem; font
   margin-left: .065em;
   overflow: hidden;
 }
-.byline { font: 500 1.06rem/1.55 var(--mono); margin-top: 1.15rem; }
-.byline a { text-decoration: none; }
+.byline { font: 400 1.12rem/1.55 var(--sans); margin-top: 1.15rem; }
+.byline a { font-weight: 700; text-decoration: none; }
 .byline a:hover { text-decoration: underline; }
 .intro {
   font-size: clamp(1.2rem, 1.7vw, 1.8rem);
@@ -207,8 +206,8 @@ dialog li { border-top: 1px solid; padding-block: .9rem; font-size: 1.1rem; font
 .story h3 a:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: .07em; }
 .story .meta, .story p { position: relative; z-index: 1; }
 .story p { font-size: 1.18rem; line-height: 1.5; }
-.meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem 1.1rem; font: 500 .9rem/1.5 var(--mono); }
-.meta strong { color: var(--accent); text-transform: uppercase; letter-spacing: .055em; font-weight: 500; }
+.meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem 1.1rem; font: 400 .96rem/1.5 var(--sans); font-variant-numeric: tabular-nums; }
+.meta strong { color: var(--accent); text-transform: uppercase; letter-spacing: .055em; font-weight: 700; }
 .details { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; }
 .meta strong { padding-right: 1.1rem; border-right: 1px solid var(--ink); }
 .meta span::before { content: '·'; margin-right: 1.1rem; }
@@ -269,7 +268,12 @@ dialog li { border-top: 1px solid; padding-block: .9rem; font-size: 1.1rem; font
 .prose h2 + p { margin-top: .75em; }
 .prose ul { padding-inline-start: 1.3em; font-size: .95em; }
 .prose li + li { margin-top: .5em; }
-code, pre { font: 500 .88em/1.65 var(--mono); }
+code, pre, kbd, samp { font: 500 .88em/1.65 var(--mono); }
+code, pre, kbd, samp, .lab, .word-view, .column-demo, .drawing, output {
+  font-variant-ligatures: none;
+}
+.drawing text { font-family: var(--mono); }
+.prose blockquote { font-family: var(--serif); margin-inline: 1em; }
 pre code { font-size: 1em; }
 pre {
   border: 1px solid;
@@ -291,7 +295,7 @@ figcaption { font-weight: 650; font-size: 1.1em; line-height: 1.35; margin-botto
 .example p { font-size: .93em; margin-top: .7em; }
 .example select, .switch { border: 2px solid; background: var(--paper); padding: .25em .65em; }
 .example select { margin-left: .4em; }
-output { font: 500 1em/1.6 var(--mono); display: block; margin-top: .7em; color: var(--accent); }
+output { font: 400 1em/1.6 var(--sans); display: block; overflow-x: auto; margin-top: .7em; color: var(--accent); }
 .octets { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; margin-top: .8em; }
 .octets code { border: 1px solid; padding: .2em .4em; }
 .octets .control { border: 3px double; color: var(--accent); }

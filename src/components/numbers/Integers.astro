@@ -1,6 +1,7 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readout } from '../../logic/readout';
 import { integers, places } from '../../logic/numbers';
 import { bit } from '../../logic/adders';
 import './numbers.css';
@@ -27,8 +28,8 @@ const read = integers(initial, 4);
   </div>
   <div role="status" aria-atomic="true">
     <div class="explanation">
-      <strong data-result>1000₂ = 8</strong>
-      <span data-expanded>8 + 0 + 0 + 0 = 8 in unsigned arithmetic.</span>
+      <strong data-result set:html={readout('1000₂ = 8')} />
+      <span data-expanded set:html={readout('8 + 0 + 0 + 0 = 8')} /> in unsigned arithmetic.
     </div>
     <dl class="readings">
       {names.map((name,i) => <div><dt>{name}</dt><dd>{read[i]}</dd></div>)}
@@ -36,6 +37,7 @@ const read = integers(initial, 4);
   </div>
 </figure>
 <script>
+  import { showReadout } from '../../logic/readout';
   import { bit, binary } from '../../logic/adders';
   import { integers, places } from '../../logic/numbers';
   const root = document.querySelector<HTMLElement>('.integers');
@@ -52,10 +54,10 @@ const read = integers(initial, 4);
         btn.setAttribute('aria-pressed', String(!!terms[i]));
         weights[i].classList.toggle('used', !!terms[i]);
       });
-      root.querySelector('[data-result]')!.textContent =
-        binary(word,4) + '₂ = ' + word + ' unsigned';
-      root.querySelector('[data-expanded]')!.textContent =
-        terms.join(' + ') + ' = ' + word;
+      showReadout(root.querySelector('[data-result]')!,
+        binary(word,4) + '₂ = ' + word);
+      showReadout(root.querySelector('[data-expanded]')!,
+        terms.join(' + ') + ' = ' + word);
       root.querySelectorAll('dd').forEach((dd,i) => dd.textContent = outputs[i]);
     };
     buttons.forEach((btn,i) => {

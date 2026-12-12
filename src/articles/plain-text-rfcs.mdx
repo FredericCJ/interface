@@ -83,8 +83,9 @@ decoding or newline conversion in the way.
 ```python
 from urllib.request import urlopen
 
+base = "https://www.rfc-editor.org/rfc/"
 for number in (2223, 9110):
-    url = f"https://www.rfc-editor.org/rfc/rfc{number}.txt"
+    url = f"{base}rfc{number}.txt"
     with urlopen(url) as response:
         data = response.read()
     print(number, data.count(b"\x0c"))

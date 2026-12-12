@@ -90,10 +90,10 @@ export function decode(word: bigint, width: Width) {
     : 'E = ' + E + ', e = ' + fmt(exponent) + '. The leading bit is '
       + leading + '.';
   const fixed = fields[2].replace(/0+$/, '') || '0';
-  const equation = special ? '' : sign + leading + '.' + fixed + '₂ × 2';
+  const significand = special ? '' : sign + leading + '.' + fixed;
   const power = special ? '' : fmt(exponent);
   const hex = word.toString(16).toUpperCase().padStart(width / 4, '0');
-  return { fields, kind, exact, compact, headline, detail, equation, power, hex };
+  return { fields, kind, exact, compact, headline, detail, significand, power, hex };
 }
 
 export function views(word: number) {

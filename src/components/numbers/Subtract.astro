@@ -1,6 +1,7 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readout } from '../../logic/readout';
 import { binary, signed } from '../../logic/adders';
 import { arithmetic, fmt, places } from '../../logic/numbers';
 import Transport from '../adders/Transport.astro';
@@ -42,11 +43,12 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
   </table>
   <Transport label="Trace the adder and subtractor" />
   <div role="status" class="explanation">
-    <strong data-result>{start.outcome}</strong>
+    <strong data-result set:html={readout(start.outcome)} />
     <span data-step>0011 + 1010 + 1 gives 1110. {start.flags}</span>
   </div>
 </figure>
 <script>
+  import { showReadout } from '../../logic/readout';
   import { arithmetic } from '../../logic/numbers';
   import { player } from '../adders/player';
   const root = document.querySelector<HTMLElement>('.subtract');
@@ -69,8 +71,8 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
       const stage = stages[step - 2];
       const ready = step === 5;
       const line = rows[0] + ' + ' + rows[2] + ' + ' + m;
-      root.querySelector('[data-result]')!.textContent = ready ? outcome :
-        step === 0 ? rows[0] + (m ? ' − ' : ' + ') + rows[1] : line;
+      showReadout(root.querySelector('[data-result]')!, ready ? outcome :
+        step === 0 ? rows[0] + (m ? ' − ' : ' + ') + rows[1] : line);
       root.querySelector('[data-step]')!.textContent = ready
         ? line + ' gives ' + rows[4] + '. ' + flags
         : stage ? `Bit ${step-2}. ${stage.a} + ${stage.b} + ${stage.cin} gives sum ${stage.sum} and carry ${stage.carry}.`

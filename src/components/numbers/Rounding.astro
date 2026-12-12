@@ -1,6 +1,8 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
+import { typeset } from '../../typography.mjs';
+import { readout } from '../../logic/readout';
 import { rounded } from '../../logic/numbers';
 const initial = rounded(32, 1);
 const offsets = [0, 1, 2, 3, 4];
@@ -19,7 +21,11 @@ const offsets = [0, 1, 2, 3, 4];
       {offsets.map(i => <button type="button" aria-pressed={i === 1}>{i}</button>)}
     </div>
   </div>
-  <p>Start at <b data-base>2²⁴ = 16777216</b>. Each tick adds one.</p>
+  <p>Start at
+    {[24,53].map(p =>
+      <span data-base={p} hidden={p !== 24}
+        set:html={typeset('2^{' + p + '} = ' + 2 ** p)} />
+    )}. Each tick adds one.</p>
   <div class="key" aria-hidden="true">↓ Exact input · ↑ Stored value</div>
   <div class="scale" aria-hidden="true">
     <span class="wanted">↓</span>
@@ -28,11 +34,12 @@ const offsets = [0, 1, 2, 3, 4];
   </div>
   <p>Heavy ticks mark the values the format can store.</p>
   <div class="explanation" role="status" aria-atomic="true">
-    <strong data-result>{initial.requested} → {initial.actual}</strong>
+    <strong data-result set:html={readout(initial.requested + ' → ' + initial.actual)} />
     <span data-reason>Halfway. The lower neighbour has an even significand.</span>
   </div>
 </figure>
 <script>
+  import { showReadout } from '../../logic/readout';
   import { rounded } from '../../logic/numbers';
   const root = document.querySelector<HTMLElement>('.rounding');
   if (root) {
@@ -41,12 +48,14 @@ const offsets = [0, 1, 2, 3, 4];
     let offset = 1;
     const paint = () => {
       const r = rounded(format.value === '32' ? 32 : 64, offset);
-      root.querySelector('[data-base]')!.textContent =
-        (r.p === 24 ? '2²⁴' : '2⁵³') + ' = ' + r.base;
+      root.querySelectorAll<HTMLElement>('[data-base]').forEach(el => {
+        el.hidden = Number(el.dataset.base) !== r.p;
+      });
       buttons.forEach((btn,i) => btn.setAttribute('aria-pressed', String(i === offset)));
       root.style.setProperty('--wanted', String(offset));
       root.style.setProperty('--stored', String(r.chosen));
-      root.querySelector('[data-result]')!.textContent = r.requested + ' → ' + r.actual;
+      showReadout(root.querySelector('[data-result]')!,
+        r.requested + ' → ' + r.actual);
       root.querySelector('[data-reason]')!.textContent = r.chosen === offset
         ? 'Exact. This integer is representable at the selected precision.'
         : 'Halfway. The ' + (r.chosen < offset ? 'lower' : 'upper')
@@ -76,7 +85,7 @@ const offsets = [0, 1, 2, 3, 4];
     width: 20%;
     display: grid;
     justify-content: center;
-    font: 600 1.7rem/1 Plex,sans-serif;
+    font: 600 1.7rem/1 var(--sans);
   }
   .wanted { top: 0; left: calc(20% * var(--wanted, 1)); }
   .stored { bottom: 0; left: calc(20% * var(--stored, 0)); }

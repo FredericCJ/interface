@@ -1,6 +1,7 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readout } from '../../logic/readout';
 import { ripple } from '../../logic/adders';
 import Circuit from './Circuit.astro';
 import Transport from './Transport.astro';
@@ -67,13 +68,14 @@ const { stages } = ripple(7, 1, 0, 8);
     <Circuit cell={stages[3]} fullAdder />
   </details>
   <dl class="totals">
-    <div><dt>Unsigned</dt><dd data-unsigned>7 + 1 = 8</dd></div>
-    <div><dt>Two’s complement</dt><dd data-signed>7 + 1 = 8, stored as −8</dd></div>
+    <div><dt>Unsigned</dt><dd data-unsigned set:html={readout('7 + 1 = 8')} /></div>
+    <div><dt>Two’s complement</dt><dd data-signed set:html={readout('7 + 1 = 8, stored as −8')} /></div>
     <div><dt>Carry out</dt><dd data-carry>0</dd></div>
     <div><dt>Signed overflow</dt><dd data-overflow>1</dd></div>
   </dl>
 </figure>
 <script>
+  import { showReadout } from '../../logic/readout';
   import { ripple, binary, signed } from '../../logic/adders';
   import { showCircuit } from './circuit';
   import { player } from './player';
@@ -130,11 +132,17 @@ const { stages } = ripple(7, 1, 0, 8);
       const extra = c ? ' + 1' : '';
       const sa = signed(a,width), sb = signed(b,width);
       const stored = (n: number) => ', stored as ' + fmt(n);
-      find('[data-unsigned]').textContent = done
-        ? `${a} + ${b}${extra} = ${a+b+c}` + (carry ? stored(sum) : '') : '…';
-      find('[data-signed]').textContent = done
-        ? `${fmt(sa)} + ${sb < 0 ? '(' + fmt(sb) + ')' : sb}${extra} = ${fmt(sa+sb+c)}`
-          + (overflow ? stored(signed(sum,width)) : '') : '…';
+      if (done) {
+        showReadout(find('[data-unsigned]'),
+          `${a} + ${b}${extra} = ${a+b+c}` + (carry ? stored(sum) : ''));
+        const right = sb < 0 ? '(' + fmt(sb) + ')' : sb;
+        showReadout(find('[data-signed]'),
+          `${fmt(sa)} + ${right}${extra} = ${fmt(sa+sb+c)}`
+          + (overflow ? stored(signed(sum,width)) : ''));
+      } else {
+        find('[data-unsigned]').textContent = '…';
+        find('[data-signed]').textContent = '…';
+      }
       find('[data-carry]').textContent = done ? String(carry) : '…';
       find('[data-overflow]').textContent = done
         ? `${stages[width-1].cin} XOR ${carry} = ${overflow}` : '…';
@@ -246,6 +254,7 @@ const { stages } = ripple(7, 1, 0, 8);
   .position { font-size: .95rem; }
   .sum-bit { font-weight: 600; font-size: 1.45rem; }
   .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: .25rem; }
+  .totals > div { min-width: 0; }
   .totals dt { font-weight: 600; }
   .totals dd { margin: .2em 0 0; font: 500 1rem/1.5 var(--mono); }
   @media (prefers-reduced-motion: no-preference) {
