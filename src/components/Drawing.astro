@@ -1,14 +1,30 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
-interface Props { kind: 'disk' | 'printer' | 'adder' }
+interface Props { kind: 'disk' | 'printer' | 'adder' | 'word' }
 const { kind } = Astro.props;
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 ---
 <svg class="drawing" viewBox="0 0 260 168" fill="var(--paper)"
   stroke="currentColor" stroke-width="2" stroke-linejoin="round"
   aria-hidden="true">
-  {kind === 'adder' ? (
+  {kind === 'word' ? (
+    <g stroke-width="3" stroke-linejoin="miter">
+      {['10000000','00111111','11000001'].map((row,i) =>
+        <g transform={`translate(10 ${20+i*46})`}>
+          {row.split('').map((v,j) =>
+            <g transform={`translate(${30*j} 0)`}>
+              <rect width="30" height="36"
+                fill={v === '1' ? 'currentColor' : 'var(--paper)'} />
+              <text x="15" y="26" text-anchor="middle" stroke="none"
+                fill={v === '1' ? 'var(--paper)' : 'currentColor'}
+                font-family="monospace" font-size="23">{v}</text>
+            </g>
+          )}
+        </g>
+      )}
+    </g>
+  ) : kind === 'adder' ? (
     <g stroke-width="3.5">
       <path d="M15 29H113M15 55H113M55 29v19m0 14v50h50M80 55v50m0 14v19h25M174 42h68M174 125h68" fill="none"/>
       <path d="M102 15Q149 13 175 42Q149 71 102 69Q124 42 102 15Z"/>

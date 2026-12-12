@@ -1,0 +1,93 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { integers, places } from '../../logic/numbers';
+import { bit } from '../../logic/adders';
+import './numbers.css';
+const initial = 8;
+const names = ['Unsigned', 'Sign and magnitude', 'Two’s complement'];
+const read = integers(initial, 4);
+---
+<figure class="lab integers" aria-label="Four-bit integer explorer">
+  <figcaption><span class="fig-id">01</span> Change one bit, read three values</figcaption>
+  <div class="weights">
+    <span>Bit</span>
+    {places.map(i => <span>{i}</span>)}
+    <span>Value</span>
+    {places.map(i => <button type="button" disabled data-place={i}
+      aria-label={'Bit ' + i} aria-pressed={!!bit(initial,i)}>{bit(initial,i)}</button>)}
+    <span>Weight</span>
+    {places.map(i => <span data-weight>{2 ** i}</span>)}
+  </div>
+  <div class="input-bar" hidden>
+    <button type="button" data-dec>− 1</button>
+    <button type="button" data-inc>+ 1</button>
+    <button type="button" data-flip>Flip MSB</button>
+    <button type="button" data-reset>Reset</button>
+  </div>
+  <div role="status" aria-atomic="true">
+    <div class="explanation">
+      <strong data-result>1000₂ = 8</strong>
+      <span data-expanded>8 + 0 + 0 + 0 = 8 in unsigned arithmetic.</span>
+    </div>
+    <dl class="readings">
+      {names.map((name,i) => <div><dt>{name}</dt><dd>{read[i]}</dd></div>)}
+    </dl>
+  </div>
+</figure>
+<script>
+  import { bit, binary } from '../../logic/adders';
+  import { integers, places } from '../../logic/numbers';
+  const root = document.querySelector<HTMLElement>('.integers');
+  if (root) {
+    const buttons = root.querySelectorAll<HTMLButtonElement>('[data-place]');
+    const weights = root.querySelectorAll('[data-weight]');
+    let word = 8;
+    const show = (next: number) => {
+      word = next & 15;
+      const outputs = integers(word, 4);
+      const terms = places.map(i => bit(word,i) * 2 ** i);
+      buttons.forEach((btn, i) => {
+        btn.textContent = String(bit(word, places[i]));
+        btn.setAttribute('aria-pressed', String(!!terms[i]));
+        weights[i].classList.toggle('used', !!terms[i]);
+      });
+      root.querySelector('[data-result]')!.textContent =
+        binary(word,4) + '₂ = ' + word + ' unsigned';
+      root.querySelector('[data-expanded]')!.textContent =
+        terms.join(' + ') + ' = ' + word;
+      root.querySelectorAll('dd').forEach((dd,i) => dd.textContent = outputs[i]);
+    };
+    buttons.forEach((btn,i) => {
+      btn.disabled = false;
+      btn.onclick = () => show(word ^ (1 << places[i]));
+    });
+    const action = (key: string, change: () => number) => {
+      root.querySelector<HTMLButtonElement>('[data-' + key + ']')!.onclick =
+        () => show(change());
+    };
+    action('inc', () => word + 1);
+    action('dec', () => word - 1);
+    action('flip', () => word ^ 8);
+    action('reset', () => 8);
+    root.querySelector<HTMLElement>('.input-bar')!.hidden = false;
+    show(8);
+  }
+</script>
+<style>
+  .weights {
+    display: grid;
+    grid-template-columns: auto repeat(4, minmax(0, 1fr));
+    gap: .55rem;
+    text-align: center;
+    align-items: center;
+    margin-block: 1.25rem;
+  }
+  .weights > :nth-child(5n+1) { text-align: left; font-weight: 600; }
+  .weights button { font: 500 1.55rem var(--mono); padding-inline: 0; min-width: 0; }
+  .used { font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+  @container (max-width: 16rem) {
+    .weights { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .weights > :nth-child(5n+1) { grid-column: 1 / -1; }
+  }
+</style>

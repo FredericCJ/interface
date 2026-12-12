@@ -5,6 +5,7 @@ import { render } from 'astro:content';
 import type { Article } from '../../publication';
 import { author, latest, permalink, repository, url } from '../../publication';
 import Contents from '../../components/Contents.astro';
+import Word from '../../components/numbers/Word.astro';
 import Opening from '../../components/adders/Opening.astro';
 import '../../styles/feature.css';
 import Shell from '../../components/Shell.astro';
@@ -34,6 +35,7 @@ const corrections = repository + '/issues/new?title=' + encodeURIComponent('Corr
         {inDepth && <p class="standfirst">{description}</p>}
         <p class="byline">by <a href={url('about/')}>{author}</a></p>
       </header>
+      {item.data.drawing === 'word' && <Word />}
       {item.data.drawing === 'adder' && <Opening />}
     </div>
     <div class:list={{ 'feature-grid': inDepth }}>

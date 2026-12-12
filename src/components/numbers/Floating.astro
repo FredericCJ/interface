@@ -1,0 +1,187 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { decode, samples } from '../../logic/numbers';
+const first = decode(0xc1540000n, 32);
+const labels = ['Sign', 'Exponent field E', 'Fraction field F'];
+const starts = [31, 30, 22];
+---
+<figure id="word-inspector" class="lab floating" aria-label="IEEE 754 word inspector">
+  <figcaption><span class="fig-id">03</span> Read the fields of a floating-point word</figcaption>
+  <div class="input-bar" hidden>
+    <label>Format
+      <select data-width>
+        <option value="32">binary32</option>
+        <option value="64">binary64</option>
+      </select>
+    </label>
+    <label>Example
+      <select data-sample>
+        {samples.map(([label], i) => <option value={i}>{label}</option>)}
+        <option value="custom" disabled>Custom word</option>
+      </select>
+    </label>
+  </div>
+  <form hidden class="input-bar" novalidate>
+    <label>Hex word
+      <input type="text" value={first.hex} spellcheck="false" autocomplete="off"
+        aria-describedby="word-error" autocapitalize="characters" />
+    </label>
+    <button type="submit">Decode</button>
+  </form>
+  <p role="alert" id="word-error" hidden></p>
+  <p data-help hidden>Flip a bit or enter a hexadecimal word. Use the left and right arrows
+    within each field. Changing format reloads the example, or −13.25 for a custom word.</p>
+  {labels.map((label, j) => <div class="field">
+    <strong>{label} <span data-range>
+      {j ? '· bits ' + starts[j] + '–' + (starts[j] - first.fields[j].length + 1) : '· bit 31'}
+    </span></strong>
+    <div class="pattern" role="group" aria-label={label}>
+      {first.fields[j].split('').map(v => <span>{v}</span>)}
+    </div>
+  </div>)}
+  <div class="explanation" role="status" aria-atomic="true">
+    <strong data-result>{first.headline}</strong>
+    <span data-info>{first.detail}</span>
+    <code><span data-equation>{first.equation}</span><sup>{first.power}</sup></code>
+  </div>
+  <details>
+    <summary>Exact decimal value</summary>
+    <code data-exact>{first.exact}</code>
+  </details>
+</figure>
+<script>
+  import { decode, samples, type Width } from '../../logic/numbers';
+  const root = document.querySelector<HTMLElement>('.floating');
+  if (root) {
+    const select = root.querySelector<HTMLSelectElement>('[data-width]')!;
+    const sample = root.querySelector<HTMLSelectElement>('[data-sample]')!;
+    const field = root.querySelector('input')!;
+    const form = root.querySelector('form')!;
+    const error = root.querySelector<HTMLElement>('[role=alert]')!;
+    const groups = root.querySelectorAll<HTMLElement>('.pattern');
+    const ranges = root.querySelectorAll('[data-range]');
+    let width: Width = 32;
+    let word = 0n;
+
+    // One tab stop per field, with arrow keys to move between its bits.
+    const makeBit = (group: HTMLElement, i: number, bit: number) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.tabIndex = i === 0 ? 0 : -1;
+      btn.setAttribute('aria-label', 'Bit ' + bit);
+      btn.onclick = () => {
+        word ^= 1n << BigInt(bit);
+        sample.value = 'custom';
+        show();
+      };
+      btn.onfocus = () => {
+        group.querySelectorAll('button').forEach(b => b.tabIndex = b === btn ? 0 : -1);
+      };
+      btn.onkeydown = e => {
+        const last = group.childElementCount - 1;
+        const to: Record<string, number> = {
+          ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: last,
+        };
+        if (!Object.hasOwn(to, e.key)) return;
+        e.preventDefault();
+        (group.children[to[e.key]] as HTMLButtonElement | undefined)?.focus();
+      };
+      return btn;
+    };
+    const show = () => {
+      const value = decode(word, width);
+      field.value = value.hex;
+      error.hidden = true;
+      field.removeAttribute('aria-invalid');
+      let left = width - 1;
+      groups.forEach((group, j) => {
+        const digits = value.fields[j];
+        const right = left - digits.length + 1;
+        ranges[j].textContent = j ? '· bits ' + left + '–' + right : '· bit ' + left;
+        if (group.childElementCount !== digits.length || group.firstElementChild?.tagName !== 'BUTTON'
+            || group.dataset.left !== String(left)) {
+          group.replaceChildren(...Array.from(digits, (_,i) => makeBit(group,i,left-i)));
+          group.dataset.left = String(left);
+        }
+        group.querySelectorAll('button').forEach((btn,i) => {
+          btn.textContent = digits[i];
+          btn.setAttribute('aria-pressed', String(digits[i] === '1'));
+        });
+        left = right - 1;
+      });
+      root.querySelector('[data-result]')!.textContent = value.headline;
+      root.querySelector('[data-info]')!.textContent = value.detail;
+      root.querySelector('[data-equation]')!.textContent = value.equation;
+      root.querySelector('sup')!.textContent = value.power;
+      root.querySelector('[data-exact]')!.textContent = value.exact;
+      root.querySelector('details')!.hidden = ['NaN','Infinity'].includes(value.kind);
+    };
+    const load = () => {
+      width = select.value === '64' ? 64 : 32;
+      if (sample.value === 'custom') sample.value = '0';
+      word = BigInt('0x' + samples[Number(sample.value)][width === 32 ? 1 : 2]);
+      show();
+    };
+    form.onsubmit = e => {
+      e.preventDefault();
+      const text = field.value.trim().replace(/^0x/i, '');
+      if (text.length !== width / 4 || !/^[0-9a-f]+$/i.test(text)) {
+        field.setAttribute('aria-invalid','true');
+        error.textContent = 'Enter ' + width / 4
+          + ' hexadecimal digits. The fields still show the previous word.';
+        error.hidden = false;
+        return;
+      }
+      word = BigInt('0x' + text);
+      sample.value = 'custom';
+      show();
+    };
+    sample.onchange = select.onchange = load;
+    root.querySelectorAll<HTMLElement>('.input-bar,[data-help]').forEach(el => el.hidden = false);
+    load();
+  }
+</script>
+<style>
+  .field { margin-block: 1.15rem; }
+  .field strong { font-size: 1.03rem; }
+  .field strong span { font-weight: 450; }
+  .floating form input {
+    width: min(20ch, 100%);
+    min-width: 0;
+    border: 1px solid;
+    min-height: 2.7rem;
+    font: 500 1rem var(--mono);
+    padding-inline: .45rem;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  .pattern {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.2rem, 1fr));
+    margin-top: .4rem;
+    gap: .36rem;
+  }
+  .pattern :global(button), .pattern span {
+    font: 500 1.1rem var(--mono);
+    padding: .2rem 0;
+    min-width: 0;
+    min-height: 2.35rem;
+    text-align: center;
+  }
+  .pattern span { border: 1px solid; display: grid; align-items: center; }
+  .pattern :global(button:focus-visible) { outline-offset: .1rem; }
+  .floating code {
+    display: block;
+    font-size: 1rem;
+    margin-block: .4rem;
+    overflow-wrap: anywhere;
+  }
+  .explanation code { color: var(--accent); }
+  .floating form label { font-family: var(--mono); }
+  .floating [role=alert] { font-weight: 650; }
+  @media print {
+    .floating [data-help] { display: none; }
+    .field { break-inside: avoid; }
+  }
+</style>
