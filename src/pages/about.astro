@@ -8,29 +8,36 @@ import { author, repository, url } from '../publication';
 <Shell title="About" section="About" description={'About Interface and its author, ' + author + '.'}>
   <div class="reading about">
     <h1>About Interface</h1>
-    <div class="prose">
-      <p>I’m <strong>{author}</strong>, an embedded systems engineer. I work
-        on control software for software-defined vehicles. I spend a fair
-        amount of time asking what happens to a value between the machine
-        that sends it and the program that reads it.</p>
-      <p>Sometimes the two ends agree on every bit and still disagree on what
-        the value means. That’s the kind of question I like to follow here.</p>
-      <Profiles showId />
-      <h2>What I write about</h2>
-      <p>Interface is my independent publication about low-level software,
-        computer science, computer engineering and their history. Some pieces
-        are short enough to explain a single byte. Others follow a question
-        from a hardware manual through a compiler and into a running program.</p>
-      <p>I link to the specifications and source material so you can check
-        the reasoning yourself. The opinions here are my own.</p>
-      <h2>Follow or correct a story</h2>
-      <p>Browse the <a href={url('topics/')}>topics</a> or subscribe via
-        <a href={url('rss.xml')}>RSS</a>. If you spot an
-        error, <a href={repository + '/issues/new'}>open an issue</a> with
-        the article title and a reference or an example.</p>
-      <p>The site and original writing are available under the
-        <a href={repository + '/blob/main/LICENSE'}>GNU AGPLv3</a>.
-        The typefaces are <a href={url('fonts.txt')}>IBM Plex Sans and Mono</a>.</p>
+    <div class="about-copy">
+      <section class="prose">
+        <h2>About the author</h2>
+        <p>I’m <strong>{author}</strong>, an embedded systems engineer. I work
+          on control software for software-defined vehicles. I spend a fair
+          amount of time asking what happens to a value between the machine
+          that sends it and the program that reads it.</p>
+        <p>Sometimes the two ends agree on every bit and still disagree on what
+          the value means. That’s the kind of question I like to follow here.</p>
+        <Profiles showId />
+      </section>
+      <section class="prose">
+        <h2>What I write about</h2>
+        <p>Interface is my independent publication about low-level software,
+          computer science, computer engineering and their history. Some pieces
+          are short enough to explain a single byte. Others follow a question
+          from a hardware manual through a compiler and into a running program.</p>
+        <p>I link to the specifications and source material so you can check
+          the reasoning yourself. The opinions here are my own.</p>
+      </section>
+      <section class="prose">
+        <h2>Follow or correct a story</h2>
+        <p>Browse the <a href={url('topics/')}>topics</a> or subscribe
+          via <a href={url('rss.xml')}>RSS</a>. If you spot an
+          error, <a href={repository + '/issues/new'}>open an issue</a> with
+          the article title and a reference or an example.</p>
+        <p>The site and original writing are available under
+          the <a href={repository + '/blob/main/LICENSE'}>GNU AGPLv3</a>.
+          The typefaces are <a href={url('fonts.txt')}>IBM Plex Sans and Mono</a>.</p>
+      </section>
     </div>
   </div>
 </Shell>

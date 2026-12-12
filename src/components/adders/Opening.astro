@@ -45,7 +45,7 @@ const columns = ripple(7, 1, 0, 4).stages.toReversed();
   }
 </script>
 <style>
-  .column-demo { min-width: 0; max-width: 27rem; width: 100%; justify-self: end; }
+  .column-demo { min-width: 0; width: 100%; justify-self: end; }
   .column-demo figcaption { font-size: 1rem; margin-bottom: .6rem; }
   .pencil {
     display: grid;
@@ -58,7 +58,7 @@ const columns = ripple(7, 1, 0, 4).stages.toReversed();
   .pencil > * { display: grid; align-items: center; padding-block: .08em; }
   .pencil > :nth-child(5n+1) { text-align: left; }
   .pencil b, .pencil > :nth-child(11) {
-    font-size: clamp(1.7rem, 3vw, 2.6rem);
+    font-size: clamp(1.7rem, 3vw, 3.6rem);
     font-weight: 500;
   }
   .pencil > :nth-child(n+16) { border-top: .13rem solid var(--ink); }

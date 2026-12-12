@@ -3,48 +3,44 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-.reading.feature {
-  max-width: none;
-  padding-top: 2rem;
-}
 .feature-head {
   display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
   align-items: center;
-  grid-template-columns: 1.3fr 1fr;
-  margin-block: 1.8rem 2.7rem;
-  gap: clamp(1.8rem, 5vw, 5rem);
+  margin-block: 1.5rem 2rem;
+  gap: 5vw;
 }
-.feature-head .article-heading { margin-top: 0; }
-.feature-head .article-heading h1 {
-  font-size: clamp(3rem, 5.5vw, 4.9rem);
+.feature-head h1 {
+  font-size: clamp(2.65rem, 5.2vw, 6.25rem);
+  line-height: 1.04;
   letter-spacing: -.055em;
-  line-height: 1.02;
-  max-width: 13ch;
   text-wrap: balance;
-  margin-block: 1.25rem;
+  margin-block: 1rem;
 }
 .feature-head .standfirst {
-  font-size: clamp(1.23rem, 2vw, 1.5rem);
-  max-width: 39ch;
-  line-height: 1.47;
+  font-size: clamp(1.2rem, 1.55vw, 1.75rem);
+  line-height: 1.42;
+  text-wrap: pretty;
 }
+.brief .feature-head { grid-template-columns: minmax(0, 1fr) 27%; }
+.brief h1 { font-size: clamp(2.35rem, 4.1vw, 5rem); }
+.brief .drawing { width: 100%; }
 .feature-grid {
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(12rem,1fr) minmax(0, 50rem);
-  gap: clamp(2.2rem, 4.4vw, 4.5rem);
-  padding-block-start: 2.5rem;
+  grid-template-columns: max(13rem, 21%) minmax(0, 1fr);
+  gap: 3vw;
+  padding-block-start: 1.9rem;
   border-top: 3px solid;
 }
 .feature-grid .prose { margin-top: 0; min-width: 0; }
-.feature-grid .prose > p, .feature-grid .prose > ul { max-width: 63ch; }
 .feature .prose h2 {
-  font-size: clamp(1.8rem, 3.3vw, 2.4rem);
+  font-size: clamp(1.8rem, 3vw, 2.25rem);
   scroll-margin-top: 1.4rem;
-  padding-top: 1.15rem;
+  padding-top: 1rem;
   border-top: 1px solid;
 }
-.feature .prose h3 { font-size: 1.5rem; margin-top: 1.4em; }
+.feature .prose h3 { font-size: 1.55rem; margin-top: 1.4em; }
 .feature .prose strong { font-weight: 650; }
 .feature .prose .formula {
   font: 500 1.04em/1.7 var(--mono);
@@ -53,19 +49,59 @@
   padding-left: 1em;
 }
 .feature .prose .formula span { display: block; }
-.feature .after { max-width: 50rem; margin-left: auto; }
-@media (max-width: 59.99rem) {
+.columns > * + *, .columns > div:not(.comparison) > * + * {
+  margin-top: 1.15em;
+}
+.feature .prose h2 + .columns { margin-top: .8em; }
+.feature .after {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.feature .after p { margin: 0; }
+
+/* The middle item can be a live example. Text before and after it
+   stays in one column while the reader works through the example. */
+@container page (min-width: 90rem) {
+  .feature-grid { grid-template-columns: 18% minmax(0, 1fr); }
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    column-gap: 3vw;
+  }
+  .columns > :nth-child(2) {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .feature .columns > :is(:first-child, :nth-child(2)),
+  .feature .columns > div > :first-child { margin-top: 0; }
+  .feature .columns .example, .feature .columns > .lab { margin-bottom: 0; }
+  .feature .prose > ul:last-child { columns: 2; column-gap: 3vw; }
+  .feature .prose > ul:last-child li { break-inside: avoid; }
+  .brief .prose > p:first-child {
+    max-inline-size: 76ch;
+    font-size: 1.15em;
+    text-wrap: balance;
+  }
+}
+@container page (width < 50rem) {
   .feature-grid { display: block; padding-top: 1.5rem; }
   .feature-grid .prose { margin-top: 1.75rem; }
   .feature-head { gap: 1.5rem; grid-template-columns: 1fr 1fr; }
-  .feature-head .article-heading h1 { font-size: clamp(2.5rem, 5.2vw, 3.2rem); }
 }
-@media (max-width: 46rem) {
+@container page (width < 44rem) {
   .feature-head { display: block; margin-bottom: 1.6rem; }
-  .feature-head .article-heading h1 { font-size: clamp(2.6rem, 10vw, 3.65rem); }
+  .feature-head h1 { font-size: clamp(2.3rem, 10vw, 3.6rem); }
   .feature-head .column-demo { margin: 2rem auto 0; }
+  .brief .drawing { display: none; }
+  .brief .standfirst { display: none; }
 }
 @media print {
-  .feature-grid, .feature-head { display: block; }
+  .feature-grid, .feature-head, .columns { display: block; }
   .feature .lab { font-size: 10.5pt; }
+  .brief .drawing { display: none; }
 }

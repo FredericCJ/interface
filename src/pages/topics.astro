@@ -14,10 +14,12 @@ const topics = Object.keys(groups).sort();
       {topics.map((topic, i) => <a href={'#topic-' + i}>{topic}</a>)}
     </nav>
   </div>
-  {topics.map((topic, i) => (
-    <section class="topic">
-      <h2 id={'topic-' + i}>{topic}</h2>
-      {groups[topic]?.map(item => <Story item={item} />)}
-    </section>
-  ))}
+  <div class="topics">
+    {topics.map((topic, i) => (
+      <section class="topic">
+        <h2 id={'topic-' + i}>{topic}</h2>
+        {groups[topic]?.map(item => <Story item={item} />)}
+      </section>
+    ))}
+  </div>
 </Shell>

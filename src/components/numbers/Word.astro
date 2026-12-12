@@ -52,16 +52,15 @@ const names = ['Unsigned', 'Sign and magnitude', 'Two’s complement', 'IEEE 754
   .word-view {
     container-type: inline-size;
     width: 100%;
-    max-width: 29rem;
     justify-self: end;
   }
   figcaption { font-size: 1.05rem; margin-bottom: .65rem; }
-  strong { color: var(--accent); font: 500 clamp(1.55rem, 9cqi, 2.8rem) var(--mono); }
+  strong { color: var(--accent); font: 500 clamp(1.55rem, 9cqi, 3.4rem) var(--mono); }
   .octets {
     display: grid;
     grid-template-columns: repeat(4,1fr);
     gap: .2rem .7rem;
-    font: 500 1rem var(--mono);
+    font: 500 clamp(1rem, 3.3cqi, 1.4rem) var(--mono);
     margin-top: .35rem;
   }
   dl { margin: 1.05rem 0; border-top: 2px solid; }
@@ -81,6 +80,6 @@ const names = ['Unsigned', 'Sign and magnitude', 'Two’s complement', 'IEEE 754
   button:first-child { background: var(--accent); color: var(--paper); border-color: var(--accent); }
   @container (max-width: 23rem) { .octets { grid-template-columns: repeat(2,1fr); } }
   @container (max-width: 11rem) { .octets { grid-template-columns: 1fr; } }
-  @media (max-width: 46rem) { .word-view { margin: 2rem auto 0; } }
+  @container page (width < 44rem) { .word-view { margin: 2rem auto 0; } }
   @media print { .actions { display: none; } }
 </style>

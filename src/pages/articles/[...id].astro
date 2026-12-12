@@ -6,6 +6,7 @@ import type { Article } from '../../publication';
 import { author, latest, permalink, repository, url } from '../../publication';
 import Contents from '../../components/Contents.astro';
 import Word from '../../components/numbers/Word.astro';
+import Drawing from '../../components/Drawing.astro';
 import Opening from '../../components/adders/Opening.astro';
 import '../../styles/feature.css';
 import Shell from '../../components/Shell.astro';
@@ -22,24 +23,25 @@ export async function getStaticPaths() {
 interface Props { item: Article; next: Article | null }
 const { item, next } = Astro.props;
 const { Content, headings } = await render(item);
-const { title, description, published, inDepth } = item.data;
+const { title, description, published, inDepth, drawing } = item.data;
 const corrections = repository + '/issues/new?title=' + encodeURIComponent('Correction — ' + title);
 ---
 <Shell {title} {description} {published} section="Articles">
-  <article class:list={['reading', { feature: inDepth }]}>
+  <article class:list={['reading', 'feature', { brief: !inDepth }]}>
     <a class="back" href={url('#articles')}><Icon name="back" size={18} /> All articles</a>
-    <div class:list={{ 'feature-head': inDepth }}>
+    <div class="feature-head">
       <header class="article-heading">
         <Metadata item={item} />
         <h1>{title}</h1>
-        {inDepth && <p class="standfirst">{description}</p>}
+        <p class="standfirst">{description}</p>
         <p class="byline">by <a href={url('about/')}>{author}</a></p>
       </header>
-      {item.data.drawing === 'word' && <Word />}
-      {item.data.drawing === 'adder' && <Opening />}
+      {!inDepth && drawing && <Drawing kind={drawing} />}
+      {drawing === 'word' && <Word />}
+      {drawing === 'adder' && <Opening />}
     </div>
-    <div class:list={{ 'feature-grid': inDepth }}>
-      {inDepth && <Contents {headings} />}
+    <div class="feature-grid">
+      <Contents {headings} />
       <div class="prose"><Content /></div>
     </div>
     <div class="after">
