@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import Shell from '../components/Shell.astro';
+import Profiles from '../components/Profiles.astro';
 import Chip from '../components/Chip.astro';
 import Story from '../components/Story.astro';
 import Icon from '../components/Icon.astro';
@@ -14,6 +15,7 @@ const items = await latest();
       <h1>Interface<span aria-hidden="true">_</span></h1>
       <p class="byline">by <a href={url('about/')}>{author}</a></p>
       <p class="intro">{intro}</p>
+      <Profiles />
     </div>
     <Chip />
   </div>
