@@ -16,7 +16,8 @@ const paths = {
 interface Props { name: keyof typeof paths; size?: number }
 const { name, size = 22 } = Astro.props;
 ---
-<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24"
+<svg aria-hidden="true" class="icon" style={`--icon-size:${size/16}rem`}
+  width={size} height={size} viewBox="0 0 24 24"
   fill="none" stroke="currentColor" stroke-width="2">
   <path d={paths[name]} />
 </svg>

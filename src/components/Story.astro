@@ -12,8 +12,10 @@ const { item } = Astro.props;
 <article class="story">
   {item.data.drawing && <Drawing kind={item.data.drawing} />}
   <div class="summary">
-    <Metadata item={item} />
-    <h3><a href={permalink(item)}>{item.data.title}</a></h3>
+    <div>
+      <Metadata item={item} />
+      <h3><a href={permalink(item)}>{item.data.title}</a></h3>
+    </div>
     <p>{item.data.description}</p>
   </div>
   <span class="go"><Icon name="arrow" size={30} /></span>
