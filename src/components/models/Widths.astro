@@ -1,0 +1,61 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { profiles, widths } from '../../logic/models';
+import Choices from './Choices.astro';
+const initial = 2;
+---
+<figure class="widths">
+  <figcaption>How many bits does each type occupy?</figcaption>
+  <Choices label="Data model" options={profiles.map(p => p.model)} {initial}>
+    {profiles.map((profile, i) =>
+      <div data-case hidden={i !== initial}>
+        <p><strong>{profile.model}</strong> · {profile.target}</p>
+        <dl>
+          {widths(profile).map(([name, size]) =>
+            <div class="width">
+              <dt><code>{name}</code></dt>
+              <dd>
+                <span class="bytes" aria-hidden="true">
+                  {Array.from({ length: size }, () => <span />)}
+                </span>
+                <b>{size * 8} bits</b>
+              </dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    )}
+  </Choices>
+  <p>Each block represents one byte.</p>
+</figure>
+<style>
+  .widths { min-width: 0; container-type: inline-size; }
+  figcaption { font-size: 1.2rem; }
+  strong { color: var(--accent); }
+  dl { margin-block: 1rem; }
+  .width, dd, .bytes { display: grid; align-items: center; }
+  .width {
+    grid-template-columns: 6.1rem minmax(0,1fr);
+    padding-block: .65rem;
+    border-block-start: 1px solid;
+  }
+  .width:last-child { border-block-end: 1px solid; }
+  code { font-size: 1rem; }
+  dd {
+    margin: 0;
+    grid-template-columns: minmax(0,1fr) 4rem;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .bytes { grid-template-columns: repeat(8, 1fr); gap: 3px; }
+  .bytes span { background: var(--accent); height: 1.45rem; }
+  @container (width < 22rem) {
+    .width { display: block; }
+    dd { margin-top: .35rem; }
+  }
+  @media (forced-colors: active) {
+    .bytes span { border: .3rem solid CanvasText; }
+  }
+</style>

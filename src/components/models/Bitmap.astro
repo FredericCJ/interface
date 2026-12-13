@@ -1,0 +1,66 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+
+const fields = [
+  ['biSize', 0, 4, 40],
+  ['biWidth', 4, 4, 1920],
+  ['biHeight', 8, 4, 1080],
+  ['biPlanes', 12, 2, 1],
+  ['biBitCount', 14, 2, 24],
+] as const;
+---
+<figure class="example bitmap">
+  <figcaption>A 1920 × 1080 bitmap, 24 bits per pixel</figcaption>
+  <p>The first 16 bytes of the 40-byte <code>BITMAPINFOHEADER</code>.
+    Each pair of hex digits is one byte, least significant byte first.</p>
+  <dl>
+    {fields.map(([name, start, size, value]) =>
+      <div class:list={[{ dimension: name === 'biWidth' || name === 'biHeight' }]}>
+        <dt>
+          <small>Bytes {start}–{start + size - 1}</small>
+          <code>{name}</code>
+        </dt>
+        <dd>
+          <span class="octets-row">
+            {Array.from({ length: size }, (_, i) =>
+              <code>{((value >>> (8 * i)) & 255).toString(16).padStart(2, '0')}</code>
+            )}
+          </span>
+          <strong>{value}</strong>
+        </dd>
+      </div>
+    )}
+  </dl>
+  <p>The height begins at byte 8. An eight-byte read starting at byte 4
+    would consume both dimensions.</p>
+</figure>
+<style>
+  .bitmap { container-type: inline-size; font-size: 1.1rem; }
+  dl { margin-block: 1rem; }
+  dl > div, dd { display: grid; gap: .5rem; align-items: center; }
+  dl > div {
+    grid-template-columns: 7.5rem 1fr;
+    border-top: 1px solid;
+    padding-block: .55rem;
+  }
+  dl > div:last-child { border-bottom: 1px solid; }
+  small { display: block; font-size: .93rem; }
+  dd { margin: 0; grid-template-columns: 1fr auto; }
+  .octets-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+  .octets-row code { padding: .35rem 0; text-align: center; border: 1px solid; }
+  strong { text-align: end; min-width: 3rem; font-variant-numeric: tabular-nums; }
+  .dimension .octets-row code {
+    color: var(--paper);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  @container (width < 23rem) {
+    dl > div { display: block; }
+    dt { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem; }
+    dd { margin-top: .35rem; }
+  }
+  @container (width < 14rem) {
+    dd { grid-template-columns: 1fr; }
+  }
+</style>

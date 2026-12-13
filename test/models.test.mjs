@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { layout, product, profiles, widths } from '../src/logic/models.ts';
+
+test('representative ABIs agree with the type width table in bits', () => {
+  assert.deepEqual(profiles.map(p => [p.model, ...widths(p).map(([, n]) => n * 8)]), [
+    ['ILP32', 32, 32, 64, 32],
+    ['LP64', 32, 64, 64, 64],
+    ['LLP64', 32, 32, 64, 64],
+  ]);
+});
+
+test('field offsets and array strides include internal and trailing padding', () => {
+  const records = last => profiles.map(profile => {
+    const { segments, size } = layout(profile, last);
+    assert.equal(segments.reduce((n, s) => n + s.size, 0), size);
+    return [size, ...segments.map(s => s.name + '@' + s.offset)];
+  });
+  assert.deepEqual(records(false), [
+    [12, 'id@0', 'len@4', 'ptr@8'],
+    [24, 'id@0', 'pad@4', 'len@8', 'ptr@16'],
+    [16, 'id@0', 'len@4', 'ptr@8'],
+  ]);
+  assert.deepEqual(records(true), [
+    [12, 'len@0', 'ptr@4', 'id@8'],
+    [24, 'len@0', 'ptr@8', 'id@16', 'pad@20'],
+    [24, 'len@0', 'pad@4', 'ptr@8', 'id@16', 'pad@20'],
+  ]);
+});
+
+test('an unsigned long product wraps before assignment on ILP32 and LLP64', () => {
+  for (const [rows, exact, narrow, low] of [
+    [65535n, 4294901760n, 4294901760n, 'FFFF0000'],
+    [65536n, 4294967296n, 0n, '00000000'],
+    [65537n, 4295032832n, 65536n, '00010000'],
+  ]) {
+    for (const profile of profiles) {
+      for (const widen of [false, true]) {
+        const bits = widen || profile.model === 'LP64' ? 64 : 32;
+        const stored = bits === 64 ? exact : narrow;
+        const high = stored >= 4294967296n ? '00000001' : '00000000';
+        assert.deepEqual(product(rows, profile.long, widen), {
+          bits, exact, stored, high, low,
+        });
+      }
+    }
+  }
+});
+
+test('the initial examples and bitmap bytes are present before JavaScript runs', () => {
+  const html = readFileSync('dist/articles/c-data-models/index.html', 'utf8');
+  const digits = [...html.matchAll(/<span class="octets-row"[^>]*>(.*?)<\/span>/gs)]
+    .map(m => m[1].replace(/<[^>]+>|\s/g, '')).join('');
+  assert.equal(digits, '28000000800700003804000001001800');
+  const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(text, /ILP32 and LLP64 32-bit product .*?Stored 0 bytes/);
+  assert.match(text, /LP64 64-bit product .*?Stored 4,294,967,296 bytes/);
+  assert.match(text, /ILP32 12 bytes .*?LP64 24 bytes .*?LLP64 16 bytes/);
+});

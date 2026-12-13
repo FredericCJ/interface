@@ -1,0 +1,50 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+
+interface Props {
+  label: string;
+  options: string[];
+  initial?: number;
+}
+const { label, options, initial = 0 } = Astro.props;
+---
+<div class="choices">
+  <div class="options" role="group" aria-label={label} hidden>
+    {options.map((option, i) =>
+      <button type="button" aria-pressed={initial === i}>{option}</button>
+    )}
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <slot />
+  </div>
+</div>
+<script>
+  for (const root of document.querySelectorAll('.choices')) {
+    const options = root.querySelector<HTMLElement>('.options')!;
+    const buttons = options.querySelectorAll('button');
+    const cases = root.querySelectorAll<HTMLElement>('[data-case]');
+    buttons.forEach((button, index) => {
+      button.onclick = () => {
+        buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+        cases.forEach((panel, i) => panel.hidden = i !== index);
+      };
+    });
+    options.hidden = false;
+  }
+</script>
+<style>
+  .options { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: 1rem; }
+  button {
+    border: 1px solid var(--ink);
+    font-weight: 700;
+    padding: .38rem .9rem;
+    flex: auto;
+  }
+  button[aria-pressed=true] {
+    border-color: var(--accent);
+    color: var(--paper);
+    background: var(--accent);
+  }
+  button:hover { text-decoration: underline; }
+</style>

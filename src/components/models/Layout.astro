@@ -1,0 +1,58 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { profiles, layout } from '../../logic/models';
+import Choices from './Choices.astro';
+---
+<figure class="example layouts">
+  <figcaption>Where does each field begin?</figcaption>
+  <Choices label="Field order" options={['id first', 'id last']}>
+    {[false, true].map(idLast =>
+      <div data-case hidden={idLast}>
+        {profiles.map(profile => {
+          const { segments, size } = layout(profile, idLast);
+          return (
+            <div class="record">
+              <p><strong>{profile.model}</strong> <b>{size} bytes</b></p>
+              <ol aria-label={profile.target}>
+                {segments.map(({name, size, offset}) =>
+                  <li class={name} style={`grid-column: span ${size / 4}`}>
+                    <span>{offset}–{offset + size - 1}</span>
+                    <code>{name}</code>
+                  </li>
+                )}
+              </ol>
+            </div>
+          );
+        })}
+      </div>
+    )}
+  </Choices>
+  <p>Numbers are byte offsets from the start of the structure.
+    Dashed boxes mark padding. All three examples use default alignment.</p>
+</figure>
+<style>
+  .layouts { container-type: inline-size; font-size: 1.1rem; }
+  .record { margin-block: 1.15rem; }
+  .record p { display: flex; justify-content: space-between; flex-wrap: wrap; }
+  ol {
+    margin: .3rem 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 3px;
+    list-style: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .layouts li { margin: 0; text-align: center; }
+  li span { font-size: .95rem; }
+  li code { display: block; border: 2px solid; padding-block: .45rem; }
+  .len code { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+  .pad code { border-style: dashed; }
+  @container (width < 23rem) {
+    ol { display: flex; flex-direction: column; }
+    li { display: grid; grid-template-columns: 35% 1fr; align-items: center; }
+    li code { padding-block: .12rem; }
+  }
+</style>
