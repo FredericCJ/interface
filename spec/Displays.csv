@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+# SPDX-License-Identifier: AGPL-3.0-only
+Profile ID,Screen width px,Screen height px,Scaling percent,CSS width px,CSS height px,Reference at 100%,Width requirement,Text size requirement
+14-full,2160,1440,100,2160,1260,,IF-VIEW-03,
+27-full,2560,1440,100,2560,1260,,IF-VIEW-04,
+24-full,1920,1080,100,1920,900,,IF-VIEW-05,
+27-half,1280,1440,100,1280,1260,,IF-VIEW-06,
+14-half,1080,1440,100,1080,1260,,IF-VIEW-07,
+24-half,960,1080,100,960,900,,IF-VIEW-08,
+14-full-150,2160,1440,150,1440,780,14-full,IF-VIEW-09,IF-SIZE-01
+27-full-150,2560,1440,150,1707,780,27-full,IF-VIEW-10,IF-SIZE-02
+27-half-150,1280,1440,150,853,780,27-half,IF-VIEW-11,IF-SIZE-03
+14-half-150,1080,1440,150,720,780,14-half,IF-VIEW-12,IF-SIZE-04
