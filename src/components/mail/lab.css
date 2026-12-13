@@ -1,0 +1,55 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.mail-lab {
+  container-type: inline-size;
+  min-width: 0;
+  font-size: 1.1rem;
+  line-height: 1.5;
+  border-block: 2px solid;
+  padding-block: 1.1rem;
+}
+.mail-lab figcaption { font-size: 1.28rem; }
+.mail-lab code { font-size: .98rem; }
+.mail-lab .options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin-block: 1rem;
+}
+.mail-lab button {
+  flex: 1 1 auto;
+  border: 1px solid;
+  font-weight: 700;
+  padding: .45rem .75rem;
+}
+.mail-lab button[aria-pressed=true] {
+  color: var(--paper);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.mail-lab button:hover { text-decoration: underline; }
+.mail-lab summary { cursor: pointer; color: var(--accent); font-weight: 700; text-decoration: underline; }
+.mail-lab details { margin-top: .9rem; }
+.mail-lab .finding {
+  margin-top: .9rem;
+  padding-inline-start: .9rem;
+  border-left: .22rem solid var(--accent);
+}
+.mail-lab .finding b { display: block; color: var(--accent); }
+.mail-lab :is(dd, dt, dl) { margin: 0; }
+.mail-lab dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: .25em 1em;
+  flex-wrap: wrap;
+  border-bottom: 1px solid;
+  padding-block: .5rem;
+}
+.mail-lab dd { font-weight: 700; }
+@media print {
+  .mail-lab .options { display: none; }
+  .mail-lab { break-inside: avoid; }
+}

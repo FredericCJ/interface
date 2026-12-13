@@ -1,0 +1,75 @@
+# SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+# SPDX-License-Identifier: AGPL-3.0-only
+
+INTERFACE  /  Can I trust this email?
+https://fredericcj.github.io/interface/articles/verify-email-senders/
+
+Use a local copy. Keep the original message private and unchanged. Do not
+paste its body, access tokens or the full headers into public lookup tools.
+Record "unknown" when evidence is missing. There is no overall trust score.
+
+1   Name the decision
+
+    What action does the message request?
+    What would I disclose, authorise or change?
+    Which organisation and domain did I expect before the message arrived?
+    Where would a reply actually go?
+    How can I confirm this through a channel I already trust?
+
+    Pause sensitive requests until independently confirmed. You do not
+    need to complete every technical check before deciding to stop.
+
+2   Read the evidence collected at delivery
+
+    Delivery time and time zone
+    Provider and trusted inbound gateway
+    Trusted Authentication-Results service identifier
+    Peer IP and HELO or EHLO recorded at that gateway
+    Visible From domain
+    Envelope MAIL FROM domain at receipt
+    Reply-To domain, if present
+
+    SPF result and evaluated identity
+    DKIM verdict for each signature, d= domain, s= selector, h= fields
+    Was Reply-To present and covered? Any l= length limit?
+    DMARC result and aligned path (SPF, DKIM, both or neither)
+    ARC verdict and independently trusted intermediary, if forwarded
+
+3   Compare with current evidence
+
+    Record the time, source and status for each query. Use domains only
+    in public registration searches. Keep internal names on approved DNS.
+
+    SPF       TXT at the MAIL FROM domain
+    DKIM      TXT at selector._domainkey.signing-domain
+    DMARC     TXT at _dmarc.author-domain and applicable parent policy
+    ARC       Each seal and signature uses its own selector and domain
+    BIMI      TXT at selector._bimi.author-domain, usually default
+    FCrDNS    Peer IP to PTR, then A or AAAA back to the same IP
+    EHLO      Resolve the claimed hostname and compare with the peer
+    MX        Check the domain that would receive the mail in question
+    DNSBL     Which IP or domain, list, control result and response code?
+    DNSSEC    Which answers did a trusted validator authenticate?
+    DANE      Secure MX route and TLSA at _25._tcp.mx-host
+    MTA-STS   TXT at _mta-sts.destination and the HTTPS policy
+              https://mta-sts.destination/.well-known/mta-sts.txt
+
+    For transport, record the direction and hop. Which delivery logs
+    confirm the actual TLS connection and policy applied?
+
+4   Attribute the domains separately
+
+    For each relevant domain, record the registered name, lookup service,
+    date registered, last change, registrar, public registrant if available
+    and nameservers. A registrar is a service provider. Redaction leaves
+    the holder unknown. Record any independent link to the expected party.
+
+    For the sending IP, which regional registry and network operator apply?
+    Is this a shared service?
+
+5   Write the finding
+
+    Observed
+    Verified
+    Unknown
+    Decision and independent confirmation

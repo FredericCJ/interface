@@ -1,0 +1,94 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import './lab.css';
+import { bodyHash, keyRecord, specimen, variants } from '../../logic/mail-sample';
+const { body, subject } = specimen();
+---
+<figure class="mail-lab proof">
+  <figcaption>What changed in transit?</figcaption>
+  <div class="options" role="group" aria-label="Version of the signed message" hidden>
+    {variants.map((name, i) =>
+      <button type="button" aria-pressed={i === 0}>{name}</button>
+    )}
+  </div>
+  <div class="message">
+    <p>Subject <strong data-subject>{subject}</strong></p>
+    <p data-body>{body}</p>
+  </div>
+  <div class="hash">
+    <b>Signed body hash</b>
+    <code>{bodyHash}</code>
+    <b>Computed body hash</b>
+    <code data-calculated>{bodyHash}</code>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <dl>
+      <div><dt>Body hash <code>bh=</code></dt><dd data-hash>Matches</dd></div>
+      <div><dt>Signature <code>b=</code></dt><dd data-signature>Valid</dd></div>
+    </dl>
+    <p class="finding" data-result>DKIM passes for the original message.</p>
+  </div>
+  <details>
+    <summary>See the public key record</summary>
+    <code>east._domainkey.meridian.example</code>
+    <code>{keyRecord}</code>
+  </details>
+  <details>
+    <summary>Explain the two edits</summary>
+    <p>The time is in the body. Changing it breaks the hash comparison.
+      Changing the signed subject breaks the header signature while leaving
+      the body hash intact. Either edit makes DKIM fail.</p>
+  </details>
+  <p class="note">This exercise uses a fixed sample and a local public key.
+    It sends nothing to a server.</p>
+</figure>
+<script>
+  import { checkSpecimen, specimen } from '../../logic/mail-sample';
+
+  for (const figure of document.querySelectorAll('.proof')) {
+    const controls = figure.querySelector<HTMLElement>('.options')!;
+    const buttons = controls.querySelectorAll('button');
+    const show = (name: string, value: string) => {
+      figure.querySelector('[data-' + name + ']')!.textContent = value;
+    };
+    let request = 0;
+    async function select(i: number) {
+      const current = ++request;
+      try {
+        const check = await checkSpecimen(i);
+        if (current !== request) return;
+        const { body, subject } = specimen(i);
+        buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
+        show('body', body);
+        show('subject', subject);
+        show('calculated', check.calculated);
+        show('hash', check.bodyMatches ? 'Matches' : 'Mismatch');
+        show('signature', check.headersMatch ? 'Valid' : 'Invalid');
+        show('result', !check.bodyMatches
+          ? 'DKIM fails. The signed hash is intact, but the new time changes the body digest.'
+          : !check.headersMatch
+            ? 'DKIM fails. The body is intact, but Subject is one of the signed fields.'
+            : 'DKIM passes for the original message.');
+        controls.hidden = false;
+      } catch {
+        figure.querySelector('.note')!.textContent =
+          'Browser verification is unavailable. The last complete example remains visible.';
+        controls.hidden = true;
+      }
+    }
+    buttons.forEach((button, i) => button.onclick = () => select(i));
+    void select(0);
+  }
+</script>
+<style>
+  .message { padding: .8rem; border: 1px solid; }
+  .message strong { margin-left: .35rem; }
+  [data-body] { margin-top: .4rem; white-space: pre-line; }
+  .hash { margin-block: .8rem; }
+  .hash code, details code { display: block; overflow-wrap: anywhere; }
+  .hash code + b, .note, details code { display: block; margin-top: .6rem; }
+  [data-calculated] { color: var(--accent); }
+  .note { font-size: 1rem; }
+</style>

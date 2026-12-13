@@ -1,0 +1,48 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import './lab.css';
+interface Props {
+  title: string;
+  options: [string, string][];
+  answer: number;
+}
+const { title, options, answer } = Astro.props;
+---
+<figure class="mail-lab challenge">
+  <figcaption>{title}</figcaption>
+  <slot />
+  <div class="options" role="group" aria-label={title} hidden>
+    {options.map(([label]) =>
+      <button type="button" aria-pressed="false">{label}</button>
+    )}
+  </div>
+  <div role="status" aria-atomic="true">
+    {options.map(([,reason], i) =>
+      <p class="finding" hidden><b>{i === answer ? 'Correct' : 'Try again'}</b>{reason}</p>
+    )}
+  </div>
+  <details>
+    <summary>Show the answer</summary>
+    <p><strong>{options[answer][0]}</strong> {options[answer][1]}</p>
+  </details>
+</figure>
+<script>
+  for (const question of document.querySelectorAll('.challenge')) {
+    const controls = question.querySelector<HTMLElement>('.options')!;
+    const buttons = controls.querySelectorAll('button');
+    const explanations = question.querySelectorAll<HTMLElement>('.finding');
+    buttons.forEach((button, i) => button.onclick = () => {
+      buttons.forEach((option, j) => option.setAttribute('aria-pressed', String(i === j)));
+      explanations.forEach((answer, j) => answer.hidden = i !== j);
+    });
+    controls.hidden = false;
+    question.querySelector('details')!.hidden = true;
+  }
+</script>
+<style>
+  .challenge .options { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .challenge button { text-align: left; justify-content: start; }
+  details p { margin-top: .75rem; }
+</style>
