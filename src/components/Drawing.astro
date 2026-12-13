@@ -1,14 +1,22 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
-interface Props { kind: 'disk' | 'printer' | 'adder' | 'word' | 'models' }
+interface Props { kind: 'disk' | 'printer' | 'adder' | 'word' | 'models' | 'mail' }
 const { kind } = Astro.props;
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 ---
 <svg class="drawing" viewBox="0 0 260 168" fill="var(--paper)"
   stroke="currentColor" stroke-width="2" stroke-linejoin="round"
   aria-hidden="true">
-  {kind === 'models' ? (
+  {kind === 'mail' ? (
+    <g stroke-width="5" stroke-linejoin="miter">
+      <path d="M12 42H225V156H12Z" />
+      <path d="M12 156L92 87M225 156L145 87" />
+      <path d="M12 42L118 114L225 42Z" />
+      <path d="M171 9H248V82H171Z" />
+      <path d="M185 44L202 61L235 27" fill="none" stroke-width="8" />
+    </g>
+  ) : kind === 'models' ? (
     <g stroke-width="3" stroke-linejoin="miter">
       {['ILP32', 'LP64', 'LLP64'].map((model, i) =>
         <g transform={`translate(4 ${13 + 52*i})`}>

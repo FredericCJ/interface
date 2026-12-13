@@ -93,7 +93,7 @@
 @container page (width < 44rem) {
   .feature-head { display: block; margin-bottom: 1.6rem; }
   .feature-head h1 { font-size: clamp(2.3rem, 10vw, 3.6rem); }
-  .feature-head :is(.column-demo, .widths) { margin: 2rem auto 0; }
+  .feature-head :is(.column-demo, .widths, .envelope) { margin: 2rem auto 0; }
   .brief .drawing { display: none; }
   .brief .standfirst { display: none; }
 }
