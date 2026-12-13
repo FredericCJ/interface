@@ -5,6 +5,7 @@ import { render } from 'astro:content';
 import type { Article } from '../../publication';
 import { author, latest, permalink, repository, url } from '../../publication';
 import Contents from '../../components/Contents.astro';
+import Widths from '../../components/models/Widths.astro';
 import Word from '../../components/numbers/Word.astro';
 import Drawing from '../../components/Drawing.astro';
 import Opening from '../../components/adders/Opening.astro';
@@ -37,6 +38,7 @@ const corrections = repository + '/issues/new?title=' + encodeURIComponent('Corr
         <p class="byline">by <a href={url('about/')}>{author}</a></p>
       </header>
       {!inDepth && drawing && <Drawing kind={drawing} />}
+      {drawing === 'models' && <Widths />}
       {drawing === 'word' && <Word />}
       {drawing === 'adder' && <Opening />}
     </div>
