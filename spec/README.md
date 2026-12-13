@@ -1,0 +1,150 @@
+<!--
+SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+SPDX-License-Identifier: AGPL-3.0-only
+-->
+
+# Interface system requirements
+
+**Baseline of 13 December 2026** · OMG SysML 2.0 · KerML 1.0 · UTF-8
+
+The system of interest is Frédéric C. J. Ferragne’s entire engineering
+publication. Its pages, articles, technical figures, interactive examples,
+publication source and delivery obligations share one system subject.
+
+**Start with [the baseline](model/90_InterfaceBaseline.sysml).** It assembles
+19 mandatory groups under `InterfaceBaseline::mandatory`. A separate group
+under `InterfaceBaseline::recommendations` preserves the advisory status of
+six design practices. The rule requiring a reason for departures from SHOULD
+provisions is mandatory.
+
+| Contents | How to use them |
+| --- | --- |
+| [System](model/01_InterfaceSystem.sysml) | Find `part def Interface` and its sole whole-blog usage, `InterfaceSystem::blog`. |
+| [Requirements register](Requirements.csv) | Filter all 151 leaf requirements by ID, level, subject area, source or planned verification. |
+| [Display matrix](Displays.csv) | Inspect the ten screen allocations, operating-system scales, exact CSS viewports and four comparison pairs. |
+| [Source index](Sources.md) | Trace requests and directive clauses to requirement IDs. Review interpretations, guidance and OMG references. |
+| [Verification plan](Verification.csv) | Select a procedure and its covered requirements. |
+| [Verification model](model/99_InterfaceVerification.sysml) | Inspect typed verification cases, method metadata and explicit `verify` relationships. |
+| [Validation record](Validation.md) | See the checks performed on the specification, their limits and tool version. |
+
+## Validate the specification
+
+Run these commands from the repository root on Linux with Docker Engine
+and GNU coreutils. They work independently of Astro and Node.js.
+
+```sh
+./spec/validate
+./spec/validate --test
+```
+
+The first command verifies the [checksums](SHA256SUMS), audits the review
+indexes and validates the model twice. The second exercises the validator
+on valid and deliberately broken examples in temporary directories.
+GitHub Actions runs both commands before deployment. Passing them leaves
+the 20 site verification cases open. Each case requires its own evidence.
+
+| Command | Use |
+| --- | --- |
+| `./spec/validate --integrity` | Check file contents and inventory. |
+| `./spec/validate --audit` | Check the registers, source traces, verification links and display profiles. |
+| `./spec/validate --language` | Run both language passes on `spec/model/`. |
+| `./spec/validate spec/model` | Validate a directory recursively as one workspace. |
+| `./spec/validate spec/model/00_DisplayConditions.sysml` | Check a standalone file. |
+| `./spec/validate --refresh-checksums` | Replace the manifest after reviewing intentional changes. |
+
+The first invocation builds a separate Java 21 and Python 3 image. It
+downloads the [SysML v2 Pilot Implementation 2026-04][pilot] kernel archive
+0.59.0 and verifies its SHA-256 digest before extraction. The image includes
+the standard libraries. Validation runs without network access, using
+read-only input mounts and a Java heap limit of 2400 MiB.
+
+[pilot]: https://github.com/Systems-Modeling/SysML-v2-Pilot-Implementation/releases/tag/2026-04
+
+The validator indexes all `.sysml` and `.kerml` files before resolving
+references. Each extension selects its own grammar. A file passed on its
+own can use the standard libraries. Pass the enclosing directory when it
+also needs sibling packages. The second baseline pass joins the SysML files
+in filename order and keeps KerML resources separate. Errors and warnings
+fail validation. For failures in `Joined.sysml`, line numbers refer to the
+combined source.
+
+## Maintain the baseline
+
+Open all 15 files in [model/](model/) together with the SysML 2.0 and
+KerML 1.0 libraries. For sequential loading use ascending filenames.
+Each file declares a distinct top-level package.
+
+The SysML source is authoritative. The CSV files are review indexes.
+When importing them into a spreadsheet, skip the two leading SPDX comment
+lines and read the third line as the column names.
+
+The visual requirements carry the 26 rule identifiers in `sourceRefs`.
+[DesignGuidance](model/17_DesignGuidance.sysml) uses `DesignReference`
+metadata to associate supporting references with the requirements they
+explain. The cited tools and examples are optional.
+
+Keep requirement IDs stable. Update the registers, source links and cases
+together. The [audit](checks/audit.py) checks this baseline’s expected
+counts. Review those expectations explicitly when revising the baseline.
+Run the audit and language checks while editing. Review the diff, refresh
+the checksums and rerun both commands above before submitting changes.
+
+The [validation record](Validation.md) documents the original distribution.
+The repository manifest covers the model, review indexes, documentation
+and validator. It excludes itself, hidden files and Python bytecode caches.
+
+## Package map
+
+| Package | Contents | Leaf IDs |
+| --- | --- | --- |
+| [DisplayConditions](model/00_DisplayConditions.sysml) | Named display inputs and measurement types | Inputs |
+| [InterfaceSystem](model/01_InterfaceSystem.sysml) | System, common requirement definition and observation attributes | Subject |
+| [Publication](model/10_Publication.sysml) | Identity, sole authorship, profiles, editorial purpose and confidentiality | ID, ED |
+| [Engineering](model/11_Engineering.sysml) | Astro, Pages, licence, SPDX, Git and review controls | PLT, SCM |
+| [Presentation](model/12_Presentation.sysml) | Composition, palette, contrast and type roles | LAY, COL, CON, TYP |
+| [ScientificGraphics](model/13_ScientificGraphics.sysml) | Data fidelity, ordering, colour scales and alternative encodings | FIG |
+| [InclusiveAccess](model/14_InclusiveAccess.sysml) | WCAG, semantics, keyboard access, adaptation and alternatives | ACC |
+| [DisplayRequirements](model/15_DisplayRequirements.sysml) | Full-width layout and physical text-size equality | VIEW, SIZE |
+| [QualityReview](model/16_QualityReview.sysml) | Rendered inspections, accessibility test conditions and reporting | QA |
+| [DesignGuidance](model/17_DesignGuidance.sysml) | Advisory practices and reference metadata | REC |
+| [ShortArticles](model/18_ShortArticles.sysml) | Storage units and plain-text RFCs | CAP, RFC |
+| [ComputingArticles](model/19_ComputingArticles.sysml) | Adders, number representation and programming data models | ADD, NUM, ABI |
+| [SenderGuide](model/20_SenderGuide.sysml) | Sender verification, DNS, transport, reputation and registration | MAIL |
+| [InterfaceBaseline](model/90_InterfaceBaseline.sysml) | Whole-system requirement assemblies | IF-BASE, IF-ADVICE |
+| [InterfaceVerification](model/99_InterfaceVerification.sysml) | Twenty planned cases covering every leaf | IV-* |
+
+## Read a requirement
+
+For example, `IF-CON-01` is a short name identifying an individual
+requirement. Its declared name is `allText`. The system-wide feature path is
+`InterfaceBaseline::mandatory.contrast.allText`. It comes from directive rule
+`C1`, requires a minimum ratio of 7:1 for every informative text size and is
+addressed by `IV-CON`.
+
+A group’s subject is the blog. Its nested requirements inherit the subject
+binding according to SysML 2.0 clause 7.21.2. An explicit assignment binds
+both root usages to the same `blog` part. The 145 mandatory and six advisory
+leaf usages each have an ID, documentation, a source reference and at least
+one required constraint. The group and root usages are excluded from the leaf
+count.
+
+Thirty-one leaves have formal expressions for values or measurements.
+Qualitative checks use documented required constraints. Where a numeric
+condition describes a test setup, the required behaviour must also be
+inspected. No measured value is prefilled as a successful result. The
+verification cases describe planned work and carry no preselected verdict.
+
+## Interpret scaling
+
+Across an unchanged physical display with matched browser settings, equal
+physical type size means that the computed CSS font size multiplied by display
+scale is equal for the corresponding text run. At 150%, 12 CSS pixels would
+correspond to 18 CSS pixels at 100%. These are illustrative numbers. The model
+sets no universal font size.
+
+Compare each page and each applicable role separately. Do not use the ratio of
+rounded viewport widths to infer scale. The reference widths of 1707 and 853
+CSS pixels are deliberate. The 24-inch configurations have no specified 150%
+partner. Full width concerns the page layout, while an individual prose column
+can retain a comfortable measure. Intentional text enlargement and other
+reader overrides take priority.

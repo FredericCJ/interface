@@ -1,0 +1,87 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+# SPDX-License-Identifier: AGPL-3.0-only
+
+set -eu
+
+usage() {
+  cat <<'HELP'
+Usage: ./spec/validate [option | path]
+
+  --all (default)      Run integrity, traceability and both language passes
+  --language           Check model files separately and as joined SysML
+  --audit              Check requirements, sources and verification links
+  --integrity          Verify the specification against SHA256SUMS
+  --refresh-checksums  Replace SHA256SUMS after reviewing intentional edits
+  --test               Run regression tests in a temporary directory
+  path                 Check one .sysml or .kerml file or a directory tree
+HELP
+}
+
+if [ "$#" -gt 1 ]; then usage >&2; exit 2; fi
+spec=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
+if [ "$#" -eq 0 ]; then set -- --all; fi
+action=$1
+case "$action" in
+  -h|--help) usage; exit 0 ;;
+  --all|--audit|--integrity|--language|--refresh-checksums|--test) ;;
+  -*) usage >&2; exit 2 ;;
+  *)
+    if [ ! -f "$1" ] && [ ! -d "$1" ]; then
+      printf 'No such model file or directory: %s\n' "$1" >&2
+      exit 2
+    fi
+    source_path=$(realpath "$1")
+    target="/input/$(basename "$source_path")"
+    action=path
+    ;;
+esac
+
+# Send only the Dockerfile to the builder. The spec and any custom input
+# are read-only mounts at runtime. Reuse the image between offline runs.
+key=$(sha256sum < "$spec/checks/Dockerfile")
+image="interface-spec:${key%% *}"
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  docker build -t "$image" - < "$spec/checks/Dockerfile" >&2
+fi
+
+run() {
+  if [ "$action" = path ]; then
+    set -- --mount "type=bind,src=$source_path,dst=$target,readonly" \
+      "$image" "$@"
+  else
+    set -- "$image" "$@"
+  fi
+  docker run --rm --network none --user "$(id -u):$(id -g)" \
+    --mount "type=bind,src=$spec,dst=/spec,readonly" "$@"
+}
+
+language() {
+  run java -Xmx2400m -cp '/opt/pilot/*' checks/Validate.java \
+    /opt/pilot/sysml.library "$@"
+}
+
+baseline() {
+  language model
+  language model --joined
+}
+
+case "$action" in
+  --all)
+    run python3 checks/manifest.py
+    run python3 checks/audit.py
+    baseline
+    ;;
+  --integrity) run python3 checks/manifest.py ;;
+  --audit) run python3 checks/audit.py ;;
+  --language) baseline ;;
+  --refresh-checksums)
+    temp=$(mktemp "$spec/.SHA256SUMS.XXXXXX")
+    trap 'rm -f "$temp"' EXIT
+    run python3 checks/manifest.py --print > "$temp"
+    chmod 644 "$temp"
+    mv "$temp" "$spec/SHA256SUMS"
+    ;;
+  --test) run python3 -B checks/tests/test_validator.py -v ;;
+  path) language "$target" ;;
+esac

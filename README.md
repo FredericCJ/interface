@@ -12,6 +12,9 @@ Short articles examine familiar details, from the units on a disk label to
 the control characters in an Internet standard. Longer essays follow an idea
 through its history, specification and implementation.
 
+The [SysML v2 specification](spec/README.md) describes the publication’s
+requirements, their sources and how to verify them.
+
 The site and original articles are licensed under the
 [GNU Affero General Public License, version 3 only](LICENSE).
 

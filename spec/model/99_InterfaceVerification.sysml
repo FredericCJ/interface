@@ -1,0 +1,535 @@
+// Interface | System requirements | SysML v2.0
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package InterfaceVerification {
+    doc /*
+     * Verification objectives trace to individual requirement usages. Each case
+     * describes planned evidence collection. None asserts a verdict or executes
+     * a browser, performs an audit or attests to conformance.
+     */
+    private import InterfaceSystem::*;
+    private import VerificationCases::*;
+
+    verification def CheckIdentity {
+        doc /*
+         * Inspect the masthead, article bylines and public author information. Follow all three
+         * labelled profile links and compare their destinations with the requested URLs. Review
+         * attribution across both article formats.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.identity.titleText;
+            verify InterfaceBaseline::mandatory.identity.byline;
+            verify InterfaceBaseline::mandatory.identity.soleWriter;
+            verify InterfaceBaseline::mandatory.identity.linkedIn;
+            verify InterfaceBaseline::mandatory.identity.githubProfile;
+            verify InterfaceBaseline::mandatory.identity.orcidProfile;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::inspect;
+        }
+    }
+
+    verification <'IV-ID'> checkIdentity : CheckIdentity {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckEditorialScope {
+        doc /*
+         * Review the publication description and article catalogue together. Inspect a short
+         * piece and a long explanation for their purposes, level of detail, integration of
+         * technical figures and relevance to the public readership.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.editorialScope.publicAudience;
+            verify InterfaceBaseline::mandatory.editorialScope.technicalFocus;
+            verify InterfaceBaseline::mandatory.editorialScope.historicalFocus;
+            verify InterfaceBaseline::mandatory.editorialScope.operationalTopics;
+            verify InterfaceBaseline::mandatory.editorialScope.shortArticles;
+            verify InterfaceBaseline::mandatory.editorialScope.inDepthArticles;
+            verify InterfaceBaseline::mandatory.editorialScope.technicalReading;
+            verify InterfaceBaseline::mandatory.editorialScope.confidentialContext;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::inspect;
+        }
+    }
+
+    verification <'IV-ED'> checkEditorialScope : CheckEditorialScope {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckPlatform {
+        doc /*
+         * Inspect the Astro configuration, output and GitHub Pages publication location. Compare
+         * the tracked licence text and file headers with the project licensing policy. Review
+         * README headings in the current source tree.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.platform.astro;
+            verify InterfaceBaseline::mandatory.platform.pages;
+            verify InterfaceBaseline::mandatory.platform.repository;
+            verify InterfaceBaseline::mandatory.platform.licence;
+            verify InterfaceBaseline::mandatory.platform.spdxHeaders;
+            verify InterfaceBaseline::mandatory.platform.licenceException;
+            verify InterfaceBaseline::mandatory.platform.readmeScope;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::inspect;
+        }
+    }
+
+    verification <'IV-PLT'> checkPlatform : CheckPlatform {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckChangeControl {
+        doc /*
+         * Inspect author and committer fields and Conventional Commits subjects of commits made
+         * for Interface. Match each post-initialisation change to a temporary source branch and
+         * pull request. Check the initial commit separately against its one-time authorisation.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.changeControl.authorIdentity;
+            verify InterfaceBaseline::mandatory.changeControl.committerIdentity;
+            verify InterfaceBaseline::mandatory.changeControl.conventionalCommits;
+            verify InterfaceBaseline::mandatory.changeControl.temporaryBranch;
+            verify InterfaceBaseline::mandatory.changeControl.pullRequest;
+            verify InterfaceBaseline::mandatory.changeControl.noDirectPush;
+            verify InterfaceBaseline::mandatory.changeControl.initialCommit;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::inspect;
+        }
+    }
+
+    verification <'IV-SCM'> checkChangeControl : CheckChangeControl {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckComposition {
+        doc /*
+         * Inspect each page layout at full and split widths, including a long technical article.
+         * Identify the entry point, reading order, headings, comparison or action, figure keys,
+         * associated controls and supporting details. Inspect the purpose of each visible
+         * decorative or animated element.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.composition.authoredSurfaces;
+            verify InterfaceBaseline::mandatory.composition.rapidOrientation;
+            verify InterfaceBaseline::mandatory.composition.readingOrder;
+            verify InterfaceBaseline::mandatory.composition.grouping;
+            verify InterfaceBaseline::mandatory.composition.hierarchy;
+            verify InterfaceBaseline::mandatory.composition.visualNoise;
+            verify InterfaceBaseline::mandatory.composition.proximity;
+            verify InterfaceBaseline::mandatory.composition.functionalDecoration;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::inspect;
+        }
+    }
+
+    verification <'IV-LAY'> checkComposition : CheckComposition {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckPalette {
+        doc /*
+         * Inventory the authored foregrounds, surfaces, controls, diagrams and states. Record
+         * the meaning of each chromatic colour. Remove hue and independently identify statuses,
+         * links, series and selections. Inspect any conflicts between palette and data fidelity.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.palette.foundation;
+            verify InterfaceBaseline::mandatory.palette.paletteExclusions;
+            verify InterfaceBaseline::mandatory.palette.colourSemantics;
+            verify InterfaceBaseline::mandatory.palette.independentCues;
+            verify InterfaceBaseline::mandatory.palette.readerPriority;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::inspect;
+        }
+    }
+
+    verification <'IV-COL'> checkPalette : CheckPalette {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckContrast {
+        doc /*
+         * For every theme, inspect final composited colour pairs, including interactive states
+         * and the least favourable region behind variable content. Calculate WCAG contrast from
+         * relative luminance. Compare unrounded ratios with the applicable limits and record
+         * pair, location, state and result.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.contrast.allText;
+            verify InterfaceBaseline::mandatory.contrast.nonText;
+            verify InterfaceBaseline::mandatory.contrast.contrastScope;
+            verify InterfaceBaseline::mandatory.contrast.measurement;
+            verify InterfaceBaseline::mandatory.contrast.variableSurface;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::analyze;
+        }
+    }
+
+    verification <'IV-CON'> checkContrast : CheckContrast {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckTypography {
+        doc /*
+         * Inspect body text, headings, symbols, inline and block code, data readouts, formulae,
+         * diagram labels and captions in the rendered site. Check computed font families and
+         * actual loaded glyphs at final sizes and viewing distances. Include a fraction,
+         * exponent and subscript where available.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.typography.typeRoles;
+            verify InterfaceBaseline::mandatory.typography.proseFace;
+            verify InterfaceBaseline::mandatory.typography.codeFace;
+            verify InterfaceBaseline::mandatory.typography.serifFace;
+            verify InterfaceBaseline::mandatory.typography.mathTypesetting;
+            verify InterfaceBaseline::mandatory.typography.glyphCoverage;
+            verify InterfaceBaseline::mandatory.typography.finalSize;
+            verify InterfaceBaseline::mandatory.typography.typeExclusions;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::inspect;
+        }
+    }
+
+    verification <'IV-TYP'> checkTypography : CheckTypography {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckTechnicalGraphics {
+        doc /*
+         * Compare each technical figure with its source data and task. Inspect quantities,
+         * scales, legends, units and uncertainty. Check for spurious visual features and
+         * perceptual order. Inspect boundary discrimination at publication size and record any
+         * unresolved encoding conflict.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.technicalGraphics.representation;
+            verify InterfaceBaseline::mandatory.technicalGraphics.dataFidelity;
+            verify InterfaceBaseline::mandatory.technicalGraphics.quantities;
+            verify InterfaceBaseline::mandatory.technicalGraphics.categories;
+            verify InterfaceBaseline::mandatory.technicalGraphics.sequential;
+            verify InterfaceBaseline::mandatory.technicalGraphics.diverging;
+            verify InterfaceBaseline::mandatory.technicalGraphics.cyclic;
+            verify InterfaceBaseline::mandatory.technicalGraphics.perceptualOrder;
+            verify InterfaceBaseline::mandatory.technicalGraphics.colourKey;
+            verify InterfaceBaseline::mandatory.technicalGraphics.normalisation;
+            verify InterfaceBaseline::mandatory.technicalGraphics.alternativeEncoding;
+            verify InterfaceBaseline::mandatory.technicalGraphics.conflictReport;
+            verify InterfaceBaseline::mandatory.technicalGraphics.markSeparation;
+            verify InterfaceBaseline::mandatory.technicalGraphics.categoryLoad;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::analyze;
+        }
+    }
+
+    verification <'IV-FIG'> checkTechnicalGraphics : CheckTechnicalGraphics {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckAccessibleUse {
+        doc /*
+         * Assess applicable WCAG 2.2 A and AA criteria across complete pages and processes.
+         * Traverse every control by keyboard, inspect the accessibility tree and alternatives,
+         * exercise motion controls where applicable, and review focus and interaction states
+         * under colour and zoom overrides.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.accessibleUse.wcag;
+            verify InterfaceBaseline::mandatory.accessibleUse.semantics;
+            verify InterfaceBaseline::mandatory.accessibleUse.linkPurpose;
+            verify InterfaceBaseline::mandatory.accessibleUse.keyboard;
+            verify InterfaceBaseline::mandatory.accessibleUse.visibleFocus;
+            verify InterfaceBaseline::mandatory.accessibleUse.hover;
+            verify InterfaceBaseline::mandatory.accessibleUse.adaptation;
+            verify InterfaceBaseline::mandatory.accessibleUse.reflow;
+            verify InterfaceBaseline::mandatory.accessibleUse.spatialException;
+            verify InterfaceBaseline::mandatory.accessibleUse.figureAlternatives;
+            verify InterfaceBaseline::mandatory.accessibleUse.complexFigures;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::test;
+        }
+    }
+
+    verification <'IV-ACC'> checkAccessibleUse : CheckAccessibleUse {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckViewportCoverage {
+        doc /*
+         * Run every supported page and layout at the specified CSS viewport, scale and screen or
+         * split allocation. Check the outer layout span, text, figures, interactive states,
+         * controls and reflow. Verify that each page uses the available width without hidden
+         * overflow. Keep intentional internal gutters and controlled line lengths distinct from
+         * a capped outer canvas.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.viewportCoverage.fullWidth;
+            verify InterfaceBaseline::mandatory.viewportCoverage.optimisedRendering;
+            verify InterfaceBaseline::mandatory.viewportCoverage.full14Coverage;
+            verify InterfaceBaseline::mandatory.viewportCoverage.full27Coverage;
+            verify InterfaceBaseline::mandatory.viewportCoverage.full24Coverage;
+            verify InterfaceBaseline::mandatory.viewportCoverage.half27Coverage;
+            verify InterfaceBaseline::mandatory.viewportCoverage.half14Coverage;
+            verify InterfaceBaseline::mandatory.viewportCoverage.half24Coverage;
+            verify InterfaceBaseline::mandatory.viewportCoverage.scaledFull14Coverage;
+            verify InterfaceBaseline::mandatory.viewportCoverage.scaledFull27Coverage;
+            verify InterfaceBaseline::mandatory.viewportCoverage.scaledHalf27Coverage;
+            verify InterfaceBaseline::mandatory.viewportCoverage.scaledHalf14Coverage;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::test;
+        }
+    }
+
+    verification <'IV-VIEW'> checkViewportCoverage : CheckViewportCoverage {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckPhysicalTextSize {
+        doc /*
+         * On each paired display with the same font, element, browser settings and screen
+         * density, compare the computed CSS font size multiplied by the effective device pixels
+         * per CSS pixel. Confirm the resulting physical size. Repeat for headings, prose,
+         * captions, labels, formulae and code wherever present. Reader zoom and explicit text
+         * enlargement remain effective.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.physicalTextSize.scaledFull14Text;
+            verify InterfaceBaseline::mandatory.physicalTextSize.scaledFull27Text;
+            verify InterfaceBaseline::mandatory.physicalTextSize.scaledHalf27Text;
+            verify InterfaceBaseline::mandatory.physicalTextSize.scaledHalf14Text;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::test;
+        }
+    }
+
+    verification <'IV-SIZE'> checkPhysicalTextSize : CheckPhysicalTextSize {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckReviewDuties {
+        doc /*
+         * Review the recorded inspection of actual renderings, the ten-profile and four-pair
+         * results, the combined spacing override, accessibility tests and defect dispositions.
+         * Check availability notes and verify that the delivery note is separate from ordinary
+         * site content.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.reviewDuties.finalInspection;
+            verify InterfaceBaseline::mandatory.reviewDuties.hueReview;
+            verify InterfaceBaseline::mandatory.reviewDuties.keyboardReview;
+            verify InterfaceBaseline::mandatory.reviewDuties.resizeReview;
+            verify InterfaceBaseline::mandatory.reviewDuties.reflowReview;
+            verify InterfaceBaseline::mandatory.reviewDuties.spacingReview;
+            verify InterfaceBaseline::mandatory.reviewDuties.correction;
+            verify InterfaceBaseline::mandatory.reviewDuties.orientationReview;
+            verify InterfaceBaseline::mandatory.reviewDuties.claimLimits;
+            verify InterfaceBaseline::mandatory.reviewDuties.deliveryNote;
+            verify InterfaceBaseline::mandatory.reviewDuties.departures;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::inspect;
+        }
+    }
+
+    verification <'IV-QA'> checkReviewDuties : CheckReviewDuties {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckDesignAdvice {
+        doc /*
+         * Compare the rendering with these recommended starting points. Evaluate the script,
+         * audience and content. Record the reason for justified departures from SHOULD
+         * provisions. Recommendations are assessed separately from mandatory acceptance.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::recommendations.designAdvice.bodyScale;
+            verify InterfaceBaseline::recommendations.designAdvice.lineMeasure;
+            verify InterfaceBaseline::recommendations.designAdvice.alignmentAndEmphasis;
+            verify InterfaceBaseline::recommendations.designAdvice.directLabels;
+            verify InterfaceBaseline::recommendations.designAdvice.labelColour;
+            verify InterfaceBaseline::recommendations.designAdvice.scalableFigures;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::inspect;
+        }
+    }
+
+    verification <'IV-REC'> checkDesignAdvice : CheckDesignAdvice {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckStorageCapacity {
+        doc /*
+         * Compare an advertised decimal capacity and a binary display of the same byte count.
+         * Inspect unit labels, historical discussion and treatment of operating-system
+         * conventions. Check that any other discrepancy is distinguished from unit conversion.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.storageCapacity.discrepancy;
+            verify InterfaceBaseline::mandatory.storageCapacity.prefixes;
+            verify InterfaceBaseline::mandatory.storageCapacity.history;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::inspect;
+        }
+    }
+
+    verification <'IV-CAP'> checkStorageCapacity : CheckStorageCapacity {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckPlainTextRfcs {
+        doc /*
+         * Inspect the short historical article and a representative RFC passage. Check how the
+         * explanation connects early terminal and printing limitations to the role of the
+         * plain-text rendering in current Internet standards.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.plainTextRfcs.plainText;
+            verify InterfaceBaseline::mandatory.plainTextRfcs.heritage;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::inspect;
+        }
+    }
+
+    verification <'IV-RFC'> checkPlainTextRfcs : CheckPlainTextRfcs {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckDigitalAddition {
+        doc /*
+         * Follow the construction from a single bit to a multi-stage adder. Use the demonstrator
+         * with and without carry-in, then provoke a carry across stages. Compare the visible
+         * results with binary addition and review the explanatory sequence at the target display
+         * sizes.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.digitalAddition.halfAdder;
+            verify InterfaceBaseline::mandatory.digitalAddition.fullAdder;
+            verify InterfaceBaseline::mandatory.digitalAddition.rippleCarry;
+            verify InterfaceBaseline::mandatory.digitalAddition.illustration;
+            verify InterfaceBaseline::mandatory.digitalAddition.demonstrator;
+            verify InterfaceBaseline::mandatory.digitalAddition.learningLayout;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::demo;
+        }
+    }
+
+    verification <'IV-ADD'> checkDigitalAddition : CheckDigitalAddition {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckNumberRepresentation {
+        doc /*
+         * Follow a binary pattern through unsigned, sign-and-magnitude and two’s complement
+         * interpretations. Check a subtraction using an adder. Inspect the two IEEE formats
+         * using a normal value and the limits of the implicit leading bit.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.numberRepresentation.unsignedValues;
+            verify InterfaceBaseline::mandatory.numberRepresentation.signedMagnitude;
+            verify InterfaceBaseline::mandatory.numberRepresentation.twosComplement;
+            verify InterfaceBaseline::mandatory.numberRepresentation.subtraction;
+            verify InterfaceBaseline::mandatory.numberRepresentation.floatingPoint;
+            verify InterfaceBaseline::mandatory.numberRepresentation.implicitBit;
+            verify InterfaceBaseline::mandatory.numberRepresentation.floatingHardware;
+            verify InterfaceBaseline::mandatory.numberRepresentation.vocabulary;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::analyze;
+        }
+    }
+
+    verification <'IV-NUM'> checkNumberRepresentation : CheckNumberRepresentation {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckProgrammingModels {
+        doc /*
+         * Compare the type widths and common target environments in the illustrations. Follow a
+         * portable-programming example across the three models. Verify that data-model
+         * selection, ISA constraints and Windows compatibility considerations are distinguished.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.programmingModels.threeModels;
+            verify InterfaceBaseline::mandatory.programmingModels.environment;
+            verify InterfaceBaseline::mandatory.programmingModels.commonTargets;
+            verify InterfaceBaseline::mandatory.programmingModels.windowsChoice;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::analyze;
+        }
+    }
+
+    verification <'IV-ABI'> checkProgrammingModels : CheckProgrammingModels {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckSenderInvestigation {
+        doc /*
+         * Walk through a message and distinguish its peer, envelope, visible author, signer and
+         * reply destination. Inspect each DNS lookup and the limits of the conclusion. Compare
+         * registration results and decide how to confirm a consequential request independently.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.senderInvestigation.readerGuide;
+            verify InterfaceBaseline::mandatory.senderInvestigation.identities;
+            verify InterfaceBaseline::mandatory.senderInvestigation.spfPolicy;
+            verify InterfaceBaseline::mandatory.senderInvestigation.dkimSignature;
+            verify InterfaceBaseline::mandatory.senderInvestigation.dmarcAlignment;
+            verify InterfaceBaseline::mandatory.senderInvestigation.arcChain;
+            verify InterfaceBaseline::mandatory.senderInvestigation.brandIndicators;
+            verify InterfaceBaseline::mandatory.senderInvestigation.daneTransport;
+            verify InterfaceBaseline::mandatory.senderInvestigation.stsTransport;
+            verify InterfaceBaseline::mandatory.senderInvestigation.confirmedReverse;
+            verify InterfaceBaseline::mandatory.senderInvestigation.smtpGreeting;
+            verify InterfaceBaseline::mandatory.senderInvestigation.mailExchange;
+            verify InterfaceBaseline::mandatory.senderInvestigation.reputation;
+            verify InterfaceBaseline::mandatory.senderInvestigation.dnsIntegrity;
+            verify InterfaceBaseline::mandatory.senderInvestigation.registration;
+            verify InterfaceBaseline::mandatory.senderInvestigation.regionalScope;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::demo;
+        }
+    }
+
+    verification <'IV-MAIL'> checkSenderInvestigation : CheckSenderInvestigation {
+        subject candidate : Interface = blog;
+    }
+}
