@@ -36,7 +36,7 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
   <div class="input-bar" hidden>
     <span>Set inputs</span>
     {keys.map(key =>
-      <button type="button" data-input={key} aria-label={name(key)}
+      <button type="button" data-input={key}
         aria-pressed={!!values[key]}>
         {name(key)} <b>{values[key]}</b>
       </button>
@@ -110,7 +110,8 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
         const changed = digit.textContent !== String(bits[i]);
         btn.classList.toggle('changed', changed);
         if (changed) {
-          changes.push(btn.getAttribute('aria-label') + ' changed from '
+          const name = btn.dataset.input === 'Cin' ? 'C in' : btn.dataset.input;
+          changes.push(name + ' changed from '
             + digit.textContent + ' to ' + bits[i] + '.');
         }
         btn.setAttribute('aria-pressed', String(!!bits[i]));

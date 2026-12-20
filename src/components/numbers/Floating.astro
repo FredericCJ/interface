@@ -83,6 +83,7 @@ const equation = `<math><semantics><mrow>
   </details>
 </figure>
 <script>
+  import { showBit } from '../bit-button';
   import { bitRuns, decode, samples, type Width } from '../../logic/numbers';
   const root = document.querySelector<HTMLElement>('.floating');
   if (root) {
@@ -118,7 +119,7 @@ const equation = `<math><semantics><mrow>
           row.append(btn);
           btn.type = 'button';
           btn.tabIndex = i === 0 ? 0 : -1;
-          btn.setAttribute('aria-label', 'Bit ' + bit);
+          btn.dataset.placeName = 'Bit ' + bit;
           btn.onclick = () => {
             word ^= 1n << BigInt(bit);
             sample.value = 'custom';
@@ -174,8 +175,7 @@ const equation = `<math><semantics><mrow>
             action = 'Bit ' + changed + ' changed from ' + btn.textContent
               + ' to ' + digits[i] + '. ';
           }
-          btn.textContent = digits[i];
-          btn.setAttribute('aria-pressed', String(digits[i] === '1'));
+          showBit(btn, Number(digits[i]));
           btn.classList.toggle('changed', changed === left - i);
         });
         left -= digits.length;

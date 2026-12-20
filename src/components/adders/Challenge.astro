@@ -30,7 +30,7 @@ const places = start.stages.map((_, i) => i).toReversed();
       {[a, b].map((word, j) => <>
         <strong>{j ? 'B' : 'A'}</strong>
         {places.map(i =>
-          <button type="button" aria-label={(j ? 'B' : 'A') + ' bit ' + i}
+          <button type="button" data-place-name={(j ? 'B' : 'A') + ' bit ' + i}
             data-word={j} data-index={i}
             aria-pressed={!!bit(word, i)}>{bit(word, i)}</button>
         )}
@@ -64,6 +64,7 @@ const places = start.stages.map((_, i) => i).toReversed();
   </details>
 </figure>
 <script>
+  import { showBit } from '../bit-button';
   import { showReadout } from '../../logic/readout';
   import { bit, ripple } from '../../logic/adders';
 
@@ -81,8 +82,7 @@ const places = start.stages.map((_, i) => i).toReversed();
       for (const key of keys) {
         const value = bit(operands[Number(key.dataset.word)],
           Number(key.dataset.index));
-        key.textContent = String(value);
-        key.setAttribute('aria-pressed', String(!!value));
+        showBit(key, value);
       }
       values.forEach((el, i) => el.textContent = String(operands[i]));
       const [a, b] = operands;
@@ -113,6 +113,7 @@ const places = start.stages.map((_, i) => i).toReversed();
       operands = initial.slice();
       update(false);
     };
+    update(false);
     root.querySelector<HTMLElement>('.attempt')!.hidden = false;
     root.dataset.ready = '';
   }

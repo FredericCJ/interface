@@ -12,7 +12,7 @@ if (!cover) throw new Error('Missing featured article');
 ---
 <Shell section="Articles">
   <div class="hero">
-    <a class="lead" href={permalink(cover)} aria-labelledby="question action">
+    <a class="lead" href={permalink(cover)}>
       <div>
         <p class="kicker">
           {cover.data.topic} <span>{minutes(cover)} min read</span>

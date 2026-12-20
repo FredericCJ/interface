@@ -26,7 +26,7 @@ const terms = places.map(i => bit(initial, i) * 2 ** i);
     {places.map(i => <span class="digit">
       <span>{bit(initial,i)}</span>
       <button type="button" hidden data-place={i}
-        aria-label={'Bit ' + i + ', weight ' + 2 ** i}
+        data-place-name={'Bit ' + i + ', weight ' + 2 ** i}
         aria-pressed={!!bit(initial,i)}>{bit(initial,i)}</button>
     </span>)}
     <span>Weight</span>
@@ -54,6 +54,7 @@ const terms = places.map(i => bit(initial, i) * 2 ** i);
   </div>
 </figure>
 <script>
+  import { showBit } from '../bit-button';
   import { showReadout } from '../../logic/readout';
   import { bit, binary } from '../../logic/adders';
   import { integers, places } from '../../logic/numbers';
@@ -77,8 +78,7 @@ const terms = places.map(i => bit(initial, i) * 2 ** i);
       const outputs = integers(word, 4);
       const terms = places.map(i => bit(word,i) * 2 ** i);
       buttons.forEach((btn, i) => {
-        btn.textContent = String(bit(word, places[i]));
-        btn.setAttribute('aria-pressed', String(!!terms[i]));
+        showBit(btn, bit(word, places[i]));
         btn.classList.toggle('changed', changed.includes(places[i]));
         weights[i].classList.toggle('used', !!terms[i]);
       });

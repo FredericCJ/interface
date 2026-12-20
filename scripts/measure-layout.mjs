@@ -77,6 +77,12 @@ export function measureLayout({ paired, spaced }) {
       problems.push('Target below 44px ' + name(input) + ' ' + input.innerText);
     }
   }
+  for (const button of all('button[data-place-name]').filter(visible)) {
+    const label = button.dataset.placeName + ', value ' + button.innerText;
+    if (label !== button.getAttribute('aria-label')) {
+      problems.push('Bit name does not match the displayed digit ' + label);
+    }
+  }
   for (const row of all('.listing .line')) {
     const number = row.querySelector('.number');
     const source = row.querySelector('.source');

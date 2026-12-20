@@ -25,9 +25,10 @@ export async function checkNumbers(page) {
   const exponent = inspector.getByRole('group', { name: 'Exponent field E' });
   await exponent.getByRole('button', { name: 'Bit 30' }).press('End');
   const last = exponent.locator('button:focus');
-  assert.equal(await last.getAttribute('aria-label'), 'Bit 23');
+  assert.equal(await last.getAttribute('aria-label'), 'Bit 23, value 0');
   await last.press('Space');
   assert.equal(await last.getAttribute('aria-pressed'), 'true');
+  assert.equal(await last.getAttribute('aria-label'), 'Bit 23, value 1');
   assert.match(await inspector.getByRole('status').innerText(),
     /Bit 23 changed from 0 to 1/);
   assert.equal(await inspector.locator('[data-exact]').textContent(), '−26.5');

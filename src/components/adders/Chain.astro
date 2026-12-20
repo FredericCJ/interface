@@ -67,7 +67,7 @@ const maximum = 2 ** width - 1;
               {stage[key]}
             </span>
             <button type="button" data-flip={key} hidden
-              aria-label={key.toUpperCase() + ' bit ' + i}
+              data-place-name={key.toUpperCase() + ' bit ' + i}
               aria-pressed={!!stage[key]}>{stage[key]}</button>
           </>)}
           <span class="readout" aria-hidden="true">{stage.mode[0]}</span>
@@ -128,6 +128,7 @@ const maximum = 2 ** width - 1;
   </dl>
 </figure>
 <script>
+  import { showBit } from '../bit-button';
   import { showReadout } from '../../logic/readout';
   import { chainReading, chainStart } from '../../logic/adder-readings';
   import { showCircuit } from './circuit';
@@ -164,8 +165,7 @@ const maximum = 2 ** width - 1;
         for (const key of ['a','b'] as const) {
           const btn = cell.querySelector<HTMLButtonElement>(
             '[data-flip=' + key + ']')!;
-          btn.textContent = String(stage[key]);
-          btn.setAttribute('aria-pressed',String(!!stage[key]));
+          showBit(btn, stage[key]);
         }
         const gate = cell.querySelector<HTMLButtonElement>('[data-inspect]')!;
         gate.textContent = stage.mode[0];
