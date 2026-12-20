@@ -22,7 +22,7 @@ test('all tracked sources have SPDX headers and LICENSE is verbatim', () => {
       continue;
     }
     assert.match(header, /SPDX-FileCopyrightText: \d{4} .+/, file);
-    // The two bundled third-party font files retain the original grant.
+    // The archived third-party font and its notice retain the original grant.
     if (file === 'src/fonts/serif.css'
       || file === 'src/fonts/LicenseRef-Adobe-TUG-2006.txt') {
       assert.match(header, /SPDX-FileCopyrightText: 1991 Adobe Systems Incorporated/);
@@ -92,7 +92,7 @@ test('both examples expose their initial result without client scripts', () => {
     '8,000,000,000,000 B', '8 TB', '≈ ' + tebibytes + ' TiB',
   ]);
   for (const { math } of readings(8)) assert.ok(result.includes(math));
-  const bytes = [...rfc.matchAll(/data-hex="([A-F0-9 ]+)"/g)]
+  const bytes = [...rfc.matchAll(/<code\b[^>]*data-hex="([A-F0-9 ]+)"/g)]
     .map(match => match[1].replaceAll(' ', '')).join('');
   assert.equal(Buffer.from(bytes, 'hex').toString(), '[Page 1]\n\f\nRFC 2223');
 });
@@ -113,7 +113,7 @@ test('light and dark text pairs meet the 7:1 project threshold', () => {
         key, luminance(hex.length === 3 ? hex.replace(/./g, '$&$&') : hex),
       ])
     );
-    for (const name of ['ink', 'accent', 'change']) {
+    for (const name of ['ink', 'accent', 'change', 'math', 'result']) {
       const [a, b] = [colors.paper, colors[name]].sort((x, y) => x - y);
       assert.ok((b + 0.05) / (a + 0.05) >= 7, selector + ' ' + name);
     }

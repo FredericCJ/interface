@@ -31,7 +31,7 @@ I want to know the size of an image before I read it. The distance
 from the start of one row to the start of the next, the **stride**,
 is 65,536 bytes. There are 65,536 rows, each occupying a full stride.
 
-```c
+```c focus=3
 unsigned long stride = 65536UL;
 unsigned long rows = 65536UL;
 unsigned long long bytes = stride * rows;
@@ -158,7 +158,7 @@ Somewhere near the beginning of the file is a header describing
 the image. Here are the first five members of the Windows
 `BITMAPINFOHEADER` declaration.
 
-```c
+```c focus=2-3
 DWORD biSize;
 LONG  biWidth;
 LONG  biHeight;
@@ -233,7 +233,7 @@ other operand to the same type.
 </div>
 <div class="exhibit">
 
-```c
+```c focus=2
 unsigned long long bytes =
     (unsigned long long)stride * rows;
 ```
@@ -253,7 +253,7 @@ maximum safe row count. `ULLONG_MAX` comes from `<limits.h>`.
 </div>
 <div class="exhibit">
 
-```c
+```c focus=1
 if (stride != 0 && rows > ULLONG_MAX / stride)
     return SIZE_ERROR;
 ```
@@ -277,7 +277,7 @@ Predict whether the last line assigns 0 or 1.
 </div>
 <div class="exhibit">
 
-```c
+```c focus=3
 long delta = -1;
 unsigned int count = 1;
 int less = delta < count;
@@ -308,7 +308,7 @@ nonnegative.
 </div>
 <div class="exhibit">
 
-```c
+```c focus=1
 int less = delta < 0 ||
     (unsigned long)delta < count;
 ```
@@ -324,7 +324,7 @@ int less = delta < 0 ||
 Suppose I give each image block an identifier, a length and
 a pointer to its pixels.
 
-```c
+```c focus=3-4
 struct block {
     unsigned int id;
     unsigned long len;
@@ -367,7 +367,7 @@ options as the code you are studying. `sizeof` counts C bytes.
 `offsetof` measures from the start of the structure, including
 any intervening padding.
 
-```c
+```c focus=20-21
 #include <limits.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -428,7 +428,7 @@ from `<inttypes.h>`. The type behind `uint64_t` might be
 </div>
 <div class="exhibit">
 
-```c
+```c focus=2
 uint64_t total = bytes;
 printf("%" PRIu64 "\n", total);
 ```

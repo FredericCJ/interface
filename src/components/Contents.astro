@@ -81,9 +81,18 @@ const chapters = Astro.props.headings.filter(h => h.depth === 2);
     text-decoration: none;
     color: var(--ink);
   }
-  span { flex: none; white-space: nowrap; font: 500 .92rem var(--mono); }
+  span {
+    flex: none;
+    white-space: nowrap;
+    text-align: center;
+    min-width: 1.8em;
+    color: var(--subject);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    border-radius: .2em;
+  }
   a[aria-current], a:hover { color: var(--accent); text-decoration: underline; }
-  a[aria-current] span { font-weight: 800; }
+  a[aria-current] span { color: var(--on-field); background: var(--field); }
   @container page (min-width: 52rem) {
     .contents {
       position: sticky;

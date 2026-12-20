@@ -38,7 +38,8 @@ const initial = 2;
     font-size: 1.05rem;
     font-variant-numeric: tabular-nums;
   }
-  strong { color: var(--accent); }
+  strong { color: var(--subject); }
+  b { color: var(--result); }
   dl {
     display: grid;
     grid-template-columns: max-content 1fr max-content max-content;
@@ -52,8 +53,8 @@ const initial = 2;
   dd { margin: 0; grid-column: 2 / -1; text-align: end; }
   .bytes { grid-template-columns: repeat(8, 1fr); gap: 3px; }
   .bytes span {
-    background: var(--accent);
-    border: 1px solid var(--accent);
+    background: var(--subject);
+    border: 1px solid var(--subject);
     height: 1.35rem;
   }
   @container (width < 29rem) {

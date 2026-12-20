@@ -33,12 +33,12 @@ const read = integers(initial, 4);
   </div>
   <div role="status" aria-atomic="true">
     <span data-action>Bit 3 is the MSB. Bit 0 is the LSB.</span>
-    <div class="explanation">
+    <div class="explanation calculation-band">
       <strong data-result set:html={readout('1000₂ = 8')} />
       <span data-expanded set:html={readout('8 + 0 + 0 + 0 = 8')} />
-      in unsigned arithmetic.
+      {' '}in unsigned arithmetic.
     </div>
-    <dl class="readings">
+    <dl>
       {names.map((name,i) => <div><dt>{name}</dt><dd>{read[i]}</dd></div>)}
     </dl>
   </div>
@@ -99,28 +99,23 @@ const read = integers(initial, 4);
     display: grid;
     grid-template-columns: auto repeat(4, minmax(0, 1fr));
     gap: .55rem;
+    max-width: 26rem;
     text-align: center;
     align-items: center;
+    font-variant-numeric: tabular-nums;
     margin-block: 1.25rem;
   }
   .weights > :nth-child(5n+1) { text-align: left; font-weight: 600; }
   .weights button {
+    justify-self: center;
     font: 500 1.35rem/1.5 var(--mono);
+    width: max(44px, 2.75rem);
     min-width: 44px;
     padding: 0;
   }
   .weights button:disabled { opacity: 1; cursor: default; }
-  .used { font-weight: 700; text-decoration: underline; }
-  .readings { margin-block: 1rem 0; }
-  .readings div {
-    display: flex;
-    justify-content: space-between;
-    gap: 0 1rem;
-    align-items: baseline;
-    flex-wrap: wrap;
-    margin-top: .35rem;
-  }
-  .readings dd { margin: 0; font: 500 1.1rem/1.5 var(--mono); }
+  .used { color: var(--result); font-weight: 700; text-decoration: underline; }
+  .integers dl { margin-block: 1rem 0; }
   @container (width < 18rem) or (width < 285px) {
     .weights { grid-template-columns: repeat(4, minmax(0,1fr)); }
     .weights > :nth-child(5n+1) { grid-column: 1 / -1; }

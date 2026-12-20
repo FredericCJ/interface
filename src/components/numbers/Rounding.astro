@@ -4,6 +4,7 @@
 import { typeset } from '../../typography.mjs';
 import { readout } from '../../logic/readout';
 import { rounded } from '../../logic/numbers';
+import '../segments.css';
 const initial = rounded(32, 1);
 const offsets = [0, 1, 2, 3, 4];
 ---
@@ -18,24 +19,26 @@ const offsets = [0, 1, 2, 3, 4];
         <option value="64">binary64</option>
       </select>
     </label>
-    <div class="offsets" role="group" aria-label="Try adding">
+    <div class="offsets">
       <span>Try adding</span>
-      {offsets.map(i => <button type="button" aria-pressed={i === 1}>
-        {i}
-      </button>)}
+      <div class="segments" role="group" aria-label="Try adding">
+        {offsets.map(i => <button type="button" aria-pressed={i === 1}>
+          {i}
+        </button>)}
+      </div>
     </div>
   </div>
   <p>
     {[24, 53].map(p =>
       <span data-base={p} hidden={p !== 24}>
         Start at <span set:html={typeset('2^{' + p + '}')} />
-        in binary{p === 24 ? 32 : 64}.
+        {' '}in binary{p === 24 ? 32 : 64}.
       </span>
     )}
     {' '}Each tick adds one. The long ticks at +0, +2 and +4 mark the
     representable integers.
   </p>
-  <div role="status" aria-atomic="true">
+  <div class="calculation-band" role="status" aria-atomic="true">
     <div class="reading-line wanted">
       <span>Exact input <span data-offset>+1</span></span>
       <strong data-requested set:html={readout(initial.requested)} />
@@ -95,8 +98,17 @@ const offsets = [0, 1, 2, 3, 4];
     align-items: center;
     gap: .5rem;
     flex-wrap: wrap;
+    width: min(100%, 22rem);
   }
-  .offsets button { padding-inline: .25rem; }
+  .offsets .segments {
+    flex: 1 1 max(220px, 15rem);
+    margin: 0;
+    min-width: 0;
+  }
+  .offsets .segments button {
+    padding-inline: 0;
+    min-inline-size: 44px;
+  }
   .rounding [data-base] { display: inline; }
   .reading-line {
     display: flex;
@@ -106,8 +118,9 @@ const offsets = [0, 1, 2, 3, 4];
     flex-wrap: wrap;
     font-weight: 700;
   }
-  .reading-line strong { font-size: 1.14rem; }
+  .reading-line strong { font-size: 1.14rem; color: var(--ink); }
   .wanted { color: var(--accent); }
+  .stored { color: var(--result); }
   .rounding:not(.exact) .stored { color: var(--change); }
   .scale {
     display: grid;
@@ -151,6 +164,15 @@ const offsets = [0, 1, 2, 3, 4];
   }
   @container (width < 24rem) {
     .offsets span { flex-basis: 100%; }
+  }
+  @container (width < 220px) {
+    .offsets .segments { flex-direction: column; }
+    .offsets .segments button:first-child {
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .offsets .segments button:last-child {
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
   }
   @media print {
     .rounding [role=status] { break-inside: avoid; }

@@ -35,7 +35,7 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
   <Circuit cell={r} {fullAdder} />
   <Transport label={label + ' evaluation'} />
   <div class="explanation" role="status">
-    <strong data-result set:html={readout(
+    <strong data-result class="calculation-band" set:html={readout(
       fullAdder ? '1 + 0 + 1 = 10₂' : '1 + 1 = 10₂')} />
     <span data-explain>{fullAdder
       ? 'P = 1 and G = 0. Adding the incoming 1 produces S = 0 and H = 1. The OR gate gives a carry of 1.'

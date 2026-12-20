@@ -1,0 +1,100 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.listing {
+  --highlight: #f6f6f6;
+  border: var(--rule);
+  border-radius: var(--radius);
+  container-type: inline-size;
+  break-inside: avoid;
+}
+[data-theme="dark"] .listing { --highlight: #141414; }
+.listing figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .75rem;
+  padding: .3rem .8rem;
+  margin: 0;
+  border-block-end: var(--rule);
+  font: 400 1rem/1.35 var(--sans);
+}
+.listing strong { font-weight: 900; }
+.listing .focus {
+  border-inline-start: .2rem solid;
+  padding-inline-start: .55rem;
+  color: var(--math);
+  font-weight: 700;
+}
+.listing button {
+  margin-inline-start: auto;
+  min-inline-size: 4.2em;
+  color: var(--accent);
+  font-weight: 700;
+  border-radius: var(--radius);
+}
+.listing button:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.listing pre { padding-block: .7rem; white-space: normal; }
+.listing pre, .listing code {
+  font: 500 1rem/1.55 var(--mono);
+  font-variant-ligatures: none;
+}
+.listing code { display: block; }
+.listing .line {
+  display: grid;
+  grid-template-columns: 3.4ch minmax(0, 1fr);
+  border-inline-start: .2rem solid transparent;
+  break-inside: avoid;
+}
+.listing .number {
+  user-select: none;
+  white-space: nowrap;
+  text-align: end;
+  padding-inline-end: .65ch;
+  border-inline-end: var(--rule);
+}
+.listing .number::before { content: attr(data-line); }
+.listing .source {
+  /* Indent wrapped rows without changing the source. */
+  padding-inline: 2.5ch 1ch;
+  text-indent: -1.5ch;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+.listing .marked {
+  background: var(--highlight);
+  border-inline-start-color: var(--math);
+}
+.listing .marked .number { color: var(--math); font-weight: 800; }
+.listing .tok-keyword { color: var(--math); font-weight: 700; }
+.listing .tok-function { color: var(--accent); }
+.listing .tok-string { color: var(--result); }
+.listing .tok-number { color: var(--change); }
+.listing .tok-operator { font-weight: 800; }
+.listing .tok-comment { font-style: italic; }
+@container (width < 23rem) {
+  .listing .line { grid-template-columns: 2.9ch minmax(0, 1fr); }
+  .listing .number { padding-inline-end: .4ch; }
+  .listing .source { padding-inline: 2ch .5ch; }
+}
+@container (width < 13rem) {
+  .listing .source { padding-inline-start: .5ch; text-indent: 0; }
+}
+@media (forced-colors: active), print {
+  .listing .line { border-inline-start-color: var(--paper); }
+  .listing .marked {
+    border-inline-start-color: var(--ink);
+    background: var(--paper);
+  }
+  .listing .marked .number { text-decoration: underline; }
+}
+@media print {
+  .listing button { display: none; }
+  .listing pre, .listing code { font-size: 10pt; }
+}

@@ -57,14 +57,19 @@ import { bitmapFields, octets } from '../../logic/models';
   .octets-row code {
     padding: .25rem 0;
     text-align: center;
-    border-block: 1px solid;
+    border: 1px solid;
   }
-  strong { text-align: end; }
-  .dimension dt code, .dimension .octets-row {
-    color: var(--accent);
+  strong { text-align: end; color: var(--result); }
+  .dimension dt code {
+    color: var(--subject);
     font-weight: 700;
   }
-  .dimension .octets-row code { border-width: 2px; }
+  .dimension .octets-row code {
+    color: var(--on-field);
+    background: var(--field);
+    border: 2px solid var(--ink);
+    font-weight: 700;
+  }
   @container (width < 30rem) {
     dl { grid-template-columns: 1fr max-content max-content; gap: 1rem .7rem; }
     dl > div { row-gap: .2rem; }

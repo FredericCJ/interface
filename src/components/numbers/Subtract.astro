@@ -52,7 +52,8 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
   </table>
   <Transport label="Trace the adder and subtractor" />
   <div role="status" aria-atomic="true" class="explanation">
-    <strong data-result set:html={readout(start.equation)} />
+    <strong class="calculation-band" data-result
+      set:html={readout(start.equation)} />
     <strong hidden data-stored></strong>
     <span data-step>0011 + 1010 + 1 gives 1110. {start.flags}</span>
   </div>
@@ -113,9 +114,10 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
   .subtract tr > :first-child { text-align: left; width: 28%; }
   .subtract td { font: 500 1.15rem var(--mono); }
   .subtract thead th { border-bottom: 1px solid; }
-  .subtract tbody tr:nth-child(5) > * { border-top: 1px solid var(--ink); }
+  .subtract tbody tr:nth-child(5) > * { border-top: 2px solid var(--result); }
+  .subtract tbody tr:nth-last-child(-n+2) { color: var(--result); }
   .subtract td.active {
-    color: var(--accent);
+    color: var(--change);
     text-decoration: underline;
     text-underline-offset: .2em;
     font-weight: 700;

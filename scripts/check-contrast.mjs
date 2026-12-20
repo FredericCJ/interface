@@ -101,7 +101,14 @@ export function measureContrast() {
         el.matches('.skip:not(:focus), .sr-only')) continue;
     const style = getComputedStyle(el);
     if (el instanceof SVGElement) {
-      if (el.matches('text, tspan')) {
+      if (el.matches('.drawing')) {
+        // Check the silhouette where it meets the field, not the page.
+        const field = el.querySelector(':scope > rect');
+        const mark = el.querySelector('[data-mark]');
+        if (!field || !mark) problems.add('Missing cover field or motif');
+        else check(mark, 'motif', svgPaint(getComputedStyle(mark), 'fill'),
+          mark, svgPaint(getComputedStyle(field), 'fill'));
+      } else if (el.matches('text, tspan')) {
         // Gate names and terminal values sit on filled shapes in the SVG.
         const shape = el.closest('.logic-gate')?.querySelector('path') ??
           el.closest('text').previousElementSibling;
@@ -128,11 +135,32 @@ export function measureContrast() {
     if (field || (hasText && !el.matches('.hero h1 span[aria-hidden]'))) {
       check(el, 'text', style.color);
     }
-    if (el.matches('summary, .slice > *')) {
+    if (el.matches('summary, .slice > *, .listing .number')) {
       for (const pseudo of ['::before', '::after']) {
         const generated = getComputedStyle(el, pseudo);
-        if (/^".+"/.test(generated.content)) check(el, 'text', generated.color);
+        if (/^".+"/.test(generated.content) && generated.display !== 'none') {
+          // An expanded disclosure draws the sign on its own filled disc.
+          check(el, 'text', generated.color, el,
+            rgba(generated.backgroundColor));
+        }
       }
+    }
+    if (el.matches('.listing .number')) {
+      const label = getComputedStyle(el, '::before');
+      if (label.content !== '"' + el.dataset.line + '"' ||
+          label.display === 'none') {
+        problems.add('Missing listing number ' + el.dataset.line);
+      }
+      check(el, 'gutter', style.borderInlineEndColor);
+    }
+    if (el.matches('.listing .marked')) {
+      if (!parseFloat(style.borderInlineStartWidth)) {
+        problems.add('Missing listing emphasis rail');
+      }
+      check(el, 'emphasis', style.borderInlineStartColor);
+    }
+    if (el.matches('.formula, .calculation-band')) {
+      check(el, 'calculation rule', style.borderTopColor);
     }
     if (el.matches('button, input, select, summary, a:focus-visible')) {
       // The outermost mark is seen against the surrounding surface.

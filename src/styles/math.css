@@ -24,14 +24,21 @@ math {
   word-spacing: normal;
   overflow-wrap: normal;
 }
+/* At 1.09em, STIX and Lato have matching x-heights on the same baseline.
+   Use the same pair of rules for a derivation and a live calculation. */
+.formula, .calculation-band {
+  color: var(--ink);
+  border-block: 1px solid var(--math);
+  padding-block: .55em;
+}
 .formula {
-  color: var(--accent);
-  border-inline-start: .15rem solid;
-  padding: .32em .6em;
-  font-size: 1.06em;
   overflow-x: auto;
 }
-.formula math { width: max-content; margin-inline: auto; }
+.formula math {
+  font-size: 1.16em;
+  width: max-content;
+  margin-inline: auto;
+}
 .formula .tml-right { text-align: right; }
 .formula .tml-left { text-align: left; }
 .formula .tml-jot > mtr > mtd { padding-block: .38em; }
@@ -40,16 +47,44 @@ math {
   .formula .tml-left { text-align: -webkit-left; }
 }
 @container page (width < 26rem) {
-  .formula { font-size: 1em; padding-inline: 0; border: 0; }
   .formula math { font-size: 1.04em; }
 }
 @container page (width < 18rem) {
+  /* At 200% text on a phone, preserve the size of indices and fractions.
+     Only the outer rows may wrap. Stack side-by-side equalities in pairs. */
   .inline-math {
     display: inline-block;
     max-width: 100%;
     overflow-x: auto;
     vertical-align: middle;
   }
+  .formula :is(math, semantics, mtable),
+  .inline-math:has(semantics > mrow) :is(math, semantics) {
+    display: block !important;
+    width: auto;
+  }
+  .formula mtr, .formula semantics > mrow, .formula mtd > mrow,
+  .inline-math semantics > mrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: .12em;
+  }
+  .formula mtr:has(mtd:nth-child(3)) {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .formula mtr + mtr { margin-block-start: .5em; }
+  .formula .tml-jot > mtr > mtd {
+    display: block math;
+    min-inline-size: 0;
+    padding: .1em 0 !important;
+  }
+  .formula .tml-jot > mtr > mtd:has(> mrow) { display: block; }
+  .formula .tml-left > mrow > mspace,
+  .formula .tml-jot > mtr > mtd:empty,
+  .formula annotation, .inline-math annotation { display: none; }
 }
 /* Preserve the complete word when a binary64 significand is 53 bits long. */
 .lab :is([data-equation], [data-result], [data-expanded], .sum, [data-base],
@@ -64,5 +99,5 @@ math {
 }
 .lab math { font-size: 1.16em; }
 @media print {
-  .formula { overflow: visible; break-inside: avoid; }
+  .formula, .calculation-band { overflow: visible; break-inside: avoid; }
 }

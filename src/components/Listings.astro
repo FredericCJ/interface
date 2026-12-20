@@ -1,0 +1,33 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import '../styles/listings.css';
+---
+<script>
+  if (navigator.clipboard?.writeText) {
+    for (const listing of document.querySelectorAll('.listing')) {
+      const button = listing.querySelector('button')!;
+      const status = listing.querySelector('[role=status]')!;
+      let timer: number;
+      button.hidden = false;
+      button.onclick = async () => {
+        const lines = [...listing.querySelectorAll('.source')];
+        try {
+          await navigator.clipboard.writeText(
+            lines.map(line => line.textContent).join('\n'),
+          );
+          button.textContent = 'Copied';
+          status.textContent = 'Copied to clipboard.';
+        } catch {
+          button.textContent = 'Failed';
+          status.textContent = 'Select the text to copy it manually.';
+        }
+        clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          button.textContent = 'Copy';
+          status.textContent = '';
+        }, 2000);
+      };
+    }
+  }
+</script>

@@ -5,8 +5,10 @@ import { render } from 'astro:content';
 import type { Article } from '../../publication';
 import { author, latest, permalink, repository, url } from '../../publication';
 import Contents from '../../components/Contents.astro';
+import Listings from '../../components/Listings.astro';
 import Drawing from '../../components/Drawing.astro';
 import '../../styles/feature.css';
+import '../../styles/math.css';
 import Shell from '../../components/Shell.astro';
 import Metadata from '../../components/Metadata.astro';
 import Icon from '../../components/Icon.astro';
@@ -25,14 +27,15 @@ const { title, description, published, inDepth, drawing } = item.data;
 const corrections = repository + '/issues/new?title=' + encodeURIComponent('Correction — ' + title);
 ---
 <Shell {title} {description} {published} section="Articles">
-  <article class:list={['reading', 'feature', { brief: !inDepth }]}>
-    <div class="article-nav">
-      <a class="back" href={url('#articles')}>
-        <Icon name="back" size={18} /> All articles
-      </a>
-      <Metadata item={item} />
-    </div>
+  <article class:list={['reading', 'feature', { brief: !inDepth }]}
+    data-drawing={drawing}>
     <div class="feature-head">
+      <div class="article-nav">
+        <a class="back" href={url('#articles')}>
+          <Icon name="back" size={18} /> All articles
+        </a>
+        <Metadata item={item} />
+      </div>
       <header class="article-heading">
         <h1>{title}</h1>
         <p class="standfirst">{description}</p>
@@ -49,4 +52,5 @@ const corrections = repository + '/issues/new?title=' + encodeURIComponent('Corr
       {next && <p>Read next<br /><a href={permalink(next)}>{next.data.title} →</a></p>}
     </div>
   </article>
+  <Listings />
 </Shell>

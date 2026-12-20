@@ -9,7 +9,8 @@ const original = evaluate(cases[0], false);
 <figure class="mail-lab alignment">
   <figcaption>Which identity carries the DMARC pass?</figcaption>
   <div class="settings" hidden>
-    <div class="options" role="group" aria-label="Delivery scenario">
+    <div class="options segments long" role="group"
+      aria-label="Delivery scenario">
       {cases.map(({ label }, i) =>
         <button type="button" aria-pressed={i === 0}>{label}</button>
       )}
@@ -123,13 +124,15 @@ const original = evaluate(cases[0], false);
     margin-block: .65rem .9rem;
     font-weight: 700;
   }
-  .author code { color: var(--accent); }
+  .author code { color: var(--subject); }
   .branches {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .25rem 1.35rem;
   }
   .branch {
+    border-block-start: 2px solid;
+    padding-block-start: .5rem;
     display: grid;
     grid-template-rows: subgrid;
     grid-row: span 5;
@@ -137,13 +140,17 @@ const original = evaluate(cases[0], false);
     column-gap: .35rem;
     font-size: 1rem;
   }
-  .identity { font-weight: 700; }
+  .identity { font-weight: 700; color: var(--subject); }
   .identity, .identity + dd { grid-column: 1 / -1; }
   .identity + dd { margin-block-end: .35rem; }
-  [data-qualifies="true"] strong {
+  .branch strong {
     color: var(--change);
-    text-decoration: underline;
+    text-decoration: underline double;
     text-underline-offset: .18em;
+  }
+  [data-qualifies="true"] strong {
+    color: var(--result);
+    text-decoration-style: solid;
   }
   .fallback { margin-block-start: .55rem; }
   .fallback dl > div {

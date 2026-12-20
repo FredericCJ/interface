@@ -20,6 +20,24 @@
   min-width: 0;
 }
 .lab .input-bar select { max-width: 100%; }
+:is(.word-view, .integers) dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  flex-wrap: wrap;
+  padding-block: .2rem;
+}
+:is(.word-view, .integers) dd {
+  margin: 0;
+  font: 700 1.15rem/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--result);
+}
+.word-view dl {
+  border-block-start: 2px solid var(--result);
+  padding-top: .5rem;
+}
 .lab :is(.pattern, .weights) button:focus-visible {
   position: relative;
   z-index: 1;

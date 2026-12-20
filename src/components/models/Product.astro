@@ -25,7 +25,7 @@ const cases = [
   </div>
   <div aria-live="polite" aria-atomic="true">
     <p class="expression"><code>stride * rows</code></p>
-    <p class="exact" set:html={productEquation(rows)} />
+    <p class="exact calculation-band" set:html={productEquation(rows)} />
     {cases.map(({ label, bytes }) => {
       const result = product(rows, bytes, false);
       return (
@@ -104,16 +104,18 @@ const cases = [
   }
   .expression code { font-size: 1rem; }
   .multiply .exact {
-    color: var(--accent);
+    justify-content: center;
     font-size: 1.2rem;
     column-gap: .3em;
     margin-top: .35rem;
   }
   .calculation {
-    border-block-start: 1px solid;
     margin-top: 1.15rem;
-    padding-top: .8rem;
     break-inside: avoid;
+  }
+  .calculation + .calculation {
+    border-block-start: 1px solid;
+    padding-top: .8rem;
   }
   .model, .calculation p { justify-content: space-between; }
   [data-lost] {
@@ -124,7 +126,13 @@ const cases = [
     font-weight: 700;
     font-size: 1rem;
   }
-  [data-lost] code { font-size: 1rem; font-weight: 700; }
+  [data-lost] code {
+    padding: .1em .35em;
+    color: var(--paper);
+    background: var(--change);
+    font-size: 1rem;
+    font-weight: 700;
+  }
   .hex {
     margin: .6rem 0;
     display: grid;
@@ -134,16 +142,20 @@ const cases = [
     font-size: 1rem;
   }
   dd {
-    border-block: 1px solid;
+    border: 1px solid;
     margin: .2rem 0 0;
     padding-block: .2rem;
   }
   .hex code { font-size: 1.2rem; letter-spacing: .04em; }
   [data-lost]:not([hidden]) + .hex div:first-child dd {
-    border-block: 3px double;
+    border: 3px double;
     color: var(--change);
   }
-  b { font-size: 1.12rem; font-variant-numeric: tabular-nums; }
+  b {
+    font-size: 1.12rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--result);
+  }
   @container (width < 15rem) {
     .hex { grid-template-columns: 1fr; }
     /* Use the wrapping text equivalent when the operands no longer fit. */
@@ -156,5 +168,6 @@ const cases = [
   }
   @media print {
     .controls { display: none; }
+    [data-lost] code { color: var(--ink); background: var(--paper); }
   }
 </style>

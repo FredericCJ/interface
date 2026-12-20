@@ -7,8 +7,10 @@ const { label, compact = false } = Astro.props;
 ---
 <div class="transport" hidden role="group" aria-label={label}>
   <button type="button" data-play class="primary">Play</button>
-  <button type="button" data-prev aria-label="Previous step">Previous</button>
-  <button type="button" data-next aria-label="Next step">Next</button>
+  <span class="steps">
+    <button type="button" data-prev aria-label="Previous step">Previous</button>
+    <button type="button" data-next aria-label="Next step">Next</button>
+  </span>
   <span data-count></span>
   {!compact &&
     <label>Speed

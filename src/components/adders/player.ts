@@ -23,6 +23,7 @@ export function player(root: HTMLElement, total: number,
     render(index, forward);
     play.textContent = running ? 'Pause' :
       index === total ? 'Replay' : 'Play';
+    play.dataset.play = play.textContent;
     bar.querySelector('[data-count]')!.textContent = `Step ${index} of ${total}`;
     // Keep focus on the button that reached the end of the sequence.
     prev.setAttribute('aria-disabled', String(index === 0));

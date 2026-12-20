@@ -111,6 +111,48 @@ async function search(page, check) {
   await page.locator('#find:focus-visible').waitFor();
 }
 
+async function layouts(page, check) {
+  const grid = page.locator('[data-view="grid"]');
+  if (!await grid.isVisible()) return;
+  assert.equal(await grid.getAttribute('aria-pressed'), 'true');
+  for (const view of ['list', 'grid']) {
+    const button = page.locator('[data-view="' + view + '"]');
+    await button.press('Enter');
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+    await check(view);
+    await page.reload();
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#stories.grid').count(),
+      Number(view === 'grid'), 'Saved layout ' + view);
+  }
+}
+
+// Manual selection and keyboard Copy must yield the same source, even
+// at 320px where most examples wrap and some contain blank lines.
+async function listings(page, plain) {
+  for (const listing of await page.locator('.listing').all()) {
+    const lines = await listing.locator('.source').allTextContents();
+    const source = lines.join('\n');
+    const selected = await listing.locator('pre code').evaluate(code => {
+      const selection = getSelection();
+      selection.selectAllChildren(code);
+      const text = selection.toString();
+      selection.removeAllRanges();
+      return text;
+    });
+    assert.equal(selected, source, 'Selection must contain only source');
+    const copy = listing.locator('figcaption button');
+    if (plain) {
+      assert.ok(await copy.isHidden());
+      continue;
+    }
+    await copy.press('Enter');
+    await copy.filter({ hasText: /^Copied$/ }).waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
+      source, 'Clipboard must contain only source');
+  }
+}
+
 async function review(browser, base, display, theme) {
   const { id, viewport, screen, scale, plain, enlarge, forcedColors } = display;
   const page = await browser.newPage({
@@ -118,6 +160,10 @@ async function review(browser, base, display, theme) {
     javaScriptEnabled: !plain, reducedMotion: 'reduce',
   });
   page.setDefaultTimeout(6000);
+  if (id === 'reflow') {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'],
+      { origin: new URL(base).origin });
+  }
   page.on('pageerror', error => failures.push(page.url() + ' ' + error));
   const worst = {};
   let measure = 0;
@@ -178,16 +224,13 @@ async function review(browser, base, display, theme) {
       }
     }
     await check('initial');
-    if (!route && !plain) {
-      const grid = page.locator('[data-view="grid"]');
-      if (await grid.isVisible()) {
-        await grid.press('Enter');
-        await page.locator('#stories.grid').waitFor();
-        await check('grid');
-        await page.locator('[data-view="list"]').press('Enter');
-        await page.locator('#stories:not(.grid)').waitFor();
+    if (!route) {
+      assert.equal(await page.locator('#stories.grid').count(), 1,
+        'Default catalogue layout');
+      if (!plain) {
+        await layouts(page, check);
+        await search(page, check);
       }
-      await search(page, check);
     }
     if (sample && !plain) {
       const control = page.locator(sample[3]);
@@ -195,6 +238,18 @@ async function review(browser, base, display, theme) {
       await output.filter({ hasText: sample[2] }).waitFor();
       if (!forcedColors) await control.hover();
       await check('changed');
+      if (route === 'articles/a-number-in-bits/') {
+        const bit = page.locator('.integers [data-place="0"]');
+        await bit.press('Space');
+        assert.equal(await bit.getAttribute('aria-pressed'), 'true');
+        await check('changed bit');
+      }
+      if (route === 'articles/binary-adders/') {
+        await page.locator('.timing input[type=range]').press('ArrowLeft');
+        await page.locator('.timing [data-time]').filter({ hasText: 't = 7' })
+          .waitFor();
+        await check('timing cursor');
+      }
     }
     const contents = page.locator('.contents details:not([open]) > summary');
     if (await contents.isVisible()) {
@@ -202,6 +257,7 @@ async function review(browser, base, display, theme) {
       await page.locator('.contents a').first().waitFor();
       await check('contents');
     }
+    if (id === 'reflow' || plain) await listings(page, plain);
   }
   await page.close();
   console.log(display.view, label, routes.length, 'pages, longest prose box',
@@ -222,7 +278,7 @@ async function review(browser, base, display, theme) {
 async function checkPrint(browser, base) {
   const page = await browser.newPage({ viewport: { width: 665, height: 1009 } });
   await page.emulateMedia({ media: 'print' });
-  let count = 0;
+  let count = 0, listings = 0;
   for (const route of routes) {
     await page.goto(base + route);
     await page.evaluate(() => document.fonts.ready);
@@ -231,8 +287,13 @@ async function checkPrint(browser, base) {
       if (area.scrollWidth > area.clientWidth) throw Error('Print overflow');
       return [...document.querySelectorAll('.prose figure')].map(el => {
         const caption = el.querySelector('figcaption');
+        const code = el.matches('.listing');
+        if (code && el.querySelector('button').checkVisibility()) {
+          throw Error('Copy control visible in print');
+        }
         return {
-          name: el.className, width: el.clientWidth, content: el.scrollWidth,
+          name: el.className, code,
+          width: el.clientWidth, content: el.scrollWidth,
           caption: caption?.clientWidth, overflow: caption?.scrollWidth,
         };
       });
@@ -241,11 +302,13 @@ async function checkPrint(browser, base) {
       assert.ok(fig.width && fig.width >= fig.content &&
         fig.caption && fig.caption >= fig.overflow,
       route + ' print figure ' + JSON.stringify(fig));
-      count++;
+      if (fig.code) listings++;
+      else count++;
     }
   }
-  assert.ok(count > 0);
-  console.log('IV-LAY print', routes.length, 'pages,', count, 'figures');
+  assert.ok(count >= 27 && listings >= 35, 'Missing printable examples');
+  console.log('IV-LAY print', routes.length, 'pages,', count, 'figures,',
+    listings, 'listings');
   await page.close();
 }
 

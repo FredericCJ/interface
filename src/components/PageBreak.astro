@@ -47,7 +47,7 @@ const segments = [
 </script>
 <style>
   .page-break { container-type: inline-size; }
-  .switch:hover { text-decoration: underline; }
+  .switch:hover, .switch[aria-pressed="true"] { text-decoration: underline; }
   .octets { margin: 1rem 0; }
   .octets div {
     display: grid;
@@ -58,13 +58,23 @@ const segments = [
   }
   .octets .feed {
     color: var(--change);
-    border-inline-start: .25rem solid;
-    padding-inline-start: .65rem;
+    border-block: 2px dashed;
     font-weight: 700;
   }
   dd { margin: 0; }
   code { font-size: 1rem; }
-  .control { font-weight: 700; }
+  [data-text="LF"], .control {
+    display: inline-block;
+    padding: .12rem .52rem;
+    color: var(--on-field);
+    background: var(--field);
+    border-radius: .2rem;
+    font-weight: 700;
+  }
+  .control { color: var(--paper); background: var(--change); }
+  @media print {
+    .control { color: var(--ink); background: var(--paper); }
+  }
   [aria-pressed="false"] + .octets dt span { display: none; }
   @container (width < 28rem) {
     .octets div { grid-template-columns: 1fr 1fr; }

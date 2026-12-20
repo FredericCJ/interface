@@ -10,7 +10,7 @@ const { body, subject } = specimen();
 ---
 <figure class="mail-lab proof">
   <figcaption>What changed in transit?</figcaption>
-  <div class="options" role="group"
+  <div class="options segments long" role="group"
     aria-label="Version of the signed message" hidden>
     {variants.map((name, i) =>
       <button type="button" aria-pressed={i === 0}>{name}</button>
@@ -121,8 +121,9 @@ const { body, subject } = specimen();
     align-items: baseline;
     margin-block-end: .85rem;
   }
-  .message dt, .checks dd { font-weight: 700; }
-  .message b, [data-failed] { color: var(--change); }
+  .message dt { font-weight: 700; color: var(--subject); }
+  .checks dd { color: var(--result); font-weight: 700; }
+  .message b, .checks [data-failed] { color: var(--change); }
   .message :global(mark) {
     color: var(--change);
     background: none;
@@ -140,7 +141,11 @@ const { body, subject } = specimen();
     overflow-wrap: anywhere;
   }
   details code + code { margin-block-start: .5rem; }
-  .finding { margin-block-end: .6rem; }
+  .finding {
+    color: var(--finding);
+    font-weight: 700;
+    margin-block-end: .6rem;
+  }
   @container (width < 38rem) {
     .proof .hash { grid-template-columns: 1fr; row-gap: 0; }
     .hash dt + dd + dt { margin-block-start: .45rem; }

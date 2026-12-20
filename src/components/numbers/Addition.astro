@@ -38,7 +38,8 @@ const steps = [
   </ol>
   <Transport label="Step through floating-point addition" />
   <div class="explanation" role="status" aria-atomic="true">
-    <strong data-result set:html={readout('1.5 + 0.75 = 2.25')} />
+    <strong class="calculation-band" data-result
+      set:html={readout('1.5 + 0.75 = 2.25')} />
     <span data-step></span>
   </div>
 </figure>
@@ -76,8 +77,14 @@ const steps = [
   }
   .addition li + li { margin-top: .6rem; }
   .addition [data-reason] { grid-column: 1 / -1; }
-  .addition [aria-current] { color: var(--accent); }
+  .addition code { color: var(--result); }
+  .addition li b {
+    border-inline-start: .25rem solid transparent;
+    padding-inline-start: .55rem;
+  }
   .addition [aria-current] b {
+    color: var(--accent);
+    border-color: currentColor;
     text-decoration: underline;
     text-underline-offset: .2em;
   }
