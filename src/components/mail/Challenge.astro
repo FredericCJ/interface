@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import './lab.css';
+import FigureLabel from '../FigureLabel.astro';
 interface Props {
   title: string;
   options: [string, string][];
@@ -13,9 +14,11 @@ const technical = options.every(([name]) => name.endsWith('.example'));
 // Prefer wrapping at DNS label boundaries without altering copied text.
 const parts = (name: string) => name.split(/(?<=\.)/);
 ---
-<figure class:list={['mail-lab challenge', { technical }]}>
-  <figcaption>{title}</figcaption>
+<figure class:list={['mail-lab challenge', { technical }]}
+  data-figure="exercise">
+  <figcaption><FigureLabel /> {title.replace(/^Exercise /, '')}</figcaption>
   <slot />
+  <p class="task-hint">Choose an answer to check your reasoning.</p>
   <div class="options segments stacked" role="group" aria-label={title} hidden>
     {options.map(([label]) =>
       <button type="button" aria-pressed="false">
@@ -59,11 +62,12 @@ const parts = (name: string) => name.split(/(?<=\.)/);
       explanations.forEach((answer, j) => answer.hidden = i !== j);
     });
     controls.hidden = false;
+    question.setAttribute('data-ready', '');
   }
 </script>
 <style>
   .mail-lab.challenge { max-inline-size: 36rem; }
-  .challenge .options { margin-block: .9rem 0; }
+  .challenge .options { margin-block-end: 0; }
   .challenge button { text-align: start; justify-content: start; }
   .technical :is(button, li, details strong) {
     font: 500 1rem/1.5 var(--mono);

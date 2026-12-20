@@ -3,9 +3,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { bitmapFields, octets } from '../../logic/models';
+import FigureLabel from '../FigureLabel.astro';
 ---
-<figure class="example bitmap">
-  <figcaption>A 1920 × 1080 bitmap, 24 bits per pixel</figcaption>
+<figure class="example bitmap" data-figure="static">
+  <figcaption>
+    <FigureLabel /> A 1920 × 1080 bitmap, 24 bits per pixel
+  </figcaption>
   <p>The first 16 bytes of the 40-byte <code>BITMAPINFOHEADER</code>.
     Each pair of hex digits is one byte, least significant byte first.</p>
   <dl>
@@ -15,7 +18,7 @@ import { bitmapFields, octets } from '../../logic/models';
       }}>
         <dt>
           <code>{name}</code>
-          <span>Bytes {start}–{start + size - 1}</span>
+          <span>Offsets {start}–{start + size - 1}</span>
         </dt>
         <dd>
           <span class="octets-row">
@@ -34,9 +37,9 @@ import { bitmapFields, octets } from '../../logic/models';
   .bitmap { container-type: inline-size; }
   dl {
     display: grid;
-    grid-template-columns: max-content 1fr max-content max-content;
-    gap: .65rem 1rem;
-    margin-block: 1.25rem;
+    grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+    column-gap: 1rem;
+    margin-block: 1rem;
     font-variant-numeric: tabular-nums;
   }
   dl > div, dd {
@@ -45,34 +48,28 @@ import { bitmapFields, octets } from '../../logic/models';
     align-items: center;
     font-size: 1rem;
   }
-  dl > div { grid-column: 1 / -1; }
+  dl > div { grid-column: 1 / -1; padding-block: .5rem; }
+  dl > div + div { border-block-start: var(--rule); }
   dt code { display: block; }
   code { font-size: 1rem; }
   dd { margin: 0; grid-column: 2 / -1; }
   .octets-row {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 3px;
+    max-inline-size: 12rem;
+    gap: .375rem;
   }
-  .octets-row code {
-    padding: .25rem 0;
-    text-align: center;
-    border: 1px solid;
-  }
-  strong { text-align: end; color: var(--result); }
-  .dimension dt code {
+  strong { text-align: end; }
+  .dimension code {
     color: var(--subject);
     font-weight: 700;
   }
-  .dimension .octets-row code {
-    color: var(--on-field);
-    background: var(--field);
-    border: 2px solid var(--ink);
-    font-weight: 700;
-  }
   @container (width < 30rem) {
-    dl { grid-template-columns: 1fr max-content max-content; gap: 1rem .7rem; }
-    dl > div { row-gap: .2rem; }
+    dl {
+      grid-template-columns: 1fr max-content max-content;
+      column-gap: .7rem;
+    }
+    dl > div { row-gap: .375rem; }
     dt {
       display: flex;
       justify-content: space-between;
@@ -81,7 +78,7 @@ import { bitmapFields, octets } from '../../logic/models';
     }
     dd { grid-column: 1 / -1; }
   }
-  @container (width < 16rem) {
+  @container (width < 17rem) {
     dl { grid-template-columns: 1fr 1fr; }
     .octets-row { grid-column: 1 / -1; }
   }

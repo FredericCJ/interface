@@ -5,6 +5,7 @@ import { readout } from '../../logic/readout';
 import Circuit from './Circuit.astro';
 import { signals } from './circuit';
 import Transport from './Transport.astro';
+import FigureLabel from '../FigureLabel.astro';
 import { bit, full } from '../../logic/adders';
 interface Props { fullAdder?: boolean }
 const { fullAdder = false } = Astro.props;
@@ -17,12 +18,15 @@ const r = rows[initial];
 const values = signals(r, fullAdder);
 const name = (key: string) => key === 'Cin' ? 'C in' : key;
 ---
-<figure class="lab one-bit" data-kind={fullAdder ? 'full' : 'half'}
+<figure class="lab one-bit" data-figure="trace"
+  data-kind={fullAdder ? 'full' : 'half'}
   aria-label={label + ' simulator'}>
   <figcaption>
-    <span class="fig-id">{fullAdder ? '02' : '01'}</span>
+    <FigureLabel /> <span class="fig-id">{fullAdder ? '02' : '01'}</span>
     {fullAdder ? 'Two half adders and an OR gate' : 'Two gates, two outputs'}
   </figcaption>
+  <p class="task-hint">Flip an input or choose a row in the truth table.
+    Follow the wires to the sum and carry.</p>
   <div class="input-bar" hidden>
     <span>Set inputs</span>
     {keys.map(key =>
@@ -35,6 +39,7 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
   <Circuit cell={r} {fullAdder} />
   <Transport label={label + ' evaluation'} />
   <div class="explanation" role="status">
+    <strong>Binary sum</strong>
     <strong data-result class="calculation-band" set:html={readout(
       fullAdder ? '1 + 0 + 1 = 10₂' : '1 + 1 = 10₂')} />
     <span data-explain>{fullAdder
@@ -119,6 +124,7 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
       btn.onclick = () => choose(selected ^ (1 << (buttons.length - i - 1)));
     });
     rows.forEach((row,i) => { row.onclick = () => choose(i); });
-    root.querySelectorAll<HTMLElement>('[hidden]').forEach(el => el.hidden = false);
+    root.querySelectorAll<HTMLElement>('.input-bar, .truth [hidden]')
+      .forEach(el => el.hidden = false);
   }
 </script>

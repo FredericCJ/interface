@@ -3,19 +3,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { profiles, layout } from '../../logic/models';
+import FigureLabel from '../FigureLabel.astro';
 import Choices from './Choices.astro';
 ---
-<figure class="example layouts">
-  <figcaption>Where does each field begin?</figcaption>
+<figure class="example layouts" data-figure="live">
+  <figcaption><FigureLabel /> Where does each field begin?</figcaption>
+  <p class="task-hint">Move <code>id</code> and compare the padding.</p>
   <Choices label="Field order" options={['id first', 'id last']}>
-    {[false, true].map(idLast =>
-      <div data-case hidden={idLast}>
-        {profiles.map(profile => {
-          const { segments, size } = layout(profile, idLast);
-          return (
+    {[false, true].map(idLast => {
+      const records = profiles.map(profile => ({
+        ...profile, ...layout(profile, idLast),
+      }));
+      const summary = records.map(r => `${r.model} ${r.size} bytes`);
+      return (
+        <div data-case={summary.join(', ')} hidden={idLast}>
+          {records.map(({ model, target, size, segments }) =>
             <div class="record">
-              <p><strong>{profile.model}</strong> <b>{size} bytes</b></p>
-              <ol aria-label={profile.target}>
+              <p><strong>{model}</strong> <b>{size} bytes</b></p>
+              <ol aria-label={target}>
                 {segments.map(({ name, size, offset }) =>
                   <li class={name} style={`--bytes: ${size}`}>
                     <span>{offset}–{offset + size - 1}</span>
@@ -25,10 +30,10 @@ import Choices from './Choices.astro';
                 )}
               </ol>
             </div>
-          );
-        })}
-      </div>
-    )}
+          )}
+        </div>
+      );
+    })}
   </Choices>
   <p>Ranges give byte offsets from the start of the structure.
     Dashed lines mark padding. Each target uses its default alignment.</p>
@@ -38,14 +43,14 @@ import Choices from './Choices.astro';
     container-type: inline-size;
     font-variant-numeric: tabular-nums;
   }
-  .record { margin-block: 1.2rem; break-inside: avoid; }
-  .record p { display: flex; justify-content: space-between; flex-wrap: wrap; }
+  .record { margin-block: 1rem; break-inside: avoid; }
+  .record p { display: flex; gap: .5rem; flex-wrap: wrap; }
   .record b { color: var(--result); }
   ol {
     display: grid;
     grid-template-columns: repeat(24, minmax(0, 1fr));
     list-style: none;
-    margin: .25rem 0 0;
+    margin: .375rem 0 0;
     padding: 0;
   }
   .layouts li {

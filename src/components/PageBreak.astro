@@ -1,6 +1,7 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
+import FigureLabel from './FigureLabel.astro';
 
 // Byte sequence around the first form feed of rfc2223.txt, LF line endings.
 const lf = { label: 'Line feed', text: 'LF', hex: '0A' };
@@ -12,11 +13,24 @@ const segments = [
   { label: 'Page 2 header', text: 'RFC 2223', hex: '52 46 43 20 32 32 32 33' },
 ];
 ---
-<figure class="example page-break">
-  <figcaption>Across the first page break in RFC 2223</figcaption>
-  <button type="button" class="switch" hidden id="encoding"
-    aria-pressed="false" aria-controls="sequence">Hexadecimal</button>
-  <dl id="sequence" class="octets" aria-live="polite" aria-atomic="true">
+<figure class="example page-break" data-figure="live">
+  <figcaption>
+    <FigureLabel /> Across the first page break in RFC 2223
+  </figcaption>
+  <fieldset id="encoding" hidden>
+    <legend>Find the form feed in each view.</legend>
+    <div>
+      <label>
+        <input type="radio" name="encoding" value="characters" checked
+          aria-controls="sequence" /> Characters
+      </label>
+      <label>
+        <input type="radio" name="encoding" value="hex"
+          aria-controls="sequence" /> Hex bytes
+      </label>
+    </div>
+  </fieldset>
+  <dl id="sequence" class="octets">
     {segments.map(({ label, hex, text }) =>
       <div class:list={{ feed: text === 'FF' }}>
         <dt>{label}
@@ -24,6 +38,7 @@ const segments = [
         </dt>
         <dd>
           <code data-hex={hex} data-text={text}
+            aria-live={text === 'FF' ? 'polite' : undefined}
             class:list={{ control: text === 'FF' }}>{text}</code>
         </dd>
       </div>
@@ -33,28 +48,40 @@ const segments = [
     Read down the rows. The bytes follow one another in the file.</p>
 </figure>
 <script>
-  const toggle = document.querySelector<HTMLButtonElement>('#encoding')!;
-  toggle.onclick = () => {
-    const hex = toggle.getAttribute('aria-pressed') !== 'true';
-    toggle.setAttribute('aria-pressed', String(hex));
+  const controls = document.querySelector<HTMLFieldSetElement>('#encoding')!;
+  function showSequence() {
+    const hex = controls.querySelector('[value=hex]:checked');
     for (const group of document.querySelectorAll<HTMLElement>(
       '#sequence [data-hex]'
     )) {
       group.textContent = (hex ? group.dataset.hex : group.dataset.text)!;
     }
-  };
-  toggle.hidden = false;
+  }
+  controls.addEventListener('change', showSequence);
+  showSequence();
+  controls.hidden = false;
+  controls.closest('figure')!.dataset.ready = '';
 </script>
 <style>
   .page-break { container-type: inline-size; }
-  .switch:hover, .switch[aria-pressed="true"] { text-decoration: underline; }
+  fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+  legend { padding: 0; }
+  fieldset div, label {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  fieldset div { flex-wrap: wrap; gap: 0 1.25rem; margin-block-start: .375rem; }
+  label { cursor: pointer; }
+  label:has(:checked) { font-weight: 700; }
+  input { margin: 0; width: 1.1rem; height: 1.1rem; cursor: pointer; }
   .octets { margin: 1rem 0; }
   .octets div {
     display: grid;
-    grid-template-columns: 10rem 1fr;
+    grid-template-columns: 9rem minmax(0, 1fr);
     align-items: baseline;
     column-gap: .75rem;
-    padding: .35rem .65rem .35rem .9rem;
+    padding-block: .375rem;
   }
   .octets .feed {
     color: var(--change);
@@ -63,21 +90,21 @@ const segments = [
   }
   dd { margin: 0; }
   code { font-size: 1rem; }
-  [data-text="LF"], .control {
-    display: inline-block;
-    padding: .12rem .52rem;
-    color: var(--on-field);
-    background: var(--field);
-    border-radius: .2rem;
-    font-weight: 700;
+  .control { font-weight: 700; }
+  #encoding:not(:has([value=hex]:checked)) + .octets dt span {
+    display: none;
   }
-  .control { color: var(--paper); background: var(--change); }
+  @container (width < 18rem) {
+    .octets div { grid-template-columns: 1fr 1fr; gap: .5rem; }
+  }
+  @container (width < 12rem) {
+    .octets div { display: block; }
+  }
+  @container (width < 9rem) {
+    label { flex-direction: column; align-items: start; gap: .125rem; }
+    fieldset div { gap: .75rem; }
+  }
   @media print {
-    .control { color: var(--ink); background: var(--paper); }
-  }
-  [aria-pressed="false"] + .octets dt span { display: none; }
-  @container (width < 28rem) {
-    .octets div { grid-template-columns: 1fr 1fr; }
-    .octets div:is(:first-child, :last-child) { display: block; }
+    #encoding { display: none; }
   }
 </style>

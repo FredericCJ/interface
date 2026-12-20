@@ -6,6 +6,7 @@ import { readout } from '../../logic/readout';
 import { binary, signed } from '../../logic/adders';
 import { arithmetic, fmt, places } from '../../logic/numbers';
 import Transport from '../adders/Transport.astro';
+import FigureLabel from '../FigureLabel.astro';
 const start = arithmetic(3, 5, true);
 const labels = [
   typeset('A'), typeset('B'), typeset('B \\oplus M'),
@@ -13,10 +14,14 @@ const labels = [
 ];
 const choices = Array.from({ length: 16 }, (_, i) => i);
 ---
-<figure class="lab subtract" aria-label="Four-bit adder and subtractor">
+<figure class="lab subtract" data-figure="trace"
+  aria-label="Four-bit adder and subtractor">
   <figcaption>
-    <span class="fig-id">02</span> One control wire, two operations
+    <FigureLabel /> <span class="fig-id">02</span>{' '}
+    One control wire, two operations
   </figcaption>
+  <p class="task-hint">Choose the operands and an operation. Follow the
+    carry from right to left.</p>
   <div class="input-bar" hidden>
     {['A','B'].map((name,k) =>
       <label>{name}
@@ -52,6 +57,7 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
   </table>
   <Transport label="Trace the adder and subtractor" />
   <div role="status" aria-atomic="true" class="explanation">
+    <b data-state>Result</b>
     <strong class="calculation-band" data-result
       set:html={readout(start.equation)} />
     <strong hidden data-stored></strong>
@@ -86,6 +92,8 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
       });
       const stage = stages[step - 2];
       const ready = step === 5;
+      root.querySelector('[data-state]')!.textContent =
+        ready ? 'Result' : 'Calculation';
       const line = rows[0] + ' + ' + rows[2] + ' + ' + m;
       pending.hidden = ready;
       storage.hidden = !ready || !stored;
@@ -101,6 +109,7 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
     }, 1850);
     controls.forEach(el => el.onchange = steps.finish);
     root.querySelector<HTMLElement>('.input-bar')!.hidden = false;
+    root.dataset.ready = '';
   }
 </script>
 <style>

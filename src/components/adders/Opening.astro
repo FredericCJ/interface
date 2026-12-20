@@ -2,11 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import Transport from './Transport.astro';
+import FigureLabel from '../FigureLabel.astro';
 import { ripple } from '../../logic/adders';
 const columns = ripple(7, 1, 0, 4).stages.toReversed();
 ---
-<figure class="column-demo" aria-labelledby="opening-label">
-  <figcaption id="opening-label">Seven plus one in binary</figcaption>
+<figure class="column-demo" data-figure="trace" aria-labelledby="opening-label">
+  <figcaption id="opening-label">
+    <FigureLabel /> Seven plus one in binary
+  </figcaption>
+  <p class="task-hint">Step through the addition from right to left.
+    Follow each carry to the next column.</p>
   <div class="pencil" aria-hidden="true">
     <span>Carry</span>
     {columns.map((s, i) => <span class="small-bit">{i < 3 ? s.cin : ''}</span>)}
@@ -18,7 +23,10 @@ const columns = ripple(7, 1, 0, 4).stages.toReversed();
     {columns.map(s => <b class="pencil-bit">{s.sum}</b>)}
   </div>
   <Transport compact label="Play the four columns" />
-  <p data-explain role="status">0111 + 0001 = 1000. All four bits change.</p>
+  <p role="status">
+    <strong>Column sum</strong>
+    <span data-explain>0111 + 0001 = 1000. All four bits change.</span>
+  </p>
 </figure>
 <script>
   import { player } from './player';
@@ -50,10 +58,6 @@ const columns = ripple(7, 1, 0, 4).stages.toReversed();
     width: min(100%, 30rem);
     justify-self: end;
     container-type: inline-size;
-  }
-  .column-demo figcaption {
-    font: 700 1.22rem/1.35 var(--sans);
-    margin-bottom: .8rem;
   }
   .pencil {
     display: grid;
@@ -93,11 +97,12 @@ const columns = ripple(7, 1, 0, 4).stages.toReversed();
   @media (forced-colors: active), print {
     .pencil .current { color: var(--ink); background: var(--paper); }
   }
-  [data-explain] {
+  [role=status] {
     margin-top: .85rem;
     min-height: 3em;
     font: 400 1rem/1.5 var(--sans);
   }
+  [role=status] strong { display: block; }
   @media (prefers-reduced-motion: no-preference) {
     .arrive { animation: carry-left .48s ease-out; }
     @keyframes carry-left { from { transform: translateX(85%); } }

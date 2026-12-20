@@ -5,13 +5,6 @@
 
 @import '../adders/labs.css';
 
-.solution summary {
-  color: var(--accent);
-  cursor: pointer;
-  padding-block: .7rem;
-  text-decoration: underline;
-  text-underline-offset: .2em;
-}
 .lab .input-bar label {
   display: flex;
   gap: .35em .6em;
@@ -33,10 +26,6 @@
   font: 700 1.15rem/1.5 var(--sans);
   font-variant-numeric: tabular-nums;
   color: var(--result);
-}
-.word-view dl {
-  border-block-start: 2px solid var(--result);
-  padding-top: .5rem;
 }
 .lab :is(.pattern, .weights) button:focus-visible {
   position: relative;
@@ -60,6 +49,13 @@
   .lab :is(.pattern, .weights) button.changed[aria-pressed=true] {
     color: var(--ink);
     background: var(--paper);
+  }
+}
+@media print {
+  /* Keep the selected digits when printing an edited word. */
+  .lab :is(.pattern, .weights) button {
+    border: 0;
+    text-decoration: none;
   }
 }
 

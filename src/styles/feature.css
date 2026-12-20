@@ -125,3 +125,66 @@
   .feature .prose > *, .feature .pair > * { max-inline-size: 100%; }
   .feature .prose .pair > * + * { margin-block-start: 1em; }
 }
+
+/* Print and unenhanced pages name the evidence that is actually available. */
+.figure-label {
+  display: inline-block;
+  color: var(--subject);
+  font: 900 1rem/1.35 var(--sans);
+  margin-inline-end: .4em;
+}
+.figure-label > span:not(.fallback), .task-hint { display: none; }
+[data-figure] > figcaption { color: var(--ink); }
+[data-figure=static] {
+  border-block-start: 1px solid var(--subject);
+  padding-block-start: .75rem;
+}
+@media screen {
+  [data-figure=inspection] .figure-label .fallback { display: none; }
+  [data-figure=inspection] .figure-label .inspection { display: inline; }
+  .feature figure:is([data-ready],
+    :has(> button:not([hidden]), .transport:not([hidden]))) {
+    border: 1px solid var(--subject);
+    border-top-width: 3px;
+    padding: .9rem;
+    font-variant-numeric: tabular-nums;
+    & .task-hint { display: block; margin-block: 0 .75rem; }
+    & .figure-label .fallback { display: none; }
+    &[data-figure=live] .figure-label > .live,
+    &[data-figure=trace] .figure-label > .trace,
+    &[data-figure=exercise] .figure-label > .exercise { display: inline; }
+  }
+  @container page (width < 24rem) {
+    .feature .prose figure[data-figure] {
+      border-inline: 0;
+      padding-inline: 0;
+    }
+  }
+}
+.prose details > summary {
+  position: relative;
+  line-height: 1.4;
+  padding-block: max(.35rem, (var(--target) - 1.4em) / 2);
+  padding-inline-start: 1.45em;
+  min-block-size: var(--target);
+  list-style: none;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--accent);
+}
+.prose summary::-webkit-details-marker { display: none; }
+.prose details > summary::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - .25em) auto auto .25em;
+  width: .5em;
+  height: .5em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.prose details[open] > summary::before { transform: rotate(45deg); }
+@media print {
+  .prose details > summary { padding-inline-start: 0; }
+  .prose details > summary::before { display: none; }
+}

@@ -4,6 +4,7 @@
 import { typeset } from '../../typography.mjs';
 import { readout } from '../../logic/readout';
 import Transport from '../adders/Transport.astro';
+import FigureLabel from '../FigureLabel.astro';
 const steps = [
   ['Unpack', '{1.1 \\times 2^0} + {1.1 \\times 2^{-1}}',
     'Reconstruct each leading 1. The exponents differ by one.'],
@@ -20,10 +21,13 @@ const steps = [
       + 'The leading 1 is implicit again.'],
 ];
 ---
-<figure class="lab addition" aria-label="Floating-point addition in six steps">
+<figure class="lab addition" data-figure="trace"
+  aria-label="Floating-point addition in six steps">
   <figcaption>
-    <span class="fig-id">05</span> Inside a binary32 addition
+    <FigureLabel /> <span class="fig-id">05</span> Inside a binary32 addition
   </figcaption>
+  <p class="task-hint">Step through the addition to see how the exponents
+    and significands change.</p>
   <p><span data-input-sum set:html={typeset('1.5 + 0.75')} /> in decimal.
     The significands below use binary digits.</p>
   <ol>
@@ -38,6 +42,7 @@ const steps = [
   </ol>
   <Transport label="Step through floating-point addition" />
   <div class="explanation" role="status" aria-atomic="true">
+    <b data-state>Result</b>
     <strong class="calculation-band" data-result
       set:html={readout('1.5 + 0.75 = 2.25')} />
     <span data-step></span>
@@ -57,6 +62,8 @@ const steps = [
         else el.removeAttribute('aria-current');
       });
       const row = steps[step-1];
+      root.querySelector('[data-state]')!.textContent =
+        step === steps.length ? 'Result' : row ? 'Calculation' : 'Inputs';
       const expression = step === steps.length ? answer
         : row ? row.querySelector('.sum')! : inputs;
       result.replaceChildren(expression.cloneNode(true));
@@ -64,6 +71,7 @@ const steps = [
         ? row.querySelector('[data-reason]')!.textContent
         : 'Start with two normal binary32 operands.';
     }, 2600);
+    root.dataset.ready = '';
   }
 </script>
 <style>

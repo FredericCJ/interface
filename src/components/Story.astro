@@ -2,18 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import { permalink, type Article } from '../publication';
-import Icon from './Icon.astro';
+import StoryTitle from './StoryTitle.astro';
 import Drawing from './Drawing.astro';
 import Metadata from './Metadata.astro';
 interface Props { item: Article }
 const { item } = Astro.props;
 ---
 <article class="story" data-drawing={item.data.drawing}>
-  {item.data.drawing && <Drawing kind={item.data.drawing} />}
-  <div class="summary">
-    <h3><a href={permalink(item)}>{item.data.title}</a></h3>
-    <Metadata item={item} />
-  </div>
+  <a class="story-link" href={permalink(item)}>
+    {item.data.drawing && <Drawing kind={item.data.drawing} />}
+    <h3><StoryTitle title={item.data.title} /></h3>
+  </a>
+  <Metadata item={item} />
   <p>{item.data.description}</p>
-  <span class="go"><Icon name="arrow" size={26} /></span>
 </article>

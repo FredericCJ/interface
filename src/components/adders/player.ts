@@ -57,7 +57,7 @@ export function player(root: HTMLElement, total: number,
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && running) seek(index);
   });
-  bar.hidden = false;
   paint();
+  bar.hidden = false;
   return { seek, finish: () => seek(total, total, false) };
 }

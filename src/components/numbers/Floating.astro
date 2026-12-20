@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import { bitRuns, decode, samples } from '../../logic/numbers';
+import FigureLabel from '../FigureLabel.astro';
 const first = decode(0xc1540000n, 32);
 const labels = ['Sign', 'Exponent field E', 'Fraction field F'];
 const starts = [31, 30, 22];
@@ -12,11 +13,13 @@ const equation = `<math><semantics><mrow>
 </mrow><annotation encoding="text/plain">${first.equation}</annotation>
 </semantics></math>`;
 ---
-<figure id="word-inspector" class="lab floating"
+<figure id="word-inspector" class="lab floating" data-figure="live"
   aria-label="IEEE 754 word inspector">
   <figcaption>
-    <span class="fig-id">03</span> Read the fields of a floating-point word
+    <FigureLabel /> <span class="fig-id">03</span> Floating-point fields
   </figcaption>
+  <p class="task-hint">Choose an example or enter a hexadecimal word.
+    Flip a bit to see how the value changes.</p>
   <div class="input-bar" hidden>
     <label>Format
       <select data-width>
@@ -56,6 +59,7 @@ const equation = `<math><semantics><mrow>
     </div>)}
   </div>
   <div class="explanation" role="status" aria-atomic="true">
+    Decoded word{' '}
     <span data-word>binary32 · 0x{first.hex}</span>
     <strong data-result>{first.headline}</strong>
     <span data-info>{first.detail}</span>
@@ -214,6 +218,7 @@ const equation = `<math><semantics><mrow>
     root.querySelectorAll<HTMLElement>('.input-bar,[data-help]')
       .forEach(el => el.hidden = false);
     load();
+    root.dataset.ready = '';
   }
 </script>
 <style>
@@ -269,7 +274,6 @@ const equation = `<math><semantics><mrow>
     min-inline-size: 44px;
     min-height: var(--button);
   }
-  .pattern :global(div > div > span) { border: 1px solid; }
   .floating code {
     display: block;
     font-size: 1rem;
@@ -279,6 +283,18 @@ const equation = `<math><semantics><mrow>
   [data-word] { font: 500 1rem/1.5 var(--mono); }
   [data-equation], [data-factors] { margin-top: .4rem; }
   [data-equation] :global(math) { display: block math; width: max-content; }
+  @container (width < 10rem) {
+    /* The static sample must wrap before script-based fitting is available. */
+    .floating:not([data-ready]) [data-equation] :global(:is(math, semantics)) {
+      display: block;
+      width: auto;
+    }
+    .floating:not([data-ready]) [data-equation] :global(semantics > mrow) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+    }
+  }
   [data-equation].separate {
     height: 0;
     visibility: hidden;

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import { author, intro, latest, permalink, repository, url } from '../publication';
+import StoryTitle from './StoryTitle.astro';
 import Icon from './Icon.astro';
 import Profiles from './Profiles.astro';
 import '../styles/site.css';
@@ -109,9 +110,8 @@ const navigation = [
           item.data.title, item.data.topic, item.data.description,
           ...item.data.keywords,
         ].join(' ').toLowerCase()}>
-          <a href={permalink(item)}>
-            <span>{item.data.topic}</span>{item.data.title}
-          </a>
+          <span>{item.data.topic}</span>
+          <a href={permalink(item)}><StoryTitle title={item.data.title} /></a>
         </li>)}
       </ul>
     </dialog>

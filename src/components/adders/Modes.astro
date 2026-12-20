@@ -2,10 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import { full } from '../../logic/adders';
+import FigureLabel from '../FigureLabel.astro';
 const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
 ---
-<figure class="lab modes" aria-label="Compare carry behaviours">
-  <figcaption><span class="fig-id">03</span> One input, three different responses</figcaption>
+<figure class="lab modes" data-figure="live"
+  aria-label="Compare carry behaviours">
+  <figcaption>
+    <FigureLabel /> <span class="fig-id">03</span>
+    One input, three different responses
+  </figcaption>
+  <p class="task-hint">Flip the shared carry in. Which output changes?</p>
   <button hidden type="button" aria-label="Toggle shared carry in" aria-pressed="true">
     Carry in <b>1</b>
   </button>
@@ -19,14 +25,17 @@ const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
       </div>
     </div>)}
   </div>
-  <p role="status">The outputs are 0, 1 and 1. Only the middle circuit passes on a change in the carry input.</p>
+  <p role="status">
+    <strong>Carry out</strong>
+    <span data-explain>The outputs are 0, 1 and 1. Only the middle circuit
+      passes on a change in the carry input.</span>
+  </p>
 </figure>
 <script>
   import { full } from '../../logic/adders';
   const group = document.querySelector<HTMLElement>('.modes');
   if (group) {
     const button = group.querySelector('button')!;
-    button.hidden = false;
     button.onclick = () => {
       const input = Number(button.getAttribute('aria-pressed') !== 'true');
       button.setAttribute('aria-pressed', String(!!input));
@@ -37,12 +46,14 @@ const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
       });
       group.classList.add("touched");
       group.classList.toggle('low', !input);
-      group.querySelector('[role=status]')!.textContent =
+      group.querySelector('[data-explain]')!.textContent =
         'The outputs are 0, ' + input + ' and 1. Only the middle circuit changed its carry out.';
     };
+    button.hidden = false;
   }
 </script>
 <style>
+  [role=status] strong { display: block; }
   .cases {
     display: grid;
     gap: 1.4rem;
