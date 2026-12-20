@@ -13,6 +13,7 @@ build needs network access to fetch the images, packages and modelling tools.
 | Command | Result |
 | --- | --- |
 | `./scripts/interface dev` | Start Astro with live reload on port 4326. |
+| `./scripts/interface smoke` | Test the live site in Chromium. |
 | `./scripts/interface preview` | Serve the build on port 4325. |
 | `./scripts/interface compare` | Baseline on 4324 and pilot on 4325. |
 | `./scripts/interface guide --list` | List the [authoring contexts](../spec/README.md#prepare-an-article-or-review-a-figure). |
@@ -39,6 +40,12 @@ URL. Run the command again to rebuild after changing the source.
 For [live reload](http://127.0.0.1:4326/interface/), `dev` mounts
 `src/`, `public/` and the Astro and TypeScript configuration read-only.
 Restart `dev` after changing dependencies.
+
+While `dev` is running, use `./scripts/interface smoke` for quick feedback.
+It checks keyboard search, navigation, themes and RSS. At 320 CSS pixels
+it reads a worked example without JavaScript and exercises a control with
+JavaScript in each article. Add a case in [smoke.mjs](../scripts/smoke.mjs)
+when adding a new article. Use `test` for the full checks before review.
 
 ## Inspect the figures
 
