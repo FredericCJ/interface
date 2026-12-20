@@ -8,11 +8,11 @@ import Metadata from './Metadata.astro';
 interface Props { item: Article }
 const { item } = Astro.props;
 ---
-<article class="story">
+<article class="story" data-drawing={item.data.drawing}>
   {item.data.drawing && <Drawing kind={item.data.drawing} />}
   <div class="summary">
-    <Metadata item={item} />
     <h3><a href={permalink(item)}>{item.data.title}</a></h3>
+    <Metadata item={item} />
   </div>
   <p>{item.data.description}</p>
   <span class="go"><Icon name="arrow" size={26} /></span>

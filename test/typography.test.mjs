@@ -11,7 +11,9 @@ import { typeset } from '../src/typography.mjs';
 const article = id => readFileSync('dist/articles/' + id + '/index.html', 'utf8');
 
 test('TeX in MDX becomes annotated MathML in the static site', () => {
-  for (const id of ['a-number-in-bits', 'binary-adders', 'drive-capacity']) {
+  for (const id of [
+    'a-number-in-bits', 'binary-adders', 'drive-capacity', 'c-data-models',
+  ]) {
     const html = article(id);
     const source = readFileSync('src/articles/' + id + '.mdx', 'utf8');
     const displays = (source.match(/^\$\$$/gm) ?? []).length / 2;
@@ -20,9 +22,10 @@ test('TeX in MDX becomes annotated MathML in the static site', () => {
     assert.doesNotMatch(html, /<merror|class="tml-error"|language-math/);
   }
   assert.match(article('binary-adders'), /<msub><mi>C<\/mi>/);
+  assert.match(article('binary-adders'),
+    /<mrow><msup><mn>2<\/mn><mi>i<\/mi><\/msup><msub><mi>S<\/mi>/);
   assert.match(article('a-number-in-bits'), /<mfrac><mi>F<\/mi><msup>/);
   assert.throws(() => typeset('\\frac{1}{'));
-  assert.match(article('plain-text-rfcs'), /<pre[^>]*><code[^>]*>from urllib/);
 });
 
 test('the inspector has a binary significand and power before scripts run', () => {
@@ -46,9 +49,10 @@ test('arithmetic readouts preserve signs, leading zeros and overflow', () => {
   assert.throws(() => readout('<span>'), TypeError);
 });
 
-test('the distribution includes notices for all four typefaces', () => {
+test('the distribution includes notices for the three active families', () => {
   const notices = readFileSync('dist/fonts.txt', 'utf8');
-  for (const family of ['lato', 'jetbrains-mono', 'stix-two-math', 'Utopia']) {
+  for (const family of ['lato', 'jetbrains-mono', 'stix-two-math']) {
     assert.ok(notices.includes(family), family);
   }
+  assert.doesNotMatch(notices, /Utopia/);
 });

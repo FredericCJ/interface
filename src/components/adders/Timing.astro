@@ -38,8 +38,11 @@ const end = traces[0].at(-1)!;
         </b>
         <div class="trace">
           <svg viewBox="0 0 100 30" preserveAspectRatio="none">
-            <path d={tracePath(traces[0], i)} data-alt={tracePath(traces[1], i)}
-              vector-effect="non-scaling-stroke" />
+            {['wire', 'high'].map(layer =>
+              <path class={layer} d={tracePath(traces[0], i)}
+                data-alt={tracePath(traces[1], i)}
+                vector-effect="non-scaling-stroke" />
+            )}
           </svg>
         </div>
       </>)}
@@ -161,6 +164,7 @@ const end = traces[0].at(-1)!;
     align-items: center;
     font: 500 1rem var(--mono);
   }
+  .waves > span:nth-child(-n+2) { font: 700 1rem var(--sans); }
   .waves b { text-align: center; }
   .ticks {
     display: grid;
@@ -173,9 +177,16 @@ const end = traces[0].at(-1)!;
     justify-self: center;
     min-width: 1.1em;
   }
-  .ticks .now { background: var(--accent); color: var(--paper); }
-  .waves .changed { color: var(--change); text-decoration: underline; }
-  .changed + .trace path { stroke: var(--change); stroke-width: 3.5; }
+  .ticks .now {
+    background: var(--accent);
+    color: var(--paper);
+    border-radius: .3em .3em 0 0;
+  }
+  .waves .changed {
+    color: var(--change);
+    text-decoration: underline double;
+    text-underline-offset: .18em;
+  }
   .trace { position: relative; padding-block: .34rem; }
   .trace svg { width: 100%; height: 1.7rem; position: relative; }
   .trace path {
@@ -185,6 +196,15 @@ const end = traces[0].at(-1)!;
     /* Separate the trace from the cursor even at a rising edge. */
     filter: drop-shadow(0 2px var(--paper)) drop-shadow(0 -2px var(--paper));
   }
+  /* Both layers follow the same edge. Emphasise the high level at y = 4
+     without interrupting the vertical transition or moving the low level. */
+  .trace .high {
+    clip-path: inset(0 0 75%);
+    stroke: var(--result);
+    stroke-width: 4;
+  }
+  .changed + .trace .wire { stroke: var(--change); stroke-width: 3.5; }
+  .changed + .trace .high { display: none; }
   .trace::before {
     content: '';
     position: absolute;
@@ -194,7 +214,12 @@ const end = traces[0].at(-1)!;
     border-left: 2px solid var(--accent);
   }
   .scrub { margin-top: .6rem; }
-  .scrub span { grid-column: 1 / 3; min-inline-size: 6ch; }
+  .scrub span {
+    grid-column: 1 / 3;
+    min-inline-size: 6ch;
+    color: var(--accent);
+    font-weight: 700;
+  }
   .scrub input {
     justify-self: center;
     margin: 0;
@@ -218,9 +243,10 @@ const end = traces[0].at(-1)!;
     }
     .scrub input::-webkit-slider-thumb {
       appearance: none;
-      margin-top: -10px;
+      margin-top: -8.5px;
       width: 20px;
-      height: 23px;
+      height: 20px;
+      border-radius: 50%;
       background: var(--accent);
       outline: 2px solid var(--paper);
     }
@@ -230,8 +256,8 @@ const end = traces[0].at(-1)!;
     }
     .scrub input::-moz-range-thumb {
       width: 20px;
-      height: 23px;
-      border-radius: 0;
+      height: 20px;
+      border-radius: 50%;
       background: var(--accent);
       border: 0;
       outline: 2px solid var(--paper);
@@ -245,7 +271,6 @@ const end = traces[0].at(-1)!;
   @container (max-width: 24rem) {
     .plot { column-gap: .45rem; }
     .ticks span { min-width: 1em; }
-    .waves > span:nth-child(-n+2) { font: 700 1rem var(--sans); }
   }
   @container (max-width: 17rem) {
     .plot { column-gap: .25rem; }
@@ -261,6 +286,12 @@ const end = traces[0].at(-1)!;
       visibility: hidden;
     }
     .timing table { font-size: .88rem; }
+  }
+  /* Retain the tick centres when a magnified digit is wider than its column.
+     Make space beyond the last sample for the right edge of the label. */
+  @container (max-width: 12rem) {
+    .ticks { padding-inline-end: .25rem; }
+    .trace, .scrub { margin-inline-end: .25rem; }
   }
   @media (forced-colors: active), print {
     .ticks .now { color: var(--ink); background: var(--paper); }

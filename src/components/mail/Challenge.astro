@@ -16,7 +16,7 @@ const parts = (name: string) => name.split(/(?<=\.)/);
 <figure class:list={['mail-lab challenge', { technical }]}>
   <figcaption>{title}</figcaption>
   <slot />
-  <div class="options" role="group" aria-label={title} hidden>
+  <div class="options segments stacked" role="group" aria-label={title} hidden>
     {options.map(([label]) =>
       <button type="button" aria-pressed="false">
         <span>{parts(label).map(part => <>{part}<wbr /></>)}</span>
@@ -63,18 +63,14 @@ const parts = (name: string) => name.split(/(?<=\.)/);
 </script>
 <style>
   .mail-lab.challenge { max-inline-size: 36rem; }
-  .challenge .options {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    margin-block: .9rem 0;
-  }
+  .challenge .options { margin-block: .9rem 0; }
   .challenge button { text-align: start; justify-content: start; }
   .technical :is(button, li, details strong) {
     font: 500 1rem/1.5 var(--mono);
     font-variant-ligatures: none;
   }
   ol { padding-inline-start: 1.6em; margin-block: .7rem; }
-  details strong { display: block; }
+  details strong { display: block; color: var(--result); }
   @media screen {
     .options:not([hidden]) ~ :is(ol, details) { display: none; }
   }

@@ -48,6 +48,44 @@ export function measureLayout({ paired, spaced }) {
       problems.push('Article placements do not match the selected layout');
     }
   }
+  for (const item of all('article[data-drawing]')) {
+    const art = item.querySelector('.drawing');
+    if (!art || !visible(art) || !bounds(art).width || !bounds(art).height) {
+      problems.push('Missing cover for ' + item.dataset.drawing);
+    }
+    // A subgrid can leave the artwork visible but place the title over it.
+    // On phones the thumbnail can also sit alongside the metadata.
+    const header = item.querySelector('.feature-head') ?? item;
+    const previous = [];
+    for (const el of header.querySelectorAll('.drawing, .meta, h1, h3, p')) {
+      const a = bounds(el);
+      for (const [part, b] of previous) {
+        if (a.left < b.right && b.left < a.right &&
+            a.top < b.bottom && b.top < a.bottom) {
+          problems.push(item.dataset.drawing + ' ' + name(el) +
+            ' overlaps ' + name(part));
+        }
+      }
+      previous.push([el, a]);
+    }
+  }
+  for (const input of all('figure :is(button, input, select, summary)')) {
+    if (!visible(input)) continue;
+    const target = input.closest('label') ?? input;
+    const { width, height } = bounds(target);
+    if (width < 44 || height < 44) {
+      problems.push('Target below 44px ' + name(input) + ' ' + input.innerText);
+    }
+  }
+  for (const row of all('.listing .line')) {
+    const number = row.querySelector('.number');
+    const source = row.querySelector('.source');
+    if (!visible(number) || !visible(source) ||
+        bounds(number).right > bounds(source).left ||
+        bounds(row).height < bounds(source).height) {
+      problems.push('Misaligned listing line ' + number.dataset.line);
+    }
+  }
   const essential = ['main h1'];
   if (location.pathname.includes('/articles/')) {
     essential.push('.standfirst', '.contents', '.feature-grid .prose p');
@@ -98,18 +136,22 @@ export function measureLayout({ paired, spaced }) {
       }
     }
   }
+  const loaded = new Set([...document.fonts]
+    .filter(face => face.status === 'loaded')
+    .map(face => face.family.replace(/["']/g, '')));
+  if (loaded.has('Interface Text')) problems.push('Serif prose face loaded');
   for (const [selector, family] of [
-    ['body', 'Lato'],
-    ['.standfirst', 'Interface Text'],
-    ['pre code, .word-view strong', 'JetBrains Mono Variable'],
+    ['body, h1, h2, h3, .intro, .standfirst, blockquote, .contents a span, ' +
+      '.prose > p, .explain > p, figcaption, .fig-id', 'Lato'],
+    ['code, .listing .source, .word-view strong', 'JetBrains Mono Variable'],
     ['math', 'STIX Two Math'],
   ]) {
-    const sample = all(selector).find(visible);
-    if (!sample) continue;
-    const font = getComputedStyle(sample).fontFamily;
-    const loaded = [...document.fonts].some(face =>
-      face.family.replace(/["']/g, '') === family && face.status === 'loaded');
-    if (!font.includes(family) || !loaded) problems.push('Missing ' + family);
+    for (const sample of all(selector).filter(visible)) {
+      const font = getComputedStyle(sample).fontFamily.split(',')[0];
+      if (font.replace(/["']/g, '') !== family || !loaded.has(family)) {
+        problems.push('Missing ' + family + ' on ' + name(sample));
+      }
+    }
   }
 
   const sizes = {};
@@ -120,7 +162,8 @@ export function measureLayout({ paired, spaced }) {
       caption: 'figcaption, caption, .fig-id',
       label: 'label, button, select, input, summary, th, td, dt, dd, output',
       formula: 'math',
-      code: 'code, pre, kbd, samp, .word-view strong, .octets span, .pencil b',
+      code: 'code, pre, kbd, samp, .word-view strong, .octets span, ' +
+        '.pencil b, .listing .number, .listing .source',
       diagram: 'svg text',
     })) {
       // Include hidden siblings in the index so disappearing labels or

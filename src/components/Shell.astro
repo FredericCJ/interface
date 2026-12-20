@@ -105,7 +105,7 @@ const navigation = [
       <input id="query" type="search" autofocus autocomplete="off" />
       <p role="status" id="matches"></p>
       <ul>
-        {items.map(item => <li data-terms={[
+        {items.map(item => <li data-drawing={item.data.drawing} data-terms={[
           item.data.title, item.data.topic, item.data.description,
           ...item.data.keywords,
         ].join(' ').toLowerCase()}>

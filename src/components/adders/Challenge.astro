@@ -26,7 +26,8 @@ const names = ['A', 'B'];
       <button type="button" data-reset>Reset</button>
     </div>
     <div role="status" class="explanation">
-      <strong data-result set:html={readout('7 + 1 = 8')} />
+      <strong data-result class="calculation-band"
+        set:html={readout('7 + 1 = 8')} />
       <span data-tip>Flip bits in A or B, then check the path.</span>
     </div>
   </div>
@@ -89,9 +90,16 @@ const names = ['A', 'B'];
     align-items: center;
     text-align: center;
     margin-block: 1.3rem;
-    font: 500 1rem var(--mono);
+    font-variant-numeric: tabular-nums;
   }
-  .pad button { min-width: 44px; padding-inline: 0; font: inherit; }
+  .pad button {
+    min-width: 44px;
+    width: max(44px, 2.75rem);
+    justify-self: center;
+    padding-inline: 0;
+    font: 600 1.15rem var(--mono);
+  }
+  [data-decimal] { color: var(--result); font-weight: 700; }
   @container (max-width: 23rem) {
     .pad { gap: .35rem; grid-template-columns: auto repeat(4, minmax(0, 1fr)); }
     .pad > :nth-child(6), [data-decimal] { display: none; }

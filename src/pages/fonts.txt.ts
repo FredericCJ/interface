@@ -13,8 +13,6 @@ export const GET: APIRoute = async () => {
   const notices = await Promise.all(packages.map(async name =>
     name + '\n\n' + await readFile('node_modules/' + name + '/LICENSE', 'utf8')
   ));
-  notices.push('Interface Text (web conversion of Utopia Regular)\n\n'
-    + await readFile('src/fonts/LicenseRef-Adobe-TUG-2006.txt', 'utf8'));
   return new Response(notices.join('\n\n'), {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },
   });

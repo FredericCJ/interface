@@ -6,6 +6,7 @@ import mdx from '@astrojs/mdx';
 import { unified } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
 import { renderMath } from './src/typography.mjs';
+import { renderListings } from './src/listings.mjs';
 
 export default defineConfig({
   site: 'https://fredericcj.github.io',
@@ -14,7 +15,10 @@ export default defineConfig({
   integrations: [mdx()],
   markdown: {
     syntaxHighlight: false,
-    processor: unified({ remarkPlugins: [remarkMath, renderMath] }),
+    processor: unified({
+      remarkPlugins: [remarkMath, renderMath],
+      rehypePlugins: [renderListings],
+    }),
   },
   devToolbar: { enabled: false },
 });

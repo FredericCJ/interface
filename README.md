@@ -24,20 +24,34 @@ Each tracked source begins with an SPDX copyright notice and licence
 identifier. JSON files keep these strings in an `_spdx` array. The
 [licence document](LICENSE) is the unmodified GNU text. Lato, JetBrains Mono
 and STIX Two Math are distributed under the SIL Open Font License.
-Article introductions use Utopia Regular or its locally bundled web
-conversion, renamed Interface Text under the
+The build includes their notices in `fonts.txt`. The repository also
+retains the earlier Utopia conversion under its
 [Adobe/TUG grant](src/fonts/LicenseRef-Adobe-TUG-2006.txt).
-The build includes all notices in `fonts.txt`.
 
 The [Design as a Science](https://github.com/FredericCJ/DaaS) course
-informs the layout and typography. The reading column is limited to 30em
-with 1.55 line spacing. At wide widths a diagram can sit alongside the
-paragraph that introduces it. At narrow widths the paragraph comes first.
+informs the layout, typography and geometric covers. Each subject has a
+recognisable shape and colour. The reading column uses Lato with a 30em
+measure and 1.55 line spacing. On wide screens a diagram can sit alongside
+its introductory paragraph. On narrow screens the paragraph comes first.
+
+Inline mathematics shares the surrounding ink and baseline. Paired rules
+group standalone equations and live calculations. All use annotated MathML.
+Code and aligned bit patterns use JetBrains Mono.
+
+Listings follow the [Go Defensive Coding Standard][gdcs].
+The build highlights C, Python, shell commands and structured text. A
+fence with the info string `c focus=2,4-6` emphasises line 2 and
+lines 4 through 6, including any continuation after wrapping. The numbers
+stay out of copied text. Selection and highlighting work without scripts.
+
+[gdcs]: https://github.com/FredericCJ/go-defensive-coding-standard
 
 | Purpose | Light theme on white | Dark theme on black |
 | --- | --- | --- |
 | Text | Black (21:1) | White (21:1) |
 | Interaction and reference | #0039CE (8.48:1) | #00DFFF (13.00:1) |
+| Calculated result | #005449 (8.88:1) | #00E9A5 (13.20:1) |
+| Equation rules and code emphasis | #6415BF (8.74:1) | #CB90FF (8.97:1) |
 | Change or exception | #A02400 (7.64:1) | #FF9B00 (9.94:1) |
 
 All informative text needs at least 7:1 contrast against its background.

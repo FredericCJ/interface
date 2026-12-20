@@ -43,10 +43,27 @@ const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
   }
 </script>
 <style>
-  .cases { display: grid; gap: 1.4rem; grid-template-columns: repeat(3,1fr); margin-block: 1.45rem; }
+  .cases {
+    display: grid;
+    gap: 1.4rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-block: 1.45rem;
+  }
   .case > span { font: 500 1rem var(--mono); }
   .route { display: flex; align-items: center; margin-block: .6rem; }
-  .route b { font: 500 1.1rem var(--mono); }
+  .route b {
+    display: grid;
+    place-items: center;
+    width: 1.8em;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    font: 600 1.1rem var(--mono);
+  }
+  .route [data-in] { border: 2px solid; }
+  .route [data-out] {
+    color: var(--paper);
+    background: var(--signal, var(--result));
+  }
   .route i { flex: 1; border-top: 2px solid; min-width: 1em; position: relative; margin-inline: .35em; }
   .route i::after {
     content: '';
@@ -56,11 +73,22 @@ const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
     transform: rotate(45deg);
     border-top: 2px solid; border-right: 2px solid;
   }
-  .route strong { font-size: 1rem; border: 1px solid; padding: .5em; }
+  .route strong {
+    padding: .5em;
+    border: 2px solid;
+    border-radius: var(--radius);
+  }
   .touched .case:nth-child(2) [data-out] {
-    color: var(--change);
+    --signal: var(--change);
     text-decoration: underline;
     text-underline-offset: .14em;
+  }
+  @media (forced-colors: active), print {
+    .route [data-out] {
+      color: var(--ink);
+      background: var(--paper);
+      border: 2px solid;
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
     .modes.touched:not(.low) .case:nth-child(2) [data-out] { animation: high .5s ease-out; }
@@ -68,12 +96,22 @@ const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
     @keyframes high { from { transform: translateX(-1em); } }
     @keyframes low { from { transform: translateX(-1em); } }
   }
-  @container (max-width: 43rem) {
+  @container (max-width: 49rem) {
     .cases { grid-template-columns: 1fr; gap: .4rem; }
     .route strong { min-width: 7em; text-align: center; }
   }
   @container (max-width: 14rem) {
-    .route strong { min-width: 0; padding: .3em; }
-    .route i { min-width: .55em; margin-inline: .18em; }
+    .route {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      row-gap: .3em;
+    }
+    .route strong {
+      grid-area: 1 / 1 / 2 / -1;
+      min-width: 0;
+      border: 0;
+      padding: 0;
+    }
+    .route i:first-of-type { display: none; }
   }
 </style>

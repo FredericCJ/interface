@@ -6,8 +6,6 @@
 /* Shared by the adders and number representation examples. */
 .lab {
   margin-block: 0;
-  border-block-start: 1px solid var(--ink);
-  padding-block-start: 1rem;
   font: 400 1rem/1.5 var(--sans);
   container-type: inline-size;
 }
@@ -18,16 +16,17 @@
   font: 700 1.22rem/1.3 var(--sans);
   margin-block-end: .9rem;
 }
-.fig-id { flex: none; color: var(--ink); font: 500 1rem var(--mono); }
 .lab summary {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: .18em;
   cursor: pointer;
   padding-block: .7rem;
+  min-height: var(--target);
 }
 .lab p { margin-block: .65em; }
-.lab button, .lab select, .transport button, .transport select,
+.lab button:where(:not(.segments button)), .lab select,
+.transport button, .transport select,
 .lab input[type=number] {
   font: 700 1rem/1.3 var(--sans);
   background: var(--paper);
@@ -36,8 +35,13 @@
   min-height: max(44px, 2.75rem);
   max-width: 100%;
   border: 1px solid var(--ink);
+  border-radius: var(--radius);
   gap: .45rem;
 }
+.lab :is(.pad, .pattern, .weights) button, .lab [data-flip] {
+  border-radius: 0;
+}
+.lab button { border-color: var(--accent); }
 :is(.lab, .transport) button:enabled:not([aria-disabled=true]):hover {
   text-decoration: underline;
   text-underline-offset: .2em;
@@ -47,8 +51,13 @@
   border-color: var(--accent);
   color: var(--paper);
 }
+.lab :is([data-input], [data-cin])[aria-pressed=true] b {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
 .transport button[aria-disabled=true] {
-  border-style: dashed;
+  border: 1px dashed var(--ink);
+  color: var(--ink);
   cursor: default;
   font-weight: 400;
 }
@@ -60,23 +69,62 @@
   flex-wrap: wrap;
   font: 400 1rem/1.5 var(--sans);
 }
-.transport button.primary { min-width: 5.2em; }
+.transport button.primary { min-width: min(100%, 6.5em); }
+.transport .steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: inherit;
+}
+.transport button {
+  border-radius: .7rem;
+  color: var(--accent);
+  padding-inline: .6rem;
+}
+/* Keep a visible label even when the reader suppresses custom colours. */
+@media screen and (forced-colors: none) {
+  .transport [data-play]::before, .transport [data-prev]::before,
+  .transport [data-next]::after {
+    content: '';
+    flex: none;
+    width: .8em;
+    height: .9em;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  .transport [data-play=Pause]::before {
+    clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0,
+      100% 0, 100% 100%, 0 100%);
+  }
+  .transport [data-prev]::before, .transport [data-next]::after {
+    width: .65em;
+    clip-path: polygon(0 0, 30% 0, 100% 50%, 30% 100%, 0 100%, 66% 50%);
+  }
+  .transport [data-prev]::before { transform: rotate(180deg); }
+}
 .transport [data-count] { font-variant-numeric: tabular-nums; }
 .transport label { display: flex; align-items: center; gap: .5em; }
 .transport select { padding-inline: .35rem; }
+@container (width < 21rem) {
+  .transport { gap: .45rem; }
+  .transport button { gap: .3rem; padding-inline: .4rem; }
+}
 .input-bar { margin-block: 1rem; }
 .lab .explanation { margin-block: 1rem .3rem; }
 .lab [data-result] {
   display: block;
-  font: 600 1.1rem/1.55 var(--mono);
-  margin-bottom: .25rem;
+  font: 700 1.1rem/1.55 var(--sans);
+  margin-bottom: .5rem;
 }
+.lab [data-result]:not(.calculation-band, .calculation-band *) {
+  color: var(--result);
+}
+:is(.chain, .timing) [data-result] { font: 600 1.1rem/1.55 var(--mono); }
 
 /* The line style and a direct value identify each signal without colour. */
 .key-line { gap: .5rem 1.2rem; margin-block: 1rem .5rem; }
 .key-line span { display: inline-flex; align-items: center; gap: .4em; }
 .key-line i { width: 1.7em; border-top: 3px dashed; }
-.key-line .high { border-top: 4px solid; }
+.key-line .high { border-top: 4px solid var(--result); }
 .key-line .pending { border-top: 3px dotted; }
 .key-line .junction {
   width: .55em;
@@ -102,6 +150,9 @@
   padding-block: .55em;
 }
 .lab .truth tr > :nth-last-child(3) { border-inline-start: 1px solid; }
+.lab .truth tr > :is(:nth-last-child(3), :nth-last-child(2)) {
+  color: var(--result);
+}
 .lab .truth button {
   min-width: max(44px, 3rem);
   padding: .1rem;
@@ -135,8 +186,9 @@
   letter-spacing: normal;
   word-spacing: normal;
 }
-.board .net { fill: var(--ink); }
-.board .net path { fill: none; stroke: var(--ink); stroke-width: 3; }
+.board .net { fill: currentColor; }
+.board .net[data-bit="1"] { color: var(--result); }
+.board .net path { fill: none; stroke: currentColor; stroke-width: 3; }
 .board .net[data-bit="0"] path { stroke-dasharray: 8 5; }
 .board .net[data-bit="?"] path {
   stroke-linecap: round;
@@ -148,7 +200,8 @@
   stroke-width: 2.5;
   fill: var(--paper);
 }
-.board .post[data-bit="1"] { fill: var(--ink); }
+.board .post { rx: 3px; }
+.board .post[data-bit="1"] { fill: var(--result); stroke: var(--result); }
 .board .post[data-bit="1"] + text { fill: var(--paper); }
 .board .logic-gate text { stroke: none; font: 700 24px var(--sans); }
 .board .logic-gate.active { stroke: var(--change); stroke-width: 5; }

@@ -32,7 +32,7 @@ Tonight I am taking a group to the Meridian Observatory. I booked
 through `meridian.example`. A message has arrived from the very
 address printed on my reservation.
 
-```text
+```text focus=2
 From: Meridian Observatory
       <visits@meridian.example>
 Subject: Visit confirmed
@@ -99,7 +99,7 @@ gateway** wrote when it accepted mail from outside.
 </div>
 <div class="exhibit">
 
-```text
+```text focus=2-3
 Received: from smtp.post.example
  (smtp.post.example [192.0.2.44])
  by mx.reader.example with ESMTPS
@@ -133,7 +133,7 @@ any conclusion.
 </div>
 <div class="exhibit">
 
-```text
+```text focus=2-3,5
 Authentication-Results: mx.reader.example;
  spf=pass smtp.mailfrom=post.example;
  dkim=pass header.d=meridian.example
@@ -188,7 +188,7 @@ cache lifetime in seconds. `IN` denotes the Internet class.
 </div>
 <div class="exhibit">
 
-```text
+```text focus=1
 status: NOERROR
 post.example. 300 IN TXT (
   "v=spf1 ip4:192.0.2.44 -all" )
@@ -294,7 +294,7 @@ lets the domain publish several keys and replace them independently.
 </div>
 <div class="exhibit">
 
-```text
+```text focus=1-2
 d=meridian.example
 s=east
 a=rsa-sha256
@@ -531,7 +531,7 @@ end. Take the IP from the trusted `Received` field. Ask for its
 `PTR` pointer record, then resolve the returned name back to
 addresses.
 
-```sh
+```sh focus=1
 dig -x 192.0.2.44
 dig smtp.post.example. A
 dig smtp.post.example. AAAA
@@ -632,7 +632,7 @@ the signed delegations to the answer you asked for.
 </div>
 <div class="exhibit">
 
-```sh
+```sh focus=4
 dig meridian.example. DS +dnssec
 dig meridian.example. DNSKEY +dnssec
 dig _dmarc.meridian.example. TXT +dnssec
@@ -850,7 +850,7 @@ without the underscore used in DNS.
 https://mta-sts.reader.example/.well-known/mta-sts.txt
 ```
 
-```text
+```text focus=2-3
 version: STSv1
 mode: enforce
 mx: mx.reader.example

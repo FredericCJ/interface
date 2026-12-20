@@ -72,7 +72,7 @@ const { stages } = ripple(7, 1, 0, 8);
     <summary>Inside bit <span data-inspected>3</span> · gate diagram</summary>
     <Circuit cell={stages[3]} fullAdder />
   </details>
-  <dl class="totals">
+  <dl class="totals calculation-band">
     <div>
       <dt>Unsigned</dt>
       <dd data-unsigned>
@@ -90,7 +90,10 @@ const { stages } = ripple(7, 1, 0, 8);
       <dd data-signed-stored>Stored as −8</dd>
     </div>
     <div><dt>Carry out</dt><dd data-carry>0</dd></div>
-    <div><dt>Signed overflow</dt><dd data-overflow>1</dd></div>
+    <div>
+      <dt>Signed overflow</dt>
+      <dd data-overflow class="exception">1</dd>
+    </div>
   </dl>
 </figure>
 <script>
@@ -224,13 +227,7 @@ const { stages } = ripple(7, 1, 0, 8);
 <style>
   .inspect-gates { margin-top: .6rem; }
   .presets { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
-  .chain .presets button {
-    border: none;
-    color: var(--accent);
-    text-decoration: underline;
-    padding: .25em;
-    min-width: 44px;
-  }
+  .chain .presets button { border-color: currentColor; color: var(--accent); }
   .input-bar label {
     display: flex;
     flex-wrap: wrap;
@@ -239,7 +236,12 @@ const { stages } = ripple(7, 1, 0, 8);
   }
   .input-bar input { width: 6rem; }
   .chain-legend { font-weight: 700; margin-top: 1.25rem; }
-  .exception, [data-invalid] { color: var(--change); font-weight: 700; }
+  .totals [data-overflow].exception, [data-invalid] {
+    color: var(--change);
+    font-weight: 700;
+    border-inline-start: .2em solid;
+    padding-inline-start: .45em;
+  }
   .strip { display: flex; margin: 1.15rem 0 1.6rem; }
   .bank { flex: 1; display: flex; flex-direction: row-reverse; }
   .names, .slice {
@@ -253,8 +255,11 @@ const { stages } = ripple(7, 1, 0, 8);
   .names { justify-items: start; padding-right: .75rem; }
   .slice { flex: 1; font: 500 1.15rem var(--mono); }
   .slice button { min-width: 44px; font: inherit; padding: .25em; }
+  .slice [data-flip] { width: max(44px, 2.75rem); }
   .slice button[data-inspect] {
-    width: 70%;
+    width: max(44px, 2.75rem);
+    border-radius: 50%;
+    font: 700 1rem var(--sans);
     margin-block: .3rem;
   }
   .slice.inspected button[data-inspect] {
@@ -283,18 +288,24 @@ const { stages } = ripple(7, 1, 0, 8);
     border-bottom: .15rem solid;
     transform: translateY(-45%) rotate(45deg);
   }
-  .inspected .outgoing, .inspected .sum-bit { color: var(--change); }
+  .outgoing[data-bit="1"], .sum-bit { color: var(--result); }
+  .slice.inspected :is(.outgoing, .sum-bit) { color: var(--change); }
+  .inspected .sum-bit { text-decoration: underline; }
   .outgoing[data-bit="1"] i, .outgoing[data-bit="1"]::after { border-top: 3px solid; }
   .outgoing[data-bit="?"] i, .outgoing[data-bit="?"]::after {
     border-top: 3px dotted;
   }
   .outgoing b { padding-inline: .35em; font-weight: 500; }
-  .position { font-size: .95rem; }
+  .position { font: 700 1rem var(--sans); font-variant-numeric: tabular-nums; }
   .sum-bit { font-weight: 600; font-size: 1.45rem; }
   .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: .25rem; }
   .totals > div { min-width: 0; }
-  .totals dt { font-weight: 600; }
-  .totals dd { margin: .2em 0 0; font: 500 1rem/1.5 var(--mono); }
+  .totals dt { font-weight: 700; }
+  .totals dd { margin: .2em 0 0; }
+  .totals :is([data-overflow], [data-carry]) {
+    color: var(--result);
+    font: 600 1rem/1.5 var(--mono);
+  }
   .totals dd span { display: inline-block; }
   .totals dd + dd { color: var(--change); font: 700 1rem/1.5 var(--sans); }
   @container (max-width: 14rem) {
@@ -322,6 +333,13 @@ const { stages } = ripple(7, 1, 0, 8);
     .passing .outgoing b { animation: none; }
     .totals { grid-template-columns: 1fr; }
   }
+  @container (14rem < width <= 25rem) {
+    .presets {
+      display: grid;
+      grid-template-columns: auto repeat(2, minmax(0, 1fr));
+    }
+    .presets span { grid-row: span 2; }
+  }
   @container (max-width: 17rem) {
     .strip { display: block; }
     .names { display: none; }
@@ -333,6 +351,7 @@ const { stages } = ripple(7, 1, 0, 8);
       font-size: 1rem;
     }
     .slice .position::before { content: 'Bit '; white-space: pre; }
+    .slice button[data-flip] { width: 100%; }
     [data-flip=a]::before { content: 'A'; }
     [data-flip=b]::before { content: 'B'; }
     .outgoing i { display: none; }

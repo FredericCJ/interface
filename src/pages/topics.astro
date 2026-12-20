@@ -16,7 +16,7 @@ const topics = Object.keys(groups).sort();
   </div>
   <div class="topics">
     {topics.map((topic, i) => (
-      <section class="topic">
+      <section class="topic" data-drawing={groups[topic]?.[0].data.drawing}>
         <h2 id={'topic-' + i}>{topic}</h2>
         {groups[topic]?.map(item => <Story item={item} />)}
       </section>

@@ -2,7 +2,6 @@
  * SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-@import './math.css';
 
 .feature {
   --rail: clamp(12rem, 18%, 19rem);
@@ -15,15 +14,16 @@
   justify-content: space-between;
   gap: .75rem 1.25rem;
 }
-.article-nav { align-items: center; }
+.article-nav { grid-column: 1 / -1; align-items: center; }
 .back { display: inline-flex; align-items: center; gap: .45em; font-weight: 700; }
 .feature .feature-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(10rem, 24%);
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 30%);
   align-items: center;
-  gap: var(--aisle);
-  padding-block: 1.75rem 2.25rem;
+  gap: 1.75rem var(--aisle);
+  padding-block-end: 2.25rem;
 }
+.feature .feature-head:not(:has(.drawing)) { grid-template-columns: 1fr; }
 .feature-head h1 {
   max-inline-size: 20em;
   font-size: 3.25rem;
@@ -31,10 +31,12 @@
   letter-spacing: -.042em;
   text-wrap: balance;
 }
-.feature-head .drawing { width: min(100%, 15rem); justify-self: center; }
+.feature-head .drawing { max-width: 30rem; justify-self: end; }
 .standfirst {
   margin-top: 1rem;
-  font: 400 1.4rem/1.4 var(--serif);
+  font-size: 1.33rem;
+  letter-spacing: -.01em;
+  line-height: 1.4;
   max-width: 39em;
   text-wrap: pretty;
 }
@@ -47,13 +49,14 @@
   border-top: 2px solid;
 }
 .feature-grid .prose { min-width: 0; }
-.feature .prose > :is(p, ul, ol, h2, h3, blockquote, pre, .formula),
+.feature .prose > :is(p, ul, ol, h2, h3, blockquote, .formula),
 .pair > .explain, .pair > .exhibit > p {
   max-inline-size: var(--measure);
 }
 .prose :is(.explain, .exhibit, .pair) > * + * { margin-block-start: 1em; }
 .prose > :is(.pair, figure) + *, .prose > figure { margin-block-start: 1.5em; }
 .feature .prose h2 {
+  color: var(--subject);
   margin-block-start: 2em;
   font-size: 1.875rem;
   scroll-margin-top: 1.25rem;
@@ -74,8 +77,7 @@
 /* Only explicitly associated examples sit next to their explanation. */
 @container page (min-width: 90rem) {
   .feature-head h1 { font-size: 4.5rem; }
-  .feature-head .drawing { width: min(100%, 18rem); }
-  .feature .feature-head { padding-block: 2.25rem 3rem; }
+  .feature .feature-head { row-gap: 2.25rem; padding-block-end: 3rem; }
   .prose .pair {
     display: grid;
     align-items: start;
@@ -87,13 +89,22 @@
 @container page (width < 52rem) {
   .feature-grid { display: block; padding-top: 0; }
   .feature-head h1 { font-size: 2.6rem; }
-  .feature .feature-head { padding-block: 1.2rem; }
-  .standfirst { font-size: 1.24rem; }
+  .feature .feature-head { row-gap: 1.2rem; padding-block-end: 1.2rem; }
+  .standfirst { font-size: 1.2rem; }
   .feature .prose h2 { font-size: 1.65rem; }
 }
 @container page (width < 40rem) {
-  .feature .feature-head { display: block; }
-  .feature-head .drawing { display: none; }
+  .feature .feature-head {
+    grid-template-columns: minmax(0, 1fr) 27%;
+    column-gap: .75rem;
+  }
+  .feature-head:has(.drawing) .article-nav {
+    grid-area: 1 / 1;
+    flex-direction: column;
+    align-items: start;
+  }
+  .feature-head .drawing { grid-area: 1 / 2; }
+  .article-heading { grid-column: 1 / -1; }
   .feature-head h1 { font-size: 2.25rem; }
 }
 @media print {
@@ -107,6 +118,7 @@
   .feature .prose :is(.pair, figure) { break-inside: auto; }
   .feature .pair > figure { justify-self: normal; }
   .feature .feature-head { padding: 0 0 1rem; }
+  .article-nav { margin-bottom: 1rem; }
   .feature-grid { padding-block-start: 1rem; }
   .feature .feature-head h1 { font-size: 24pt; }
   .feature-head .drawing, .article-nav a, .feature .after { display: none; }
