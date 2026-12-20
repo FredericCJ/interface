@@ -4,6 +4,7 @@
 import { readout } from '../../logic/readout';
 import { ripple } from '../../logic/adders';
 import { chainReading, chainStart } from '../../logic/adder-readings';
+import { carryTrials } from '../../logic/carry-trials';
 import Circuit from './Circuit.astro';
 import Transport from './Transport.astro';
 import FigureLabel from '../FigureLabel.astro';
@@ -12,125 +13,156 @@ const initial = chainReading(a, b, cin, width, width, width - 1);
 // Include a hidden column for each extra bit that the reader can enable.
 const { stages } = ripple(a, b, cin, 8);
 const maximum = 2 ** width - 1;
+const lesson = carryTrials(width);
 ---
 <figure id="carry-chain"
-  class="lab chain" data-figure="trace"
+  class="lab chain experiment" data-figure="trace"
   aria-label="Ripple-carry adder simulator">
   <figcaption>
     <FigureLabel /> <span class="fig-id">04</span> Where does the carry stop?
   </figcaption>
-  <p class="task-hint">Start with 7 + 1. Where does the carry stop? Trace it from bit 0.
-    Enter other values in decimal or flip their bits.
-    Select a stage, then open <strong>Inside bit</strong> to inspect its gates.</p>
-  <div class="input-bar" hidden>
-    <label>Width
-      <select data-width>
-        <option value="4">4 bits</option>
-        <option value="8">8 bits</option>
-      </select>
-    </label>
-    {['A', 'B'].map((name, i) =>
-      <label>{name}
-        <input type="number" min="0" max={maximum} required value={i ? b : a}
-          data-number={name} aria-label={name + ' in decimal'} />
-      </label>
-    )}
-    <button type="button" data-cin aria-pressed={!!cin}>
-      Carry in <b>{cin}</b>
-    </button>
-  </div>
-  <p hidden data-invalid role="alert"></p>
-  <div hidden class="presets">
-    <span>Try</span>
-    <button type="button" data-preset="sign">{maximum >> 1} + 1</button>
-    <button type="button" data-preset="all">{maximum} + 1</button>
-    <button type="button" data-preset="mid">5 + 3</button>
-    <button type="button" data-preset="none">2 + 5</button>
-  </div>
-  <div class="chain-legend">
-    <span><b>G</b> generates</span>
-    <span><b>P</b> propagates</span>
-    <span><b>K</b> kills</span>
-  </div>
-  <a class="skip-bits" href="#carry-playback" hidden>Skip to playback</a>
-  <div class="strip">
-    <div class="names" aria-hidden="true">
-      <span>Bit</span><span>A</span><span>B</span><span>Stage</span>
-      <span>C out</span><span>Sum</span>
-    </div>
-    <div class="bank">
-      {stages.map((stage, i) =>
-        <div class="slice" hidden={i >= width} data-index={i}>
-          <span class="position" aria-hidden="true">{i}</span>
-          {(['a','b'] as const).map(key => <>
-            <span class="readout" data-value={key} aria-hidden="true">
-              {stage[key]}
-            </span>
-            <button type="button" data-flip={key} hidden
-              data-place-name={key.toUpperCase() + ' bit ' + i}
-              aria-pressed={!!stage[key]}>{stage[key]}</button>
-          </>)}
-          <span class="readout" aria-hidden="true">{stage.mode[0]}</span>
-          <button data-inspect type="button" hidden
-            aria-describedby={'stage-' + i}
-            aria-label={'Inspect bit ' + i + ', ' + stage.mode}>
-            {stage.mode[0]}
-          </button>
-          <span class="outgoing" aria-hidden="true" data-bit={stage.carry}>
-            <i></i><b>{stage.carry}</b>
-          </span>
-          <span class="sum-bit" aria-hidden="true">{stage.sum}</span>
-          <span class="sr-only" data-stage id={'stage-' + i}>
-            Bit {i}. Carry in {stage.cin}, sum {stage.sum},
-            carry out {stage.carry}. A = {stage.a}, B = {stage.b}.
-            {stage.mode}.
-          </span>
-        </div>
-      )}
-    </div>
-  </div>
-  <Transport label="Ripple one column at a time" playId="carry-playback" />
-  <div class="explanation" role="status">
-    <span data-change hidden></span>
-    <strong>Binary sum · carry out | sum bits</strong>
-    <strong data-result>{initial.result}</strong>
-    <span data-explain>{initial.note}</span>
-  </div>
-  <details class="inspect-gates">
-    <summary>Inside bit <span data-inspected>{width - 1}</span>{' '}
-      · gate diagram</summary>
-    <Circuit cell={initial.stages[width - 1]} fullAdder />
-  </details>
-  <dl class="totals calculation-band">
-    {(['unsigned', 'signed'] as const).map((key, i) =>
-      <div>
-        <dt>{i === 0 ? 'Unsigned' : 'Two’s complement'}</dt>
-        <dd data-signed={i === 1 || undefined}
-          data-unsigned={i === 0 || undefined}>
-          {initial[key].map(part => <span set:html={readout(part)} />)}
-        </dd>
-        {i === 0
-          ? <dd data-unsigned-stored hidden={!initial.carry}>
-              {initial.unsignedStored}
-            </dd>
-          : <dd data-signed-stored hidden={!initial.overflow}>
-              {initial.signedStored}
-            </dd>}
+  <div class="carry-lesson">
+    <div class="entry">
+      <p class="task-hint">Choose an addition. Trace it from bit 0.
+        Change the decimal inputs or flip a bit to test your prediction.</p>
+      <div class="input-bar" hidden>
+        <label>Width
+          <select data-width>
+            <option value="4">4 bits</option>
+            <option value="8">8 bits</option>
+          </select>
+        </label>
+        {['A', 'B'].map((name, i) =>
+          <label>{name}
+            <input type="number" min="0" max={maximum} required value={i ? b : a}
+              data-number={name} aria-label={name + ' in decimal'} />
+          </label>
+        )}
+        <button type="button" data-cin aria-pressed={!!cin}>
+          Carry in <b>{cin}</b>
+        </button>
       </div>
-    )}
-    <div><dt>Carry out</dt><dd data-carry>{initial.carry}</dd></div>
-    <div>
-      <dt>Signed overflow</dt>
-      <dd data-overflow class:list={{ exception: !!initial.overflow }}>
-        {initial.check}
-      </dd>
+      <p hidden data-invalid role="alert"></p>
+      <div class="presets">
+        {lesson.presets.map(({ key, label, question }) =>
+          <div class="trial">
+            <button type="button" hidden data-preset={key}
+              aria-describedby={'prompt-' + key}>{label}</button>
+            <b class="on-paper">{label}</b>
+            <span id={'prompt-' + key}>{question}</span>
+          </div>
+        )}
+      </div>
+      <p class="task-hint">Select a stage, then open
+        {' '}<strong>Inside bit</strong> to inspect its gates.</p>
     </div>
-  </dl>
+    <div class="bench">
+      <div class="chain-legend">
+        <span><b>G</b> generates</span>
+        <span><b>P</b> propagates</span>
+        <span><b>K</b> kills</span>
+      </div>
+      <a class="skip-bits" href="#carry-playback" hidden>Skip to playback</a>
+      <div class="strip" data-play-region>
+        <div class="names" aria-hidden="true">
+          <span>Bit</span><span>A</span><span>B</span><span>Stage</span>
+          <span>C out</span><span>Sum</span>
+        </div>
+        <div class="bank">
+          {stages.map((stage, i) =>
+            <div class="slice" hidden={i >= width} data-index={i}>
+              <span class="position" aria-hidden="true">{i}</span>
+              {(['a','b'] as const).map(key => <>
+                <span class="readout" data-value={key} aria-hidden="true">
+                  {stage[key]}
+                </span>
+                <button type="button" data-flip={key} hidden
+                  data-place-name={key.toUpperCase() + ' bit ' + i}
+                  aria-pressed={!!stage[key]}>{stage[key]}</button>
+              </>)}
+              <span class="readout" aria-hidden="true">{stage.mode[0]}</span>
+              <button data-inspect type="button" hidden
+                aria-describedby={'stage-' + i}
+                aria-label={'Inspect bit ' + i + ', ' + stage.mode}>
+                {stage.mode[0]}
+              </button>
+              <span class="outgoing" aria-hidden="true" data-bit={stage.carry}>
+                <i></i><b>{stage.carry}</b>
+              </span>
+              <span class="sum-bit" aria-hidden="true">{stage.sum}</span>
+              <span class="sr-only" data-stage id={'stage-' + i}>
+                Bit {i}. Carry in {stage.cin}, sum {stage.sum},
+                carry out {stage.carry}. A = {stage.a}, B = {stage.b}.
+                {stage.mode}.
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+      <Transport label="Ripple one column at a time" playId="carry-playback" />
+      <div class="explanation" role="status" data-play-region>
+        <span data-change hidden></span>
+        <strong>Binary sum · carry out | sum bits</strong>
+        <strong data-result>
+          <span data-equation>{initial.equation}</span> = <span
+            class="word">{initial.answer}</span>
+        </strong>
+        <span data-explain>{initial.note}</span>
+      </div>
+      <details class="carry-check" hidden>
+        <summary></summary>
+        <p><span></span> The result is <span class="word"></span>.</p>
+      </details>
+      <details class="inspect-gates">
+        <summary>Inside bit <span data-inspected>{width - 1}</span>{' '}
+          · gate diagram</summary>
+        <Circuit cell={initial.stages[width - 1]} fullAdder />
+      </details>
+      <dl class="totals calculation-band">
+        {(['unsigned', 'signed'] as const).map((key, i) =>
+          <div>
+            <dt>{i === 0 ? 'Unsigned' : 'Two’s complement'}</dt>
+            <dd data-signed={i === 1 || undefined}
+              data-unsigned={i === 0 || undefined}>
+              {initial[key].map(part => <span set:html={readout(part)} />)}
+            </dd>
+            {i === 0
+              ? <dd data-unsigned-stored hidden={!initial.carry}>
+                  {initial.unsignedStored}
+                </dd>
+              : <dd data-signed-stored hidden={!initial.overflow}>
+                  {initial.signedStored}
+                </dd>}
+          </div>
+        )}
+        <div><dt>Carry out</dt><dd data-carry>{initial.carry}</dd></div>
+        <div>
+          <dt>Signed overflow</dt>
+          <dd data-overflow class:list={{ exception: !!initial.overflow }}>
+            {initial.check}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+  <details class="on-paper answers">
+    <summary>Check the four-bit results with carry in 0</summary>
+    {lesson.presets.map(({ key, label, reason, result }) =>
+      <p>
+        <strong>{label}.</strong> {reason}
+        {' '}The result is <span class="word">{result}</span>.
+        {key === 'mid' && <> Clear bit 1 of B to get {lesson.cleared.label}.
+          {' '}{lesson.cleared.reason} The result is
+          {' '}<span class="word">{lesson.cleared.result}</span>.</>}
+      </p>
+    )}
+  </details>
 </figure>
 <script>
   import { showBit } from '../bit-button';
   import { showReadout } from '../../logic/readout';
   import { chainReading, chainStart } from '../../logic/adder-readings';
+  import { carryTrials } from '../../logic/carry-trials';
   import { showCircuit } from './circuit';
   import { player } from './player';
 
@@ -150,6 +182,25 @@ const maximum = 2 ** width - 1;
     let c: number = chainStart.cin;
     let progress: number = width;
     let inspect = width - 1;
+    let lesson = carryTrials(width);
+
+    const check = find<HTMLDetailsElement>('.carry-check');
+    function showTrial() {
+      check.open = false;
+      const matches = (trial: { a: number; b: number }) =>
+        c === 0 && a === trial.a && b === trial.b;
+      const next = [...lesson.presets, lesson.cleared].find(matches);
+      check.hidden = !next;
+      if (next) {
+        check.querySelector('summary')!.textContent = 'Check ' + next.label;
+        check.querySelector('p span')!.textContent = next.reason;
+        check.querySelector('.word')!.textContent = next.result;
+      }
+      for (const trial of lesson.presets) {
+        const button = find('[data-preset=' + trial.key + ']');
+        button.setAttribute('aria-current', String(trial === next));
+      }
+    }
 
     function drawInspection(step = progress,
       reading = chainReading(a, b, c, width, step, inspect)) {
@@ -199,7 +250,8 @@ const maximum = 2 ** width - 1;
           + `carry out ${known ? stage.carry : 'pending'}.`;
       });
       drawInspection(step, reading);
-      find('[data-result]').textContent = reading.result;
+      find('[data-equation]').textContent = reading.equation;
+      find('[data-result] .word').textContent = reading.answer;
       const unsignedStored = find('[data-unsigned-stored]');
       const signedStored = find('[data-signed-stored]');
       unsignedStored.hidden = !done || !carry;
@@ -242,6 +294,7 @@ const maximum = 2 ** width - 1;
       width = progress = bits;
       cin.setAttribute('aria-pressed', String(!!c));
       cin.querySelector('b')!.textContent = String(c);
+      showTrial();
       run.reset(width);
     }
     function changeWidth() {
@@ -249,8 +302,12 @@ const maximum = 2 ** width - 1;
       find('.skip-bits').hidden = bits !== 8;
       const max = 2 ** bits - 1;
       left.max = right.max = String(max);
-      find('[data-preset=sign]').textContent = (max >> 1) + ' + 1';
-      find('[data-preset=all]').textContent = max + ' + 1';
+      lesson = carryTrials(bits);
+      for (const trial of lesson.presets) {
+        const button = find('[data-preset=' + trial.key + ']');
+        button.textContent = trial.label;
+        button.onclick = () => set(trial.a, trial.b, 0);
+      }
       set(a & max, b & max, c, bits - 1, bits);
     }
     widthSelect.onchange = changeWidth;
@@ -266,10 +323,6 @@ const maximum = 2 ** width - 1;
       };
     }
     cin.onclick = () => set(a,b,c ^ 1);
-    find('[data-preset=sign]').onclick = () => set(2 ** (width-1)-1,1,0);
-    find('[data-preset=all]').onclick = () => set(2 ** width-1,1,0);
-    find('[data-preset=mid]').onclick = () => set(5,3,0);
-    find('[data-preset=none]').onclick = () => set(2,5,0);
     slices.forEach((cell,i) => {
       const button = (key: string) =>
         cell.querySelector<HTMLButtonElement>('[data-' + key + ']')!;
@@ -281,15 +334,57 @@ const maximum = 2 ** width - 1;
       };
     });
     changeWidth();
-    root.querySelectorAll<HTMLElement>('.input-bar, .presets, .slice button')
+    showTrial();
+    root.dataset.enhanced = '';
+    root.querySelectorAll<HTMLElement>('.input-bar, [data-preset], .slice button')
       .forEach(el => el.hidden = false);
     root.querySelectorAll('.readout').forEach(el => el.remove());
   }
 </script>
 <style>
   .inspect-gates { margin-top: .6rem; }
-  .presets { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
-  .chain .presets button { border-color: currentColor; color: var(--accent); }
+  .chain :is(.entry, .bench) { min-inline-size: 0; }
+  .chain p { max-inline-size: 30em; }
+  .trial {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: .5rem 1rem;
+    padding-block: .7rem;
+    border-block-start: var(--rule);
+  }
+  .trial span { max-inline-size: 30em; }
+  .presets { border-block-end: var(--rule); margin-block-end: 1rem; }
+  .word { font-family: var(--mono); overflow-wrap: anywhere; }
+  @container (min-width: 12rem) {
+    .word { white-space: nowrap; }
+  }
+  .chain .presets button {
+    color: var(--accent);
+    border-color: currentColor;
+    padding-inline: .2rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .presets button[aria-current=true] {
+    outline: 2px solid currentColor;
+    outline-offset: -5px;
+  }
+  @container body (min-width: 64rem) {
+    .carry-lesson {
+      display: grid;
+      grid-template-columns: minmax(0, .8fr) minmax(38rem, 1fr);
+      align-items: start;
+      column-gap: var(--aisle);
+    }
+    .bench .chain-legend { margin-top: 0; }
+  }
+  @container (width < 18rem) {
+    .trial { grid-template-columns: 1fr; justify-items: start; }
+    .trial button { width: 6rem; }
+  }
+  @media screen {
+    .chain[data-enhanced] .on-paper { display: none; }
+  }
   .input-bar label {
     display: flex;
     flex-wrap: wrap;
@@ -425,13 +520,6 @@ const maximum = 2 ** width - 1;
   @container (max-width: 25rem) {
     .totals { grid-template-columns: 1fr; }
   }
-  @container (14rem < width <= 25rem) {
-    .presets {
-      display: grid;
-      grid-template-columns: auto repeat(2, minmax(0, 1fr));
-    }
-    .presets span { grid-row: span 2; }
-  }
   @container (max-width: 16.5rem) {
     .strip { display: block; }
     .names { display: none; }
@@ -453,10 +541,12 @@ const maximum = 2 ** width - 1;
     [data-flip=b]::before, [data-value=b]::before { content: 'B'; }
     .outgoing i { display: none; }
     .outgoing::before { content: 'C out'; }
-    .sum-bit::before { content: 'Sum '; white-space: pre; }
+    .sum-bit::before { content: 'Sum'; margin-inline-end: .2em; }
   }
   @media print {
-    .skip-bits, .presets { display: none; }
+    .skip-bits, .presets button, .carry-check { display: none; }
+    .trial { padding-block: .3rem; }
+    .answers p { break-inside: avoid; }
     .chain .totals {
       grid-template-columns: 1fr 1fr;
       gap: .5rem;

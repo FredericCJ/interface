@@ -24,8 +24,8 @@ const solved = traces.map(frames => timeReading(frames, ticks.length - 1));
     <p>B stays at 0000. At t = −1 the circuit has settled. At t = 0,
       C<sub>0</sub> rises. The cursor marks time. The readouts show the last
       whole tick.</p>
-    <p>High means 1 and low means 0. Read the carry out to the left of
-      the bar and the sum bits to its right.</p>
+    <p>High means 1 and low means 0. Read the carry out first,
+      then the four sum bits.</p>
   </div>
   <div class="input-bar" hidden>
     <label>Show
@@ -38,7 +38,7 @@ const solved = traces.map(frames => timeReading(frames, ticks.length - 1));
     </label>
     <button type="button" data-reset>Reset comparison</button>
   </div>
-  <div class="comparison-grid">
+  <div class="comparison-grid" data-play-region>
     {traces.map((frames, index) =>
       <div class="plot" data-case={index}>
         <strong class="operand">A = {binary(operands[index], 4)}</strong>
@@ -68,17 +68,28 @@ const solved = traces.map(frames => timeReading(frames, ticks.length - 1));
       </div>
     )}
   </div>
-  <label hidden class="scrub">
+  <label hidden class="scrub" data-play-region>
     <span data-time>{solved[0].label}</span>
     <input type="range" aria-label="Time in gate delays"
       min={ticks[0]} max={end} step=".01" value={end} />
   </label>
   <Transport label="Step through gate delays" />
-  <div class="outputs">
-    {solved.map(({ result, note }, index) =>
+  <div class="outputs" data-play-region>
+    <div class="sample">
+      <strong data-tick>{solved[0].label}</strong>
+      <span class="order">Carry out | Sum</span>
+    </div>
+    {solved.map(({ carry, sum, note }, index) =>
       <div class="explanation" data-case={index}>
-        <strong class="operand">A = {binary(operands[index], 4)}</strong>
-        <strong data-result>{result}</strong>
+        <div class="readout">
+          <strong class="operand">A = {binary(operands[index], 4)}</strong>
+          <strong data-result>
+            <span class="bit-label">Carry out</span>
+            <span data-carry>{carry}</span>
+            <span class="divider"> | </span>
+            <span class="bit-label">Sum</span><span data-sum>{sum}</span>
+          </strong>
+        </div>
         <span data-explain>{note}</span>
       </div>
     )}
@@ -123,13 +134,15 @@ const solved = traces.map(frames => timeReading(frames, ticks.length - 1));
     const select = root.querySelector('select')!;
     const slider = root.querySelector('input')!;
     const time = root.querySelector('[data-time]')!;
+    const tick = root.querySelector('[data-tick]')!;
     const status = root.querySelector('[role=status]')!;
     const outputs = root.querySelectorAll('.outputs .explanation');
     const plots = [...root.querySelectorAll('.plot')].map((plot, i) => ({
       frames: timing(operands[i], 0),
       ticks: plot.querySelectorAll('.ticks span'),
       readings: plot.querySelectorAll('[data-reading]'),
-      result: outputs[i].querySelector('[data-result]')!,
+      carry: outputs[i].querySelector('[data-carry]')!,
+      sum: outputs[i].querySelector('[data-sum]')!,
       explain: outputs[i].querySelector('[data-explain]')!,
     }));
     const start = plots[0].frames[0].time;
@@ -138,16 +151,18 @@ const solved = traces.map(frames => timeReading(frames, ticks.length - 1));
     function render(step: number) {
       const messages = plots.map((plot, i) => {
         const { frames, ticks, readings } = plot;
-        const { signals, carry, word } = frames[step];
-        const { result, changed, note } = timeReading(frames, step);
+        const { signals } = frames[step];
+        const { label, carry, sum, changed, note } = timeReading(frames, step);
+        if (i === 0) tick.textContent = label;
         ticks.forEach((tick,i) => tick.classList.toggle('now', step === i));
         readings.forEach((el,i) => {
           el.textContent = String(signals[i]);
           el.classList.toggle('changed', changed[i]);
         });
-        plot.result.textContent = result;
+        plot.carry.textContent = String(carry);
+        plot.sum.textContent = sum;
         plot.explain.textContent = note;
-        return `${binary(operands[i], 4)} gives ${carry} | ${binary(word, 4)}`;
+        return `A = ${binary(operands[i], 4)} gives carry ${carry}, sum ${sum}`;
       });
       const visible = select.value === 'both'
         ? messages.join('. ') : messages[Number(select.value)];
@@ -221,6 +236,42 @@ const solved = traces.map(frames => timeReading(frames, ticks.length - 1));
   .operand { grid-column: 1 / -1; font: 700 1.1rem/1.55 var(--mono); }
   .timing .explanation, .timing .key p { margin-block: 0; text-wrap: pretty; }
   .timing .key p { max-width: 30em; }
+  /* The slider gives fractional time. Both results refer to one whole tick. */
+  .outputs { row-gap: .75rem; }
+  .sample, .readout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem 1.25rem;
+  }
+  .sample {
+    grid-column: 1 / -1;
+    font-weight: 700;
+    color: var(--secondary);
+    padding-inline-start: 1.1rem;
+  }
+  .timing .readout [data-result] {
+    white-space: nowrap;
+    padding-block: 0;
+    margin: 0;
+    overflow: visible;
+  }
+  .readout { margin-bottom: .3rem; }
+  [data-tick] { font: 700 1.1rem/1.55 var(--mono); min-width: 8ch; }
+  .bit-label { display: none; }
+  @container (width < 14rem) {
+    .order, .divider { display: none; }
+    .timing .readout [data-result] {
+      display: grid;
+      width: 100%;
+      white-space: normal;
+    }
+    .bit-label {
+      display: block;
+      color: var(--ink);
+      font: 700 1rem/1.5 var(--sans);
+    }
+  }
   .waves {
     display: grid;
     grid-template-columns: subgrid;

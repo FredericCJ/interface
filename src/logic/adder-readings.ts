@@ -40,7 +40,7 @@ export function chainReading(a: number, b: number, c: number, width: 4 | 8,
   const equation = [binary(a, width), binary(b, width), c].join(' + ');
   const pending = width - step;
   const bits = '?'.repeat(pending) + binary(sum, width).slice(pending);
-  const result = `${equation} = ${step === width ? carry : '?'} | ${bits}`;
+  const answer = `${step === width ? carry : '?'} | ${bits}`;
   const stage = stages[index];
   const note = !stage
     ? `Begin at bit 0 with a carry of ${c}. `
@@ -55,7 +55,8 @@ export function chainReading(a: number, b: number, c: number, width: 4 | 8,
   const extra = c ? ' + 1' : '';
   const right = sb < 0 ? '(' + fmt(sb) + ')' : sb;
   return {
-    stages, result, note, carry, overflow,
+    stages, equation, answer, result: `${equation} = ${answer}`,
+    note, carry, overflow,
     check: `${stages[width - 1].cin} XOR ${carry} = ${overflow}`,
     unsigned: [`${a} + ${b}${extra}`, '= ' + (a + b + c)],
     signed: [`${fmt(sa)} + ${right}${extra}`, '= ' + fmt(sa + sb + c)],
@@ -85,7 +86,6 @@ export const wireNames = ['C0','S0','C1','S1','C2','S2','C3','S3','C4'];
 export function timeReading(frames: ReturnType<typeof timing>, step: number) {
   const { time, carry, word, signals } = frames[step];
   const label = 't = ' + fmt(time);
-  const result = `${label} · C4 | S = ${carry} | ${binary(word, 4)}`;
   const changed = signals.map((bit, i) =>
     step > 0 && bit !== frames[step - 1].signals[i]);
   const changes = wireNames.flatMap((name, i) => changed[i]
@@ -105,7 +105,8 @@ export function timeReading(frames: ReturnType<typeof timing>, step: number) {
       ? 'This sum bit responds through one XOR gate.'
       : 'This carry follows the AND and OR gates.';
   return {
-    label, result, changed, note: [...changes, reason].join(' '),
+    label, carry, sum: binary(word, 4), changed,
+    note: [...changes, reason].join(' '),
     cursor: (step + 0.5) / frames.length * 100 + '%',
   };
 }

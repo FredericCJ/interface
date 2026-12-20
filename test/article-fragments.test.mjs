@@ -37,6 +37,7 @@ const published = {
       'where-the-missing-half-went', 'the-full-adder',
       'why-the-carries-can-share-an-or-gate', 'three-ways-to-handle-a-carry',
       'the-ripple-carry-adder', 'three-experiments',
+      'three-experiments-with-four-bits',
       'why-a-single-wire-per-boundary-suffices', 'how-long-does-a-carry-take',
       'reading-the-trace', 'the-cost-of-width', 'carry-and-signed-overflow',
       'build-a-carry-path', 'beyond-the-ripple', 'further-reading',

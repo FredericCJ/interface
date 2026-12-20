@@ -17,8 +17,8 @@ const strategies = ['Lock each field', 'Lock the pair'];
   <p>R reads, W writes. 1 means request, 2 means limit. Each position
     marks an event, with no time scale. Torque is in N·m.</p>
   <Transport label="Compare two uses of the same mutex" />
-  <p role="status" aria-atomic="true" data-live hidden></p>
-  <div class="lanes">
+  <p role="status" aria-atomic="true" data-live hidden data-play-region></p>
+  <div class="lanes" data-play-region>
     {lanes.map((frames, i) => {
       const final = frames.at(-1)!;
       return <div class="lane" data-lane>

@@ -3,6 +3,38 @@
 
 import assert from 'node:assert/strict';
 import { full as evaluateCell, timing as samples } from '../src/logic/adders.ts';
+import { checkPlayback } from './check-playback.mjs';
+
+async function checkTrials(chain, width) {
+  const details = chain.locator('details.carry-check');
+  const summary = details.locator('summary');
+  const maximum = 2 ** width - 1;
+  async function reveal(label, reason) {
+    assert.equal(await details.getAttribute('open'), null);
+    assert.equal(await summary.innerText(), 'Check ' + label);
+    await summary.press('Enter');
+    const answer = details.locator('p');
+    await answer.waitFor({ state: 'visible' });
+    assert.match(await answer.innerText(), reason);
+  }
+  for (const [key, label, reason] of [
+    ['sign', (maximum >> 1) + ' + 1', /Bit 0 generates/],
+    ['all', maximum + ' + 1', /propagates the carry/],
+    ['none', '2 + 5', /every carry stays low/],
+    ['mid', '5 + 3', /Bits 1 and 2/],
+  ]) {
+    const button = chain.locator('[data-preset=' + key + ']');
+    assert.equal(await button.innerText(), label);
+    assert.ok(await button.evaluate(el =>
+      el.ariaDescribedByElements.some(node => node.innerText.includes('?'))));
+    await button.press('Enter');
+    await reveal(label, reason);
+  }
+  await chain.locator('[data-index="1"] [data-flip=b]').press('Enter');
+  await reveal('5 + 1', /Bit 1 now has two zeros/);
+  await chain.locator('[data-cin]').press('Enter');
+  assert.ok(await details.isHidden(), 'Stale check after editing carry in');
+}
 
 async function inspectWhilePaused(page, chain, width) {
   const stage = i => chain.locator(`[data-index="${i}"] [data-inspect]`);
@@ -78,13 +110,21 @@ async function compareRows(page, panel) {
     }
     assert.equal(await panel.locator('.chosen [data-source]').innerText(),
       cell.g ? 'First (G)' : cell.h ? 'Second (H)' : 'Neither');
+    assert.equal(await panel.locator('.pick .mark:visible').count(), 1);
+    assert.ok(await row(i).locator('.mark').isVisible());
+    assert.ok(await panel.locator('.path:empty').evaluateAll(paths =>
+      paths.length === 7 && paths.every(el =>
+        getComputedStyle(el, '::after').content === 'none')));
   }
   const gutter = await page.addStyleTag({ content:
     'html {scrollbar-gutter:stable} ::-webkit-scrollbar {width:15px}' });
-  for (const width of [1600, 1363, 390, 320]) {
+  for (const [width, enlarged, forced] of [
+    [1600], [1363], [390], [320], [390, true], [320, true], [320, true, true],
+  ]) {
     const height = width === 1363 ? 936 : width <= 390 ? 690 : 900;
     await page.setViewportSize({ width, height });
-    if (width === 320) await page.evaluate(() => {
+    if (forced) await page.emulateMedia({ forcedColors: 'active' });
+    if (enlarged) await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%';
     });
     await page.evaluate(() => document.fonts.ready);
@@ -94,15 +134,23 @@ async function compareRows(page, panel) {
       const choice = row(i);
       await choice.evaluate((el, block) => el.scrollIntoView({ block }), edge);
       const before = await choice.boundingBox();
+      const name = i ? 'Use A 1, B 1, carry in 1' : 'Use A 0, B 0, carry in 0';
+      const action = panel.getByRole('button', { name, exact: true });
+      assert.equal(await action.getAttribute('aria-pressed'), 'false');
       if (edge === 'end') await choice.click();
       else await choice.press('Enter');
       const after = await choice.boundingBox();
-      assert.ok(Math.abs(after.y - before.y) <= 1 && after.y >= 0
-        && after.y + after.height <= height, 'Row moved at ' + width);
+      const top = await page.locator('.mast').evaluate(el =>
+        el.getBoundingClientRect().bottom);
+      assert.ok(Math.abs(after.y - before.y) <= 1 && after.y >= top
+        && after.y + after.height <= height,
+        `Row ${i} moved at ${width} / ${edge} from ${before.y} to ${after.y}`);
       assert.ok(await choice.evaluate(el => el === document.activeElement));
+      assert.equal(await action.getAttribute('aria-pressed'), 'true');
+      assert.ok(await action.locator('.mark').isVisible());
       const back = panel.getByRole('link', { name: 'View updated circuit' });
       const box = await back.boundingBox();
-      assert.ok(box.y >= 0 && box.y + box.height <= height,
+      assert.ok(box.y >= top && box.y + box.height <= height,
         'Return link visible by selected row at ' + width);
       await back.press('Enter');
       assert.ok(await panel.locator('#full-adder-circuit')
@@ -115,6 +163,7 @@ async function compareRows(page, panel) {
       }
     }
   }
+  await page.emulateMedia({ forcedColors: 'none' });
   await page.evaluate(() => document.documentElement.style.fontSize = '');
   await gutter.evaluate(el => el.remove());
   await page.setViewportSize(initial);
@@ -143,13 +192,24 @@ export async function checkAdders(page) {
   assert.equal(await extra.count(), 0);
 
   // The data cells are inert. Only the named button changes the inputs.
-  const row = half.locator('[data-row="1"]');
+  const row = half.locator('[data-row="3"]');
   await row.locator('td').first().click();
-  assert.equal(await half.locator('.chosen').getAttribute('data-row'), '3');
-  await row.getByRole('button', { name: 'Use A 0, B 1' }).press('Space');
-  const selected = row.getByRole('button', { name: 'Selected A 0, B 1' });
+  assert.equal(await half.locator('.chosen').getAttribute('data-row'), '1');
+  const reason = page.locator('details').filter({ has:
+    page.getByText('Check why OR fails', { exact: true }),
+  });
+  assert.equal(await reason.getAttribute('open'), null);
+  const example = reason.getByText('1 + 1 = 10', { exact: true });
+  assert.ok(await example.isHidden());
+  const selected = row.getByRole('button', { name: 'Use A 1, B 1' });
+  await selected.press('Space');
   assert.ok(await focused(selected));
   assert.equal(await selected.getAttribute('aria-pressed'), 'true');
+  assert.equal(await half.locator('.chosen').getAttribute('data-row'), '3');
+  await reason.locator('summary').press('Enter');
+  assert.ok(await example.isVisible());
+  await reason.locator('summary').press('Enter');
+  await half.getByRole('button', { name: 'Use A 0, B 1' }).press('Space');
   assert.equal(await half.locator('.chosen').getAttribute('data-row'), '1');
   assert.match(await half.locator('[data-change]').innerText(), /A changed/);
   const note = half.locator('[data-explain]');
@@ -190,8 +250,11 @@ export async function checkAdders(page) {
   assert.match(await note.innerText(), /S = 0.*C = 1/);
 
   await compareRows(page, full);
+  await checkTrials(chain, 4);
   await inspectWhilePaused(page, chain, 4);
   await chain.locator('[data-width]').selectOption('8');
+  assert.ok(await chain.locator('.carry-check').isHidden());
+  await checkTrials(chain, 8);
   await inspectWhilePaused(page, chain, 8);
   assert.equal(await chain.locator('.slice:visible button').count(), 24);
   await chain.getByRole('link', { name: 'Skip to playback' }).press('Enter');
@@ -204,6 +267,7 @@ export async function checkAdders(page) {
 
   await checkTiming(page, timing);
   await checkPrintAndStep(page, chain, full, timing);
+  await checkPlayback(page);
   console.log('V04 V08 adder states, focus, shortcut and traces passed');
 }
 
@@ -260,6 +324,58 @@ async function checkPrintAndStep(page, chain, full, timing) {
   assert.equal(await slider.inputValue(), '3');
 }
 
+// Keep both carry-and-sum readings in sight while stepping across
+// the final edge. At 200% the fields may stack with explicit labels.
+async function checkTimingReadouts(page, timing, results) {
+  const viewport = page.viewportSize();
+  const previous = timing.locator('[data-prev]');
+  const next = timing.locator('[data-next]');
+  for (const [width, height, enlarged] of [
+    [320, 780], [390, 844], [1920, 900], [320, 780, true],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const zoom = enlarged && await page.addStyleTag({
+      content: 'html { font-size: 200% !important; }',
+    });
+    await page.evaluate(() => document.fonts.ready);
+    await previous.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    for (const [control, tick] of [[previous, 7], [next, 8]]) {
+      await control.press('Enter');
+      assert.ok(await control.evaluate(el => el === document.activeElement));
+      const target = await control.boundingBox();
+      assert.ok(target.width >= 44 && target.height >= 44);
+      assert.equal(await timing.locator('[data-tick]').innerText(), 't = ' + tick);
+      const carry = tick === 7 ? '0' : '1';
+      if (enlarged) {
+        const fields = results.locator('span:visible');
+        assert.deepEqual(await fields.allInnerTexts(), [
+          'Carry out', carry, 'Sum', '0000', 'Carry out', '0', 'Sum', '1100',
+        ]);
+        assert.ok(await fields.evaluateAll(spans => spans.every(el =>
+          el.scrollWidth <= el.clientWidth)));
+      } else {
+        assert.deepEqual(await results.allInnerTexts(),
+          [carry + ' | 0000', '0 | 1100']);
+        const visible = await timing.evaluate(el => {
+          const mast = document.querySelector('.mast').getBoundingClientRect();
+          const group = el.querySelectorAll(
+            '[data-prev], [data-next], [data-tick], .readout');
+          return [...group].every(node => {
+            const rect = node.getBoundingClientRect();
+            return rect.top >= mast.bottom && rect.bottom <= innerHeight;
+          });
+        });
+        assert.ok(visible, 'Timing controls and both results at ' + width);
+        assert.ok(await results.evaluateAll(values => values.every(el =>
+          el.querySelector('[data-carry]').offsetTop ===
+          el.querySelector('[data-sum]').offsetTop)), 'Split result at ' + width);
+      }
+    }
+    if (zoom) await zoom.evaluate(el => el.remove());
+  }
+  await page.setViewportSize(viewport);
+}
+
 async function checkTiming(page, timing) {
   const scrub = timing.locator('input[type=range]');
   const select = timing.locator('.input-bar select');
@@ -299,13 +415,12 @@ async function checkTiming(page, timing) {
     }
   }
 
-  assert.deepEqual(await results.allInnerTexts(), [
-    't = 8 · C4 | S = 1 | 0000', 't = 8 · C4 | S = 0 | 1100',
-  ]);
+  assert.equal(await timing.locator('[data-tick]').innerText(), 't = 8');
+  assert.deepEqual(await results.allInnerTexts(), ['1 | 0000', '0 | 1100']);
+  await checkTimingReadouts(page, timing, results);
   await scrub.press('ArrowLeft');
-  assert.deepEqual(await results.allInnerTexts(), [
-    't = 7 · C4 | S = 0 | 0000', 't = 7 · C4 | S = 0 | 1100',
-  ]);
+  assert.equal(await timing.locator('[data-tick]').innerText(), 't = 7');
+  assert.deepEqual(await results.allInnerTexts(), ['0 | 0000', '0 | 1100']);
   for (const operand of ['1', '0', 'both']) {
     await select.selectOption(operand);
     assert.equal(await results.count(), operand === 'both' ? 2 : 1);

@@ -12,6 +12,7 @@ import { checkMail } from './check-mail.mjs';
 import { checkNumbers } from './check-numbers.mjs';
 import { checkQuality, checkQualityFallback } from './check-quality.mjs';
 import { checkNavigation } from './check-navigation.mjs';
+import { checkReading } from './check-reading.mjs';
 import { measurePlates } from './check-plates.mjs';
 import { measureFigures } from './check-figure-briefs.mjs';
 import { readBriefs } from './figure-briefs.mjs';
@@ -382,6 +383,21 @@ async function review(browser, base, display, theme) {
         for (const problem of spaced.problems) {
           failures.push(where + ' spacing ' + problem);
         }
+        if (enlarge && viewport.width === 320 && article === 'binary-adders'
+          && state === 'initial') {
+          // Reserve the additional width a classic scrollbar takes from
+          // the layout even when the browser uses overlay scrollbars.
+          const gutter = await page.evaluate(() =>
+            innerWidth - document.documentElement.clientWidth);
+          await page.setViewportSize({ ...viewport, width: 305 + gutter });
+          await page.evaluate(settleLayout, true);
+          assert.equal(await page.evaluate(() =>
+            document.documentElement.clientWidth), 305);
+          const narrow = await page.evaluate(measureLayout, { spaced: true });
+          assert.deepEqual(narrow.problems, [], where + ' spacing with scrollbar');
+          await checkBriefs(page, route, where + ' spacing with scrollbar');
+          await page.setViewportSize(viewport);
+        }
         await style.evaluate(el => el.remove());
       }
     }
@@ -458,13 +474,19 @@ async function review(browser, base, display, theme) {
         const selected = page.locator('.timing .ticks .now:visible');
         assert.deepEqual(await selected.allInnerTexts(), ['7', '7']);
         const results = page.locator('.timing [data-result]:visible');
-        assert.deepEqual(await results.allInnerTexts(), [
-          't = 7 · C4 | S = 0 | 0000', 't = 7 · C4 | S = 0 | 1100',
-        ]);
+        const tick = page.locator('#timing-diagram [data-tick]:visible');
+        assert.equal(await tick.innerText(), 't = 7');
+        assert.deepEqual(await results.locator('[data-carry]').allInnerTexts(),
+          ['0', '0']);
+        assert.deepEqual(await results.locator('[data-sum]').allInnerTexts(),
+          ['0000', '1100']);
         await check('timing cursor');
         await page.locator('.timing .input-bar select').selectOption('1');
-        assert.deepEqual(await results.allInnerTexts(),
-          ['t = 7 · C4 | S = 0 | 1100']);
+        assert.equal(await tick.innerText(), 't = 7');
+        assert.deepEqual(await results.locator('[data-carry]').allInnerTexts(),
+          ['0']);
+        assert.deepEqual(await results.locator('[data-sum]').allInnerTexts(),
+          ['1100']);
         await check('second timing operand');
       }
     }
@@ -568,6 +590,7 @@ try {
   server = await preview({ server: { host: '127.0.0.1' }, logLevel: 'silent' });
   const base = 'http://127.0.0.1:' + server.port + '/interface/';
   await checkNavigation(browser, base);
+  await checkReading(browser, base);
   for (const [id, exercise] of [
     ['binary-adders', checkAdders],
     ['a-number-in-bits', checkNumbers],

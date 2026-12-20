@@ -24,9 +24,11 @@ test('trace readouts reveal only the bits that have reached the output', () => {
   const lastSum = timeReading(trace, trace.length - 2);
   const carry = timeReading(trace, trace.length - 1);
   assert.match(lastSum.note, /S3 falls to 0/);
-  assert.equal(lastSum.result, 't = 7 · C4 | S = 0 | 0000');
+  assert.deepEqual([lastSum.label, lastSum.carry, lastSum.sum],
+    ['t = 7', 0, '0000']);
   assert.match(carry.note, /C4 rises to 1/);
-  assert.equal(carry.result, 't = 8 · C4 | S = 1 | 0000');
+  assert.deepEqual([carry.label, carry.carry, carry.sum],
+    ['t = 8', 1, '0000']);
   assert.equal(carry.cursor, '95%');
 });
 
@@ -118,10 +120,19 @@ test('both timing tables and the stage descriptions exist before scripts', () =>
 test('the article includes complete truth tables and solved examples without JavaScript', () => {
   const html = readFileSync('dist/articles/binary-adders/index.html', 'utf8');
   assert.equal(html.match(/data-row="/g)?.length, 12);
-  for (const example of ['0111 + 0001 = 1000', '1 + 1 = 10₂', '1 + 0 + 1 = 10₂',
-    '0111 + 0001 + 0 = 0 | 1000', 't = 8 · C4 | S = 1 | 0000', '1011 + 0001']) {
+  for (const example of ['0111 + 0001 = 1000', '0 + 1 = 01₂', '1 + 0 + 1 = 10₂',
+    '1011 + 0001']) {
     assert.ok(html.includes(example), example);
   }
+  // The chain keeps the carry and sum in a separate unbroken span.
+  const chain = html.match(/<figure[^>]*id="carry-chain".*?<strong[^>]*data-result[^>]*>(.*?)<\/strong>/s);
+  assert.equal(chain[1].replace(/<[^>]+>/g, '').trim(), '0111 + 0001 + 0 = 0 | 1000');
+  const outputs = html.match(/<figure[^>]*id="timing-diagram".*?<\/figure>/s)[0];
+  const values = outputs.matchAll(/data-(tick|carry|sum)\b[^>]*>([^<]+)/g);
+  assert.deepEqual([...values].map(([, field, value]) => [field, value]), [
+    ['tick', 't = 8'], ['carry', '1'], ['sum', '0000'],
+    ['carry', '0'], ['sum', '1100'],
+  ]);
 });
 
 test('the two words distinguish a transient twelve from a settled one', () => {

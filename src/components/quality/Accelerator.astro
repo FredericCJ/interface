@@ -8,7 +8,7 @@ import { flight, stages } from '../../logic/quality/beam';
 <Panel id="accelerator-path" number={2} kind="trace"
   title="How many times does an electron pass through the tube?"
   hint="Choose Trace from start. Follow the dot from the gun to the head.">
-  <div class="linac">
+  <div class="linac" data-play-region>
     <div class="labels">
       <b><span>Exit magnet</span><span>Bend</span></b>
       <b><span>Electron gun</span><span>Gun</span></b>
@@ -70,7 +70,8 @@ import { flight, stages } from '../../logic/quality/beam';
     <Transport label="Follow the electrons" />
     <button type="button" data-reset>Reset</button>
   </div>
-  <p class="q-result" role="status" aria-atomic="true" data-live hidden>
+  <p class="q-result" role="status" aria-atomic="true" data-live hidden
+    data-play-region>
     {flight.at(-1)}
   </p>
   <ol class="q-steps q-fallback">

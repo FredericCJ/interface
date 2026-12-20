@@ -86,17 +86,15 @@ $$
 </div>
 </div>
 
-I use low for a signal at 0 and high for a signal at 1. With both
-inputs low, both outputs must be zero. With one high, we have a single
-unit to write under the line. With both high, we exchange the pair and
-have nothing left over. Read the carry before the sum and you get `00`, `01`
-or `10`.
+I use low for a signal at 0 and high for a signal at 1. Read the
+carry before the sum. With inputs `01` there’s a single unit to
+write under the line, so the two output bits read `01` as well.
 
 ### Which row rules out OR?
 
 Suppose I use an OR gate for $S$. It gives a 1 whenever at least one
-input is high. Which of the four rows in the truth table would I get
-wrong?
+input is high. Which of the four rows would I get wrong? Predict
+the sum bit in each row, then compare it with the table.
 
 <div class="inspect-first">
 
@@ -104,8 +102,12 @@ wrong?
 
 <div class="explain">
 
-The last one. With two high inputs the carry alone accounts for the
-whole sum. An OR gate would leave an extra 1 behind and give us
+<details>
+<summary>Check why OR fails</summary>
+
+Look at the row with $A = B = 1$. In binary, `1 + 1 = 10`.
+The carry alone accounts for the whole sum.
+An OR gate would leave an extra 1 behind and give us
 `11`, or three. The **exclusive OR** gate (XOR) gives a 1 when
 exactly one of its two inputs is high. An **AND** gate detects the
 pair. These two gates make a [half adder][half].
@@ -117,10 +119,11 @@ C &= A \land B
 \end{aligned}
 $$
 
-Here $\oplus$ means XOR and $\land$ means AND. Trace the wires from
-left to right. A dot marks a connection. Wires that cross with a
-gap stay separate. Each gate has both inputs available and can work
-independently of the other.
+</details>
+
+Trace the wires from left to right. A dot marks a connection.
+Wires that cross with a gap stay separate. Each gate has both
+inputs available and can work independently of the other.
 
 ### The same two inputs give different sums
 
@@ -162,6 +165,8 @@ I can do this addition in two instalments. The first half adder adds
 $A$ and $B$, giving a provisional sum $P$ and a carry $G$. The second
 adds the incoming carry to $P$, giving the sum bit $S$ and another
 possible carry $H$.
+
+I write $\oplus$ for exclusive OR (XOR) and $\land$ for AND.
 
 </div>
 <div class="exhibit">
@@ -308,43 +313,13 @@ For seven plus one, set $C_0 = 0$. We could use a half adder at bit 0
 if that input were always zero. A full adder lets us connect another
 word below this one and take its final carry as our $C_0$.
 
-### Three experiments with four bits
+### Four experiments with four bits
 
-<div class="pair">
-<div class="explain">
-
-Start at bit 0, on the right in the horizontal layout or at the top
-in the vertical one. Follow the carry arrows. The bar in the result
-separates the final carry from the stored word. Open **Inside bit**
-to inspect the gates at the selected stage.
-
-1. **Seven plus one.** Start with `0111 + 0001`. Where does the
-   carry stop? Trace it from bit 0 to check.
-2. **Fifteen plus one.** Change just bit 3 of $A$ to 1. Will the
-   carry get through?
-3. **Five plus three.** Select `5 + 3`. Look at the operand pairs in
-   columns 1 and 2. What will happen if you clear bit 1 of $B$?
-
-</div>
+Start with `0111 + 0001`. In each addition, follow the arrows
+from bit 0, on the right in a row or at the top of a stack.
+The bar in the result separates the final carry from the stored word.
 
 <Chain />
-
-</div>
-
-<details>
-<summary>Check the three results</summary>
-
-1. **Seven plus one.** Bit 0 generates. Bits 1 and 2 propagate.
-   Bit 3 kills. The carry into bit 3 becomes the eights digit,
-   giving `0 | 1000`.
-2. **Fifteen plus one.** The same carry now meets another eight.
-   Bit 3 propagates and we get `1 | 0000`. The final 1 weighs sixteen.
-3. **Five plus three.** In `0101 + 0011` the two pairs are in
-   opposite orders. Both propagate, giving eight again. Clearing bit 1
-   of $B$ turns the pair in that column into two zeros. It kills the
-   carry. Bit 2 keeps its four and the result is `0110`, or six.
-
-</details>
 
 For a longer path, select eight bits and add 255 to zero. Raise
 $C_0$. Every pair propagates, so all eight sum bits fall to zero and
@@ -447,7 +422,11 @@ for −8. The second row adds −1 to one and gives exactly zero.
 **Signed overflow occurs in the first row alone.** The carry out
 is high in the second row alone.
 
+<div class="pair">
+<div class="explain">
+
 To build an [overflow detector][overflow], look at the sign column.
+Compare the carry arriving there with the one leaving it.
 
 - Opposite signs propagate the carry. The two carries agree and
   the sum is in range.
@@ -458,14 +437,29 @@ To build an [overflow detector][overflow], look at the sign column.
   makes the result nonnegative. Again the carries disagree precisely
   when we overflow.
 
-<div class="pair">
-<div class="explain">
-
 One XOR gate comparing the carries into and out of the sign column
 gives the signed overflow flag $V$.
 
 </div>
 <div class="exhibit">
+
+<Comparison
+  caption="When do the carries disagree?"
+  columns={[
+    ['Sign bits', 'start'],
+    ['Carry in', 'center'],
+    ['Carry out', 'center'],
+    ['Overflow', 'center'],
+  ]}
+  rows={[
+    ['01 or 10', '0', '0', 'No'],
+    ['01 or 10', '1', '1', 'No'],
+    ['Both 0', '0', '0', 'No'],
+    ['Both 0', '1', '0', 'Yes'],
+    ['Both 1', '0', '1', 'Yes'],
+    ['Both 1', '1', '1', 'No'],
+  ]}
+/>
 
 $$
 V = C_{n-1} \oplus C_n
@@ -604,7 +598,13 @@ $$
 <div class="pair">
 <div class="explain">
 
-Substitute the first line into the second.
+Substitute the first line into the second. The first two terms
+say when the block generates its own carry. Either the fours
+generate one, or the twos generate one and the fours pass it on.
+
+The last term tells me when a carry from the ones gets through.
+Both stages have to propagate it. Look for $C_2$ in the new
+expression. Where did it go?
 
 </div>
 <div class="exhibit">
@@ -619,14 +619,12 @@ $$
 </div>
 </div>
 
-The first two terms say when the block generates its own carry.
-Either the fours generate one, or the twos generate one and the
-fours pass it on. The block propagates an incoming carry when both
-stages propagate. We can calculate those two facts from the operand
-bits while the ones column is still working out $C_1$. There is no
-$C_2$ in the new expression.
+We’ve replaced $C_2$ with an expression in $G_1$, $P_1$ and $C_1$.
+The block can work out whether it generates or propagates from
+the operand bits while the ones column is still working out $C_1$.
+This is [carry lookahead][groups].
 
-This is [carry lookahead][groups]. The [SN74LS283][ti] from Texas
+The [SN74LS283][ti] from Texas
 Instruments implements lookahead across four bits. We can also
 combine adjacent groups by the same rule. A balanced tree doubles
 the span of a group at each level. [Parallel-prefix adders][brent]

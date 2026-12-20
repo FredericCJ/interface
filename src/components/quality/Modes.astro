@@ -10,7 +10,7 @@ const solved = headFrame(heads.length - 1);
 <Panel id="treatment-modes" number={3} kind="trace"
   title="Which treatment still uses electrons beyond the turntable?"
   hint="Choose Trace from start. Compare the paths at the target and magnets.">
-  <div class="modes">
+  <div class="modes" data-play-region>
     {[false, true].map(xray =>
       <div class="mode">
         <b>{xray ? 'X-ray mode' : 'Electron mode'}</b>
@@ -75,7 +75,8 @@ const solved = headFrame(heads.length - 1);
     <Transport label="Compare both treatment paths" />
     <button type="button" data-reset>Reset</button>
   </div>
-  <p class="q-result" role="status" aria-atomic="true" data-live hidden>
+  <p class="q-result" role="status" aria-atomic="true" data-live hidden
+    data-play-region>
     {heads.at(-1)}
   </p>
   <ol class="q-steps q-fallback">

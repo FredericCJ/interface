@@ -12,7 +12,7 @@ interface Props { fullAdder?: boolean }
 const { fullAdder = false } = Astro.props;
 const label = fullAdder ? 'Full adder' : 'Half adder';
 const keys = fullAdder ? ['A','B','Cin'] : ['A','B'];
-const initial = fullAdder ? 5 : 3;
+const initial = fullAdder ? 0b101 : 0b01;
 const rows = Array.from({ length: fullAdder ? 8 : 4 }, (_, i) =>
   full(bit(i, keys.length - 1), bit(i, keys.length - 2),
     fullAdder ? bit(i, 0) : 0));
@@ -48,7 +48,7 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
       </div>
       <Circuit cell={r} {fullAdder} />
       <Transport label={label + ' evaluation'} singleStep={!fullAdder} />
-      <div class="explanation" role="status">
+      <div class="explanation" role="status" data-play-region>
         <span data-change hidden={!fullAdder} aria-hidden={fullAdder || undefined}>
           {fullAdder && 'Inputs 101'}
         </span>
@@ -79,7 +79,8 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
               <td data-choice hidden>
                 <div class:list={{ pick: fullAdder }}>
                   <button type="button" aria-pressed={i === initial}>
-                    <span>{i === initial ? 'Selected' : 'Use'}</span>
+                    <span>Use</span>
+                    <span class="mark" aria-hidden="true"></span>
                     <span class="sr-only">A {a}, B {b}{fullAdder &&
                       ', carry in ' + cin}</span>
                   </button>
@@ -158,8 +159,6 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
         const btn = row.querySelector('button')!;
         row.classList.toggle('chosen', i === selected);
         btn.setAttribute('aria-pressed', String(i === selected));
-        btn.querySelector('span')!.textContent =
-          i === selected ? 'Selected' : 'Use';
       });
       run.reset();
     }
@@ -176,6 +175,21 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
 <style>
   .operation, .choices { container-type: inline-size; }
   .truth { max-inline-size: 56rem; }
+  .truth button {
+    display: inline-grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0;
+    justify-items: center;
+  }
+  .truth button > span:first-child { grid-column: 2; }
+  .mark {
+    inline-size: .44em;
+    block-size: .78em;
+    border: solid currentColor;
+    border-width: 0 .15em .15em 0;
+    transform: translateY(-.1em) rotate(45deg);
+  }
+  [aria-pressed=false] .mark { visibility: hidden; }
   /* Keep a fixed space beside every action. Choosing a row must never
      displace that button, even at the bottom edge of a phone screen. */
   .experiment .truth [data-choice] { width: 56%; }
@@ -198,7 +212,6 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
     white-space: pre-line;
     visibility: hidden;
   }
-  .path:empty::after { content: '?'; grid-area: 1 / 1; }
   [data-feedback] a {
     display: grid;
     align-content: center;
@@ -207,9 +220,18 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
   }
   [data-feedback] a > span { text-decoration: underline; }
   [data-source] { font-weight: inherit; color: var(--result); }
-  @container (width < 21rem) {
-    .pick [aria-pressed=true] span:first-child { display: none; }
-    .pick [aria-pressed=true]::before { content: 'Set'; }
+  @container (width < 24rem) {
+    .pick button {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr auto 1fr;
+    }
+    .pick button > span:first-child { grid-area: 2 / 1; }
+    .pick .mark { grid-area: 3 / 1; }
+  }
+  @media (forced-colors: active) {
+    /* Reserve the selected border so the inputs above the table cannot
+       push a control onto a new line when a different row is chosen. */
+    .input-bar button[aria-pressed=false] { border-width: 4px; }
   }
   @container (max-width: 15rem) {
     .experiment .truth [data-choice] { width: auto; }
