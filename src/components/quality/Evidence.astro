@@ -1,0 +1,133 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+import { acknowledgementTrace } from '../../logic/quality/review';
+
+const reply = acknowledgementTrace('A')[3];
+---
+<Panel id="assurance-thread" number={17} kind="static"
+  title="Which part of the hazard did we test?">
+  <ol class="thread" role="list">
+    <li>
+      <svg viewBox="0 0 48 40" aria-hidden="true">
+        <path d="M2 24v-7l5-2 8-9h14l8 9 8 3v6h-3m-10 0H17m-10 0H2"/>
+        <path d="M12 15h21m-11 0V9"/>
+        <circle cx="12" cy="24" r="4.5"/>
+        <circle cx="37" cy="24" r="4.5"/>
+        <path class="key" d="M3 34h41m-6-4 6 4-6 4"/>
+      </svg>
+      <div>
+        <strong>Hazard H1</strong>
+        Unintended propulsion at the wheels.
+      </div>
+    </li>
+    <li>
+      <svg viewBox="0 0 48 40" aria-hidden="true">
+        <path d="M24 2c5 4 10 5 16 6v8q0 14-16 22Q8 30 8 16V8q9-1 16-6Z"/>
+        <path class="key" d="m16 19 6 6 10-12"/>
+      </svg>
+      <div>
+        <strong>Requirement R1</strong>
+        A reply to a superseded command must never authorise the current one.
+      </div>
+    </li>
+    <li>
+      <svg viewBox="0 0 48 40" aria-hidden="true">
+        <path d="M3 5h15v11H3zM30 5h15v11H30zM10 16v12h7m21-12v12h-7"/>
+        <path class="key" d="m24 19 9 9-9 9-9-9zM21 26h6m-6 4h6"/>
+      </svg>
+      <div>
+        <strong>Design</strong>
+        Store the pending identifier. Compare each reply with it.
+      </div>
+    </li>
+    <li>
+      <svg viewBox="0 0 48 40" aria-hidden="true">
+        <path d="M7 3v34M41 3v34M7 8h34m-6-4 6 4-6 4M7 19h34m-6-4 6 4-6 4"/>
+        <path class="key" d="M41 31H7m6-4-6 4 6 4"/>
+      </svg>
+      <div>
+        <strong>Test T1</strong>
+        Send A, then B. Deliver the reply to A first.
+      </div>
+    </li>
+    <li>
+      <svg viewBox="0 0 48 40" aria-hidden="true">
+        <path d="M30 5h7v32H8V5h7M15 16h10m-10 6h4m-4 6h3"/>
+        <path d="M16 2h13v7H16z"/>
+        <circle cx="33" cy="23" r="9" class="lens"/>
+        <path class="key" d="m39 30 7 7m-17-14 3 3 5-6"/>
+      </svg>
+      <div>
+        <strong>One observation</strong>
+        At step 3 the identity check leaves {reply.guarded}. No restart occurs.
+      </div>
+    </li>
+  </ol>
+</Panel>
+<style>
+  .thread {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 1.25rem;
+  }
+  .thread li {
+    --mark: var(--accent);
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+    position: relative;
+    margin: 0;
+    max-inline-size: 41rem;
+    break-inside: avoid;
+  }
+  .thread li:first-child { --mark: var(--change); }
+  .thread li:nth-child(4) { --mark: var(--math); }
+  .thread li:last-child { --mark: var(--result); }
+  svg {
+    width: 3rem;
+    color: var(--ink);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .key { stroke: var(--mark); stroke-width: 2.5; }
+  .lens { fill: var(--surface); }
+  strong { color: var(--mark); display: block; }
+  .thread li + li::before {
+    content: '';
+    position: absolute;
+    inset-block-start: -.95rem;
+    inset-inline-start: 1.2rem;
+    inline-size: .55rem;
+    block-size: .55rem;
+    border-inline-end: .14rem solid var(--secondary);
+    border-block-end: .14rem solid var(--secondary);
+    transform: rotate(45deg);
+  }
+  @container (width < 16rem) {
+    .thread li { grid-template-columns: 1fr; gap: .35rem; }
+  }
+  @container (min-width: 52rem) {
+    .thread { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .thread li { grid-template-columns: 1fr; gap: .6rem; align-content: start; }
+    .thread li:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 1.2rem;
+      inset-inline: 3.8rem .2rem;
+      border-block-start: .14rem solid var(--secondary);
+    }
+    .thread li + li::before {
+      inset-block-start: 1rem;
+      inset-inline-start: -1.95rem;
+      transform: rotate(-45deg);
+    }
+  }
+</style>

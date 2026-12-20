@@ -115,7 +115,7 @@ package InterfaceVerification {
         doc /*
          * Inspect the entry point, hierarchy, comparison, action and supporting
          * details in full and split windows. Check purpose for each ornament or
-         * motion. On all six articles compare heading rules with the body
+         * motion. On every article compare heading rules with the body
          * edges, numbers with Contents and keyboard order with the intended
          * sequence. Verify that a following paragraph keeps its edge and a
          * centred reflection occupies a whole section. In regular and wide
@@ -686,6 +686,42 @@ package InterfaceVerification {
     }
 
     verification <'IV-RUN'> checkLocalDelivery : CheckLocalDelivery {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckSoftwareQuality {
+        doc /*
+         * Compare historical claims with the reports and reconstruction.
+         * Check the two beam paths, Tyler edit and distinct Yakima mechanism.
+         * Step the shared-state model. For the six abstract orders expect two
+         * mixed snapshots, (+80, 80) and (−10, 20), and no mixed pair under
+         * whole-command exclusion. Verify the coherent outputs of +20 and −10
+         * N·m. Compare the 9 ms and 5 ms finishes with the 6 ms deadline.
+         * Check AUTOSAR assumptions against the cited release. Replay a late
+         * reply and explain why one passing run cannot settle the restart
+         * case. Review the release decision with and without scripts and in
+         * print. Compile executable C examples separately from configured API
+         * illustrations. Check all 18 figures against their briefs.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.softwareQuality.caseHistory;
+            verify InterfaceBaseline::mandatory.softwareQuality.beamPaths;
+            verify InterfaceBaseline::mandatory.softwareQuality.missedEdit;
+            verify InterfaceBaseline::mandatory.softwareQuality.sharedState;
+            verify InterfaceBaseline::mandatory.softwareQuality.torqueSnapshot;
+            verify InterfaceBaseline::mandatory.softwareQuality.mutualExclusion;
+            verify InterfaceBaseline::mandatory.softwareQuality.taskTiming;
+            verify InterfaceBaseline::mandatory.softwareQuality.executionBoundary;
+            verify InterfaceBaseline::mandatory.softwareQuality.currentCommand;
+            verify InterfaceBaseline::mandatory.softwareQuality.releaseEvidence;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::demo;
+        }
+    }
+
+    verification <'IV-SWQ'> checkSoftwareQuality : CheckSoftwareQuality {
         subject candidate : Interface = blog;
     }
 }

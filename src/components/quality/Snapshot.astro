@@ -1,0 +1,318 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+import Transport from '../adders/Transport.astro';
+import { commands, orders, signed, snapshot } from '../../logic/quality/torque';
+
+const fields = ['request', 'limit'] as const;
+const records = [
+  { name: 'Writer', data: 'writer' },
+  { name: 'Shared', data: 'memory' },
+  { name: 'Reader', data: 'copy' },
+] as const;
+---
+<Panel id="torque-snapshot" number={11} kind="live"
+  example="Six orders of reads and writes"
+  title="Which command supplied each field?"
+  hint="Predict the output for RWWR. Select that order, then press Next four
+    times or Resume.">
+  <p>R reads one field. W writes one. Each task accesses the request first
+    and the limit second. A and B identify the source of each value.
+    All torques in N·m.</p>
+  <div class="q-controls orders" role="group" aria-label="Access order"
+    hidden data-live>
+    {orders.map(order =>
+      <button type="button" data-order={order}
+        aria-pressed={order === orders[0]}>{order}</button>
+    )}
+  </div>
+  <Transport label="Step through the selected order" />
+  <div class="copy-lab" data-live hidden>
+    <p class="q-result" role="status" aria-atomic="true">
+      <span data-action></span>{' '}<b data-result></b>
+    </p>
+    <ol class="operations" aria-label="Selected sequence">
+      {Array.from(orders[0]).map(() => <li data-op></li>)}
+    </ol>
+    <div class="bench">
+      <div class="transfer">
+        {records.map(({ name, data }, i) =>
+          <div class="station" data-station={data}>
+            <strong>{name}</strong>
+            {fields.map(field =>
+              <div class="signal" data-field={field}>
+                {i > 0 && <svg viewBox="0 0 40 20" aria-hidden="true">
+                  <path d="M2 10H37M29 3L37 10L29 17"/>
+                  <circle cx="26" cy="10" r="5"/>
+                </svg>}
+                <span class="key">
+                  {field === 'limit' ? 'Limit' : 'Request'}
+                </span>
+                <span class="sample-value">
+                  <b data-origin></b>
+                  <b data-number></b>
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      <div class="meter">
+        <strong>Limited output · N·m</strong>
+        <div class="scale" aria-hidden="true">
+          <svg viewBox="-100 0 200 48">
+            <path class="axis" d="M-80 20H80M-80 14V26M0 10V30M80 14V26"/>
+            <path data-band stroke-dasharray="4 2"/>
+            <path data-bar/>
+            <circle data-point cy="20" r="5"/>
+          </svg>
+          <div class="ticks">
+            <span>−80</span><span>0</span><span>+80</span>
+          </div>
+        </div>
+        <span class="range" data-range></span>
+      </div>
+    </div>
+  </div>
+  <div class="q-fallback">
+    <table>
+      <caption>Reader’s copy after both reads</caption>
+      <thead>
+        <tr><th scope="col">Order</th><th scope="col">Request</th>
+          <th scope="col">Limit</th><th scope="col">Output</th></tr>
+      </thead>
+      <tbody>
+        {orders.map(order => {
+          const { output, copy } = snapshot(order).at(-1)!;
+          return <tr>
+            <th scope="row">{order}</th>
+            <td><span>Request </span>{copy.request}
+              {' '}{signed(output!.request)}</td>
+            <td><span>Limit </span>{copy.limit} {output!.limit}</td>
+            <td><span>Output </span>{signed(output!.value)}
+              {output!.mixed && <strong> · Mixed</strong>}</td>
+          </tr>;
+        })}
+      </tbody>
+    </table>
+    <p>In RWWR the reader takes A’s request of {signed(commands.A.request)}.
+      The writer replaces both fields. When the reader returns it gets
+      B’s limit of {commands.B.limit}.</p>
+  </div>
+</Panel>
+<script>
+  import { player } from '../adders/player';
+  import { conclusion, fieldValue, snapshot } from '../../logic/quality/torque';
+  import type { Order } from '../../logic/quality/torque';
+
+  const root = document.querySelector<HTMLElement>('#torque-snapshot');
+  if (root) {
+    const cells = [...root.querySelectorAll<HTMLElement>('[data-station]')];
+    const choices = root.querySelectorAll<HTMLButtonElement>('[data-order]');
+    const steps = root.querySelectorAll<HTMLElement>('[data-op]');
+    const marker = root.querySelector('circle[data-point]')!;
+    const bar = root.querySelector('[data-bar]')!;
+    const band = root.querySelector('[data-band]')!;
+    const range = root.querySelector('[data-range]')!;
+    const status = root.querySelector('[data-action]')!;
+    const summary = root.querySelector<HTMLElement>('[data-result]')!;
+    let order: Order = 'RRWW';
+    let frames = snapshot(order);
+
+    function showOrder() {
+      steps.forEach((el, i) => {
+        el.textContent = frames[i + 1].action;
+        el.dataset.op = order[i];
+      });
+    }
+    showOrder();
+
+    const clock = player(root, 4, (step, forward) => {
+      const current = frames[step];
+      steps.forEach((el, i) => {
+        el.toggleAttribute('data-current', i + 1 === step);
+        if (i + 1 === step) el.setAttribute('aria-current', 'step');
+        else el.removeAttribute('aria-current');
+      });
+      const destination = order[step - 1] === 'R' ? 'copy' : 'memory';
+      for (const cell of cells) {
+        const station = cell.dataset.station;
+        for (const field of ['request', 'limit'] as const) {
+          const source = station === 'writer' ? 'B' : station === 'memory'
+            ? current.memory[field] : current.copy[field];
+          const slot = cell.querySelector(`[data-field="${field}"]`)!;
+          const changed = station === destination && field === current.field;
+          slot.toggleAttribute('data-current', changed);
+          slot.toggleAttribute('data-send', changed && forward);
+          const tag = slot.querySelector<HTMLElement>('[data-origin]')!;
+          tag.textContent = source ?? '';
+          tag.dataset.origin = source ?? '';
+          slot.querySelector('[data-number]')!.textContent =
+            fieldValue(field, source);
+        }
+      }
+      const output = current.output;
+      marker.setAttribute('visibility', output ? 'visible' : 'hidden');
+      if (output) marker.setAttribute('cx', String(output.value));
+      bar.setAttribute('d', output ? 'M0 20H' + output.value : '');
+      if (output) {
+        const { limit } = output;
+        band.setAttribute('d', `M-${limit} 32V40H${limit}V32`);
+        range.textContent = `Limits −${limit} to +${limit}`;
+      } else {
+        band.setAttribute('d', '');
+        range.textContent = 'Limits pending';
+      }
+      status.textContent = current.note;
+      summary.textContent = conclusion(current.copy);
+      summary.toggleAttribute('data-mixed', output?.mixed === true);
+    }, 1900);
+
+    choices.forEach(button => {
+      button.onclick = () => {
+        order = button.dataset.order as Order;
+        frames = snapshot(order);
+        choices.forEach(other =>
+          other.setAttribute('aria-pressed', String(other === button)));
+        showOrder();
+        clock.seek(0);
+      };
+    });
+    root.querySelectorAll<HTMLElement>('[data-live]').forEach(el =>
+      el.hidden = false);
+    root.dataset.enhanced = '';
+  }
+</script>
+<style>
+  .orders [data-order] { font-family: var(--mono); }
+  .operations {
+    list-style-position: inside;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .4rem;
+    line-height: 1.3;
+  }
+  .operations [data-op] {
+    margin: 0;
+    color: var(--accent);
+    padding: .35rem;
+    border-block-start: .2rem solid;
+  }
+  .operations [data-op=W] {
+    color: var(--change);
+    border-block-start-style: dashed;
+  }
+  [data-current] {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+    font-weight: 900;
+    background: var(--paper);
+  }
+  .bench {
+    display: grid;
+    gap: 1rem;
+    align-items: center;
+  }
+  .transfer {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10%;
+    text-align: center;
+  }
+  .station strong { display: block; }
+  .signal {
+    display: grid;
+    position: relative;
+    padding-block: .2rem;
+    margin-block-start: .45rem;
+    border-bottom: var(--rule);
+  }
+  .signal svg {
+    position: absolute;
+    inset-inline-end: 100%;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    width: 37.5%;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    fill: none;
+  }
+  .signal circle { display: none; fill: var(--change); stroke: none; }
+  .signal:has([data-origin=A]) circle { fill: var(--accent); }
+  .signal[data-current] circle { display: block; }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    [data-send] circle { animation: transfer-field .45s ease-out; }
+    @keyframes transfer-field {
+      from { transform: translateX(-21px); }
+    }
+  }
+  .sample-value {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .35rem;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+  }
+  [data-origin] {
+    display: inline-grid;
+    place-items: center;
+    width: 1.55em;
+    height: 1.55em;
+  }
+  [data-origin=A] {
+    color: var(--accent);
+    border: 2px solid;
+    border-radius: 50%;
+  }
+  [data-origin=B] { color: var(--change); border: 2px dashed; }
+  .meter { text-align: center; }
+  .scale { max-width: 18rem; margin: auto; }
+  .scale svg {
+    width: 100%;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    fill: none;
+  }
+  [data-bar], [data-point] { stroke: var(--result); stroke-width: 6; }
+  [data-point] { fill: var(--result); stroke-width: 2; }
+  .ticks {
+    display: grid;
+    grid-template-columns: 1fr 3fr 1fr;
+  }
+  .range { display: block; }
+  [data-result] { color: var(--result); }
+  [data-result][data-mixed], td strong { color: var(--change); }
+  .copy-lab .q-result { margin-block: 0 1rem; min-block-size: 2lh; }
+  caption { text-align: start; font-weight: 700; }
+  td span { display: none; }
+  table { margin-block-end: .75rem; }
+  @container (width >= 48rem) {
+    .bench { grid-template-columns: 3fr 2fr; }
+  }
+  @container (width < 33rem) {
+    .copy-lab .q-result { min-block-size: 3lh; }
+    .operations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    table, tbody, tr, th, td { display: block; }
+    thead { display: none; }
+    td { padding-block: .15rem; }
+    td span { display: inline; }
+  }
+  @container (width < 22rem) {
+    .transfer { gap: 7.5%; }
+    .signal svg { width: 26%; }
+    .sample-value { flex-direction: column; gap: .1rem; }
+    .key { font-weight: 700; }
+  }
+  @container (width < 17rem) {
+    .operations { grid-template-columns: 1fr; }
+    .transfer { display: block; text-align: start; }
+    .station { margin-block: .75rem; }
+    .signal { display: flex; justify-content: space-between; flex-wrap: wrap; }
+    .signal svg { display: none; }
+    .sample-value { flex-direction: row; gap: .25rem; }
+    .ticks { display: flex; justify-content: space-between; flex-wrap: wrap; }
+  }
+</style>

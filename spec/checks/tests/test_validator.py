@@ -83,7 +83,10 @@ class ValidatorTests(unittest.TestCase):
              "Acceptance IF-ACC-07"),
             ("Requirements", "paragraphFactor == 2.0", "paragraphFactor == 1.0",
              "Acceptance IF-QA-06"),
+            ("Requirements", "all six orders of two sequentially",
+             "two orders of two sequentially", "Acceptance IF-SWQ-05"),
             ("Verification", "At 3.5 expect", "At 4.5 expect", "Procedure IV-ADD"),
+            ("Verification", "the 6 ms deadline", "the 5 ms deadline", "Procedure IV-SWQ"),
         ]:
             with self.subTest(message):
                 register = copy / (name + ".csv")

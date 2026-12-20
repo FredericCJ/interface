@@ -1,0 +1,96 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+---
+<Panel id="protective-layers" number={5} kind="static"
+  title="Who can refuse a request for the beam?">
+  <div class="permit">
+    <div class="path">
+      <svg viewBox="0 0 100 70" aria-hidden="true" stroke="currentColor"
+        fill="none" stroke-width="3" stroke-linejoin="round">
+        <rect x="8" y="4" width="84" height="51" rx="8" />
+        <rect x="15" y="11" width="70" height="37" rx="4" />
+        <path d="M41 55v10H27h46-14V55 M25 22l8 6-8 6 M39 34h18" />
+        <path d="M68 34h7" stroke-width="5" />
+      </svg>
+      <strong>Controller</strong>
+      <span>Reports ready</span>
+    </div>
+    <div class="path external">
+      <svg viewBox="0 0 100 70" aria-hidden="true" stroke="currentColor"
+        fill="none" stroke-width="3" stroke-linecap="round">
+        <path d="M8 46a42 42 0 0 1 84 0H8Z M50 5v8 M21 16l6 6m52-6-6 6" />
+        <path d="M50 39l21-15 M25 58h50m-44 7h38" />
+        <circle cx="50" cy="39" r="3" fill="currentColor" />
+      </svg>
+      <strong>Independent check</strong>
+      <span>High preset, target out</span>
+    </div>
+    <div class="gate">
+      <svg viewBox="0 0 120 46" aria-hidden="true" fill="none"
+        stroke="currentColor" stroke-width="4">
+        <path d="M2 33h29m58 0h29M44 29L79 6"/>
+        <circle cx="38" cy="33" r="7" />
+        <circle cx="82" cy="33" r="7" />
+      </svg>
+      <strong>Inhibit</strong>
+      <span>Either path can withhold permission.</span>
+    </div>
+  </div>
+  <p>Proposed safeguard. The second path would need its own evidence
+    of the beam current preset and the physical target position.</p>
+</Panel>
+<style>
+  .permit {
+    display: grid;
+    margin: 1em 0;
+    text-align: center;
+    break-inside: avoid;
+  }
+  .path {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    color: var(--result);
+    padding: .7rem .4rem;
+    position: relative;
+    border-top: var(--rule);
+  }
+  .external { color: var(--change); }
+  .permit svg {
+    display: block;
+    width: min(100%, 4.2rem);
+    margin-block-end: .5rem;
+  }
+  .permit span { color: var(--ink); }
+  .gate {
+    display: grid;
+    justify-items: center;
+    padding: .65rem;
+    background: var(--highlight);
+    border-block: .12rem solid var(--change);
+    color: var(--change);
+  }
+  .gate strong { font-weight: 900; }
+  @container (min-width: 20rem) {
+    .permit { grid-template-columns: 1fr 1fr; }
+    .path { padding-block-end: 2rem; }
+    .path + .path { border-inline-start: var(--rule); }
+    .path::before, .path::after {
+      content: '';
+      position: absolute;
+      inset-inline-start: 50%;
+      border-inline-start: .125rem solid;
+    }
+    .path::before { bottom: .45rem; height: 1rem; }
+    .path::after {
+      bottom: .45rem;
+      width: .6rem;
+      height: .6rem;
+      border-block-end: .125rem solid;
+      transform: translateX(-40%) rotate(-45deg);
+    }
+    .gate { grid-column: 1 / -1; }
+  }
+</style>

@@ -14,7 +14,9 @@ const articles = defineCollection({
     topic: z.string().min(1),
     keywords: z.array(z.string()).default([]),
     inDepth: z.boolean().default(false),
-    drawing: z.enum(['disk', 'printer', 'adder', 'word', 'models', 'mail']).optional(),
+    drawing: z.enum([
+      'disk', 'printer', 'adder', 'word', 'models', 'mail', 'therac',
+    ]).optional(),
   }),
 });
 

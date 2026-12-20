@@ -28,6 +28,10 @@ export function topicDirectory<T extends { data: { topic: string } }>(
 }
 
 const suggestions = new Map<string, [string, string]>([
+  ['therac-25-software-quality', [
+    'c-data-models',
+    'How can C report four gibibytes on one target and zero on another?',
+  ]],
   ['drive-capacity', [
     'c-data-models',
     'What happens when a C program tries to count four gibibytes?',

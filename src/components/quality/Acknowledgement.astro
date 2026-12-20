@@ -1,0 +1,255 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { acknowledgementTrace } from '../../logic/quality/review';
+import Transport from '../adders/Transport.astro';
+import Panel from './Panel.astro';
+
+const events = acknowledgementTrace('A').slice(1);
+const reversed = acknowledgementTrace('B');
+---
+<Panel id="late-reply" number={16} kind="trace"
+  title="Which command did the actuator accept?"
+  example="A late acknowledgement"
+  hint="Press Previous once. Does the reply name the command now pending?">
+  <div class="q-controls" role="group" aria-label="Reply order" data-live hidden>
+    {(['A', 'B'] as const).map(id =>
+      <button type="button" data-first={id} aria-pressed={id === 'A'}>
+        {id} replies first
+      </button>
+    )}
+  </div>
+  <div class="exchange">
+    <div class="sequence">
+      <div class="parties">
+        <b>
+          <svg viewBox="0 0 48 36" aria-hidden="true">
+            <path d="M12 2v6m8-6v6m8-6v6m8-6v6M12 28v6m8-6v6m8-6v6m8-6v6"/>
+            <rect x="5" y="8" width="38" height="20" rx="3"/>
+            <path class="signal" d="M10 20h6v-5h8v5h7v-5h7"/>
+          </svg>
+          Controller
+        </b>
+        <b>
+          <svg viewBox="0 0 48 36" aria-hidden="true">
+            <path d="M7 5h26v26H7a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4Z"/>
+            <path d="M33 10h4v16h-4m4-11h9v6h-9M8 31v3m20-3v3"/>
+            <path class="signal" d="M10 10h16M10 15h16M10 20h16M10 25h16"/>
+          </svg>
+          Actuator
+        </b>
+      </div>
+      <ol aria-label="Message order">
+        {events.map(({ label, message }, i) =>
+          <li class:list={['event', message?.kind]}
+            aria-current={i === events.length - 1 ? 'step' : undefined}>
+            <span class="event-label">{label}</span>
+            <span class="wire" aria-hidden="true"><i></i></span>
+          </li>
+        )}
+      </ol>
+    </div>
+    <div class="receiver" data-live hidden>
+      <Transport label="Play the four messages" />
+      <div role="status" aria-atomic="true">
+        <strong class="arrival" data-arrival></strong>
+        <dl>
+          <div>
+            <dt>Bare ready bit</dt>
+            <dd data-bare></dd>
+          </div>
+          <div>
+            <dt>Identity check</dt>
+            <dd data-guarded></dd>
+          </div>
+        </dl>
+        <p class="q-result" data-note></p>
+      </div>
+    </div>
+  </div>
+  <div class="q-fallback">
+    <p>Sending B clears the ready bit. Both policies wait for B.</p>
+    <p><strong>A replies first.</strong> {events[2].note} {events[3].note}</p>
+    <p><strong>B replies first.</strong> {reversed[3].note}{' '}
+      {reversed[4].note}</p>
+  </div>
+</Panel>
+<script>
+  import { acknowledgementTrace, type Command } from '../../logic/quality/review';
+  import { player } from '../adders/player';
+
+  const fig = document.querySelector<HTMLElement>('#late-reply');
+  if (fig) {
+    const rows = [...fig.querySelectorAll<HTMLElement>('.event')];
+    const choices = fig.querySelectorAll<HTMLButtonElement>('[data-first]');
+    const count = rows.length;
+    let frames = acknowledgementTrace('A');
+    let displayed = count;
+    const bare = fig.querySelector<HTMLElement>('[data-bare]')!;
+    const guarded = fig.querySelector<HTMLElement>('[data-guarded]')!;
+    const arrival = fig.querySelector<HTMLElement>('[data-arrival]')!;
+    const note = fig.querySelector<HTMLElement>('[data-note]')!;
+
+    function render(step: number) {
+      displayed = step;
+      const frame = frames[step];
+      rows.forEach((row, i) => {
+        row.classList.toggle('pending', i + 1 > step);
+        if (i + 1 === step) row.setAttribute('aria-current', 'step');
+        else row.removeAttribute('aria-current');
+      });
+      arrival.textContent = frame.label;
+      bare.textContent = frame.bare;
+      bare.classList.toggle('early', frame.bare !== frame.guarded);
+      guarded.textContent = frame.guarded;
+      note.textContent = frame.note;
+    }
+
+    // Only the marker moves between events. A receiver changes state
+    // when a message arrives. Distance here has no physical time scale.
+    function move(position: number) {
+      const next = Math.floor(position);
+      const fraction = position - next;
+      rows.forEach((row, i) => {
+        const moving = i === next && fraction > 0;
+        row.classList.toggle('moving', moving);
+        if (moving) row.style.setProperty('--progress', fraction * 100 + '%');
+      });
+    }
+
+    const trace = player(fig, count, render, 2100, move);
+    for (const choice of choices) {
+      choice.onclick = () => {
+        for (const item of choices) {
+          item.setAttribute('aria-pressed', String(item === choice));
+        }
+        frames = acknowledgementTrace(choice.dataset.first as Command);
+        rows.forEach((row, i) => {
+          row.querySelector('.event-label')!.textContent = frames[i + 1].label;
+        });
+        // The order can change while already paused on the first reply.
+        const sameStep = displayed === 3;
+        trace.seek(3);
+        if (sameStep) render(3);
+      };
+    }
+    fig.querySelectorAll<HTMLElement>('[data-live]').forEach(el => {
+      el.hidden = false;
+    });
+    fig.dataset.enhanced = '';
+    fig.dataset.ready = '';
+  }
+</script>
+<style>
+  .exchange {
+    display: grid;
+    gap: 1rem;
+    align-items: start;
+  }
+  .exchange > * { min-width: 0; }
+  .parties {
+    display: flex;
+    gap: .5rem;
+    justify-content: space-between;
+  }
+  .parties b {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    text-align: center;
+    min-width: 0;
+  }
+  .parties svg {
+    width: min(3rem, 100%);
+    margin-bottom: .25rem;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .signal { stroke: var(--result); }
+  .sequence ol {
+    list-style: none;
+    margin: .4rem clamp(.5rem, 7cqi, 2.25rem) 0;
+    padding: 0 0 .8rem;
+    border-inline: .12rem solid var(--rule-ink);
+  }
+  .sequence .event {
+    position: relative;
+    text-align: center;
+    color: var(--accent);
+    padding-top: .8rem;
+    margin: 0;
+    font-weight: 700;
+  }
+  .sequence .reply { color: var(--math); }
+  .event.pending { color: var(--secondary); font-weight: 400; }
+  .event-label { padding: .125rem .35rem; }
+  [aria-current] .event-label {
+    font-weight: 900;
+    background: var(--highlight);
+    border-inline: .14rem solid;
+    box-decoration-break: clone;
+  }
+  .wire {
+    position: relative;
+    display: block;
+    height: 0;
+    margin-top: .75rem;
+    border-top: .125rem solid;
+  }
+  .reply .wire { border-top-style: dashed; transform: scaleX(-1); }
+  .wire::after {
+    content: '';
+    position: absolute;
+    right: .2rem;
+    top: -.0625rem;
+    width: .6rem;
+    height: .6rem;
+    border: solid currentColor;
+    border-width: .15rem .15rem 0 0;
+    transform: translateY(-50%) rotate(45deg);
+  }
+  .wire i {
+    position: absolute;
+    top: -.0625rem;
+    left: clamp(.45rem, var(--position, 0%), 100% - 1.3rem);
+    transform: translate(-50%, -50%);
+    width: .55rem;
+    height: .55rem;
+    border: .125rem solid;
+    background: var(--surface);
+    border-radius: 50%;
+  }
+  .moving .wire i, [aria-current] .wire i {
+    width: .85rem;
+    height: .85rem;
+    background: currentColor;
+    outline: .125rem solid var(--surface);
+  }
+  .moving .wire i { --position: var(--progress); }
+  [aria-current] .wire i { --position: 100%; }
+  .arrival {
+    display: block;
+    margin-block: .9rem .5rem;
+    font-size: 1.15rem;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    margin: 0 0 .8rem;
+    gap: .55rem;
+  }
+  dl div { border-block-start: var(--rule); padding-block-start: .3rem; }
+  dd { color: var(--result); margin: 0; font-weight: 900; }
+  dd.early { color: var(--change); }
+  .q-fallback p + p { margin-block-start: .5em; }
+  @container (min-width: 45rem) {
+    .exchange { grid-template-columns: 2fr 3fr; gap: 2rem; }
+  }
+  @media print {
+    .exchange { display: block; }
+    .sequence .event { padding-top: .5rem; }
+  }
+</style>

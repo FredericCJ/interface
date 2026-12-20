@@ -1,0 +1,191 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+import { initialCopy, memoryExample } from '../../logic/quality/shared';
+const [, edited, refreshed] = memoryExample;
+---
+<Panel id="shared-memory" number={6} kind="live" title="Which value changes?"
+  example="Shared request and private copy"
+  hint="Check holds A. Choose Write B. Does Check’s copy change?">
+  <div class="registers">
+    <div class="store">
+      <strong>Shared request</strong>
+      <b data-register="request">{initialCopy.request}</b>
+      <span data-was="request" hidden data-live></span>
+    </div>
+    <div class="bridge" aria-hidden="true">
+      <span>Read</span>
+      <i></i>
+    </div>
+    <div class="store">
+      <strong>Check’s copy</strong>
+      <b data-register="copy">{initialCopy.copy}</b>
+      <span data-was="copy" hidden data-live></span>
+    </div>
+  </div>
+  <div class="q-controls" hidden data-live>
+    <button type="button" data-write>Write B</button>
+    <button type="button" data-read>Read again</button>
+    <button type="button" data-reset>Reset</button>
+  </div>
+  <p class="q-result" role="status" aria-atomic="true" data-live hidden>
+    Check copied A from the shared request.
+  </p>
+  <p class="q-fallback">
+    When Edit writes {edited.request}, Check still holds {edited.copy}.
+    Only a new read gives Check a copy of {refreshed.copy}.
+  </p>
+</Panel>
+<script>
+  import { apply, initialCopy } from '../../logic/quality/shared';
+
+  const panel = document.querySelector<HTMLElement>('#shared-memory');
+  if (panel) {
+    const message = panel.querySelector<HTMLElement>('[role=status]')!;
+    const cells = (['request', 'copy'] as const).map(key => ({
+      key,
+      value: panel.querySelector<HTMLElement>(`[data-register=${key}]`)!,
+      last: panel.querySelector<HTMLElement>(`[data-was=${key}]`)!,
+    }));
+    let state = initialCopy;
+    panel.querySelectorAll('[data-live]').forEach(el => {
+      el.removeAttribute('hidden');
+    });
+    panel.querySelector('.q-controls')!.addEventListener('click', event => {
+      const action = (event.target as Element).closest('button')?.dataset;
+      if (!action) return;
+      const previous = state;
+      const reset = 'reset' in action;
+      const write = 'write' in action;
+      state = reset ? initialCopy : apply(state, write ? 'write' : 'read');
+      for (const { key, value, last } of cells) {
+        value.textContent = state[key];
+        value.classList.toggle('revision-b', state[key] === 'B');
+        last.textContent = reset ? '' : 'Was ' + previous[key];
+      }
+      panel.dataset.move = reset ? '' : write ? 'write' : 'read';
+      message.textContent = reset ? 'Reset. Check has a copy of A.'
+        : write ? 'Edit wrote B. Check still holds ' + state.copy + '.'
+        : 'Check read the shared request and copied ' + state.copy + '.';
+    });
+    panel.dataset.enhanced = '';
+    panel.dataset.ready = '';
+  }
+</script>
+<style>
+  .registers {
+    display: grid;
+    grid-template-columns: 1fr;
+    text-align: center;
+    max-inline-size: 38rem;
+    margin-block: 1rem;
+  }
+  .store {
+    display: grid;
+    grid-template-rows: 1fr auto auto;
+    justify-items: center;
+    align-items: end;
+    gap: .4rem;
+    min-inline-size: 0;
+    padding: .65rem .2rem;
+    background: var(--highlight);
+    border-block: var(--rule);
+  }
+  .store b {
+    display: grid;
+    place-items: center;
+    font: 600 1.75rem/1 var(--mono);
+    width: 4rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: var(--paper);
+    background: var(--accent);
+    border: .12rem solid var(--accent);
+  }
+  .store b.revision-b {
+    border-radius: .3rem;
+    background: var(--result);
+    border-color: var(--result);
+  }
+  [data-was] { min-block-size: 1.5em; color: var(--secondary); }
+  .bridge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem;
+    color: var(--math);
+    font-weight: 700;
+    padding-block: .45rem;
+  }
+  .bridge i {
+    height: 2.6rem;
+    width: 0;
+    border-inline-start: 2px solid;
+    position: relative;
+  }
+  .bridge i::after, .bridge i::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    bottom: 0;
+  }
+  .bridge i::after {
+    border-right: .18rem solid;
+    border-bottom: .18rem solid;
+    width: .62rem;
+    height: .62rem;
+    transform: translateX(-50%) rotate(45deg);
+  }
+  @container (min-width: 21rem) {
+    .registers {
+      grid-template-columns: 1fr clamp(6rem, 22cqi, 10rem) 1fr;
+    }
+    .bridge { flex-direction: column; padding: 0 .6rem 1.7rem; }
+    .bridge i {
+      width: 100%;
+      height: 0;
+      border: none;
+      border-top: 2px solid;
+    }
+    .bridge i::after {
+      left: auto;
+      right: 0;
+      bottom: 1px;
+      transform: translateY(50%) rotate(-45deg);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    :global([data-move=read]) .bridge i::before {
+      width: .7rem;
+      height: .7rem;
+      background: currentColor;
+      border-radius: 50%;
+      animation: read-down .38s both;
+    }
+    @container (min-width: 21rem) {
+      :global([data-move=read]) .bridge i::before {
+        bottom: 1px;
+        animation-name: read-across;
+      }
+    }
+    :global([data-move=write]) [data-register=request] {
+      animation: write .3s;
+    }
+  }
+  @keyframes write { 40% { transform: scale(.8); } }
+  @keyframes read-across {
+    from { left: 0; transform: translateY(50%); }
+    to { left: 100%; transform: translate(-100%, 50%) scale(0); }
+  }
+  @keyframes read-down {
+    from { bottom: 100%; transform: translate(-50%, 100%); }
+    to { bottom: 0; transform: translateX(-50%) scale(0); }
+  }
+  @media (forced-colors: active), print {
+    .store b, .store b.revision-b {
+      color: var(--ink);
+      background: var(--paper);
+    }
+  }
+</style>

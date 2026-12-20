@@ -1,0 +1,177 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+import { orders, schedule } from '../../logic/quality/shared';
+
+const reference = schedule('After');
+---
+<Panel id="event-order" number={9} kind="live"
+  title="When does ready refer to the wrong request?"
+  example="Three positions for the edit"
+  hint="Edit writes B and clears ready. Choose Between to move it earlier.">
+  <div class="trial" data-live hidden>
+    <strong>When does Edit run?</strong>
+    <div class="track" data-order="After">
+      {orders.map(order =>
+        <button type="button" data-place={order}
+          aria-pressed={order === reference.order}>{order}</button>
+      )}
+      <div class="rail" aria-hidden="true">
+        <span class="axis"></span><i></i>
+      </div>
+      <span class="read">
+        Check reads <b data-copy>{reference.state.copy}</b>
+      </span>
+      <span class="set">Check sets ready</span>
+    </div>
+    <p class="q-result" role="status" aria-atomic="true">
+      <strong data-outcome>{reference.outcome}</strong> ·
+      Request <b data-request>{reference.state.request}</b> ·
+      Ready <b data-flag>{reference.state.ready ? 'Yes' : 'No'}</b>
+      <span data-note>{reference.note}</span>
+    </p>
+    <div class="q-controls">
+      <button type="button" data-reset>Reset</button>
+      <span data-last></span>
+    </div>
+  </div>
+  <div class="q-fallback">
+    <p>Edit writes B and clears ready in one operation. Move it past
+      each step of Check, keeping the order of those two steps fixed.</p>
+    {orders.map(order => schedule(order)).map(run =>
+      <p class="case">
+        <strong>{run.order}</strong>
+        <span>{run.events.map(event => event.label).join(' → ')}.</span>
+        <b>{run.outcome}.</b> {run.note}
+      </p>
+    )}
+  </div>
+</Panel>
+<script>
+  import { schedule, type Order } from '../../logic/quality/shared';
+  const panel = document.querySelector<HTMLElement>('#event-order');
+  if (panel) {
+    const track = panel.querySelector<HTMLElement>('.track')!;
+    const buttons = track.querySelectorAll<HTMLButtonElement>('button');
+    const last = panel.querySelector<HTMLElement>('[data-last]')!;
+    let current = schedule('After');
+    const show = (order: Order, reset = false) => {
+      if (current.order === order && !reset) return;
+      const { state, outcome } = current;
+      last.textContent = reset ? '' : 'Previous · ' + current.order + ' · ' +
+        outcome + ' · Read ' + state.copy + ' · Ready ' +
+        (state.ready ? 'Yes' : 'No');
+      current = schedule(order);
+      for (const button of buttons) {
+        const selected = button.dataset.place === order;
+        button.setAttribute('aria-pressed', String(selected));
+      }
+      track.dataset.order = order;
+      panel.querySelector('[data-copy]')!.textContent = current.state.copy;
+      panel.querySelector('[data-flag]')!.textContent =
+        current.state.ready ? 'Yes' : 'No';
+      panel.querySelector('[data-outcome]')!.textContent = current.outcome;
+      panel.querySelector('[data-note]')!.textContent = current.note;
+    };
+    for (const button of buttons) {
+      button.onclick = () => show(button.dataset.place as Order);
+    }
+    panel.querySelector<HTMLButtonElement>('[data-reset]')!.onclick =
+      () => show('After', true);
+    panel.querySelector<HTMLElement>('[data-live]')!.hidden = false;
+    panel.dataset.enhanced = '';
+    panel.dataset.ready = '';
+  }
+</script>
+<style>
+  .track {
+    --at: calc(500% / 6);
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: auto 2.6rem auto;
+    margin-block: .65rem 1rem;
+    text-align: center;
+  }
+  .track[data-order=Before] { --at: calc(100% / 6); }
+  .track[data-order=Between] { --at: 50%; }
+  .track button { grid-column: span 2; justify-self: center; }
+  .track button[aria-pressed=true] {
+    background: var(--change);
+    border-color: var(--change);
+  }
+  .rail {
+    grid-column: 1 / -1;
+    position: relative;
+  }
+  .axis {
+    position: absolute;
+    inset: calc(50% - 1px) calc(100% / 6) auto;
+    border-block-start: 2px solid var(--ink);
+  }
+  .rail::before, .rail::after, .rail i {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: calc(100% / 3);
+    transform: translate(-50%, -50%);
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--math);
+    border: 2px solid var(--math);
+    content: '';
+  }
+  .rail::after { left: calc(200% / 3); }
+  .rail i {
+    z-index: 2;
+    left: var(--at);
+    border-radius: 0;
+    background: var(--surface);
+    border: .25rem solid var(--change);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .rail i { transition: left .38s, top .38s; }
+  }
+  .track span { font-weight: 700; color: var(--math); }
+  .read { grid-area: 3 / 2 / auto / 4; }
+  .set { grid-area: 3 / 4 / auto / 6; }
+  [data-outcome] { color: var(--result); }
+  [data-order=Between] + .q-result { border-color: var(--change); }
+  [data-order=Between] + .q-result [data-outcome] { color: var(--change); }
+  [data-note] { display: block; }
+  .trial .q-controls { margin-block-start: 1rem; }
+  [data-last] { flex: 1 1 12rem; color: var(--secondary); }
+  .case { margin-block-start: .9em; break-inside: avoid; }
+  .case strong, .case span { display: block; }
+  .case span { color: var(--math); font-weight: 700; }
+  @container (width < 29rem) {
+    .track {
+      --at: 90%;
+      grid-template-rows: repeat(5, minmax(44px, 1fr));
+      grid-template-columns: 2rem minmax(0, 1fr);
+      text-align: start;
+      align-items: center;
+    }
+    .track[data-order=Before] { --at: 10%; }
+    .track button { grid-column: 2; justify-self: start; }
+    .rail {
+      grid-area: 1 / 1 / 6 / 2;
+      width: 1.2rem;
+      height: 100%;
+    }
+    .axis {
+      inset: 10% auto 10% calc(50% - 1px);
+      border-block: 0;
+      border-inline-start: 2px solid var(--ink);
+    }
+    .rail::before { top: 30%; left: 50%; }
+    .rail::after { top: 70%; left: 50%; }
+    .rail i { top: var(--at); left: 50%; }
+    .read { grid-area: 2 / 2; }
+    .set { grid-area: 4 / 2; }
+  }
+  @media (forced-colors: active) {
+    .rail::before, .rail::after { background: CanvasText; }
+  }
+</style>

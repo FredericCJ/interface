@@ -1,0 +1,236 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+import { commands, signed } from '../../logic/quality/torque';
+
+const layers = [
+  {
+    name: 'Input pair',
+    note: 'SaveDemand reads one Pair value from port DemandIn. ' +
+      'Its implicit RTE input stays stable for this invocation. ' +
+      'The two fields arrived together.',
+  },
+  {
+    name: 'Exclusive area',
+    note: 'CommandArea covers both the write to pending and the copy ' +
+      'out of pending. UseDemand calculates with its private copy after ' +
+      'leaving the area.',
+  },
+  {
+    name: 'OS resource',
+    note: 'In this mapping the RTE uses TorqueResource on one core. ' +
+      'While L holds it, the ceiling keeps H from preempting L. ' +
+      'Another core would need a different protection scheme.',
+  },
+];
+---
+<Panel id="runnable-path" number={14} kind="inspection"
+  title="Where is command B protected?"
+  example="A command through AUTOSAR Classic"
+  hint="Follow command B. Select Exclusive area. Which accesses are covered?">
+  <div class="q-controls" hidden data-live role="group" aria-label="Inspect a layer">
+    {layers.map(({ name }, i) =>
+      <button type="button" aria-pressed={i === 0}>{name}</button>
+    )}
+  </div>
+  <p class="q-result" hidden data-live role="status" aria-atomic="true">
+    {layers[0].note}
+  </p>
+  <div class="layers">
+    <div class="layer">
+      <strong>Input pair</strong>
+      <div class="strip">
+        <div class="node">
+          <code>DemandIn</code>
+          <span>Port</span>
+        </div>
+        <i class="arrow" aria-hidden="true"></i>
+        <div class="pair-value">
+          <code>Pair</code>
+          <span>Request <b>{signed(commands.B.request)} N·m</b></span>
+          <span>Limit <b>{commands.B.limit} N·m</b></span>
+        </div>
+        <i class="arrow" aria-hidden="true"></i>
+        <div class="node">
+          <code>SaveDemand</code>
+          <span>Implicit read</span>
+        </div>
+      </div>
+    </div>
+    <div class="layer">
+      <strong>Exclusive area · <code>CommandArea</code></strong>
+      <div class="strip guarded">
+        <div class="node">
+          <code>SaveDemand</code>
+          <span>Write B</span>
+        </div>
+        <i class="arrow" aria-hidden="true"></i>
+        <div class="storage">
+          <code>pending</code>
+          <span>Shared record</span>
+        </div>
+        <i class="arrow" aria-hidden="true"></i>
+        <div class="node">
+          <code>UseDemand</code>
+          <span>Copy B</span>
+        </div>
+      </div>
+    </div>
+    <div class="layer">
+      <strong>OS resource · one core</strong>
+      <div class="strip">
+        <div class="node">
+          <b>Task L</b>
+          <code>SaveDemand</code>
+        </div>
+        <i class="link" aria-hidden="true"></i>
+        <div class="resource">
+          <svg width="30" height="34" viewBox="0 0 30 34" stroke="currentColor"
+            fill="none" stroke-width="2.5" aria-hidden="true">
+            <rect x="3" y="13" width="24" height="18" rx="3" />
+            <path d="M8 13V9a7 7 0 0 1 14 0v4M15 21v5" />
+            <circle cx="15" cy="20" r="1.5" />
+          </svg>
+          <code>TorqueResource</code>
+        </div>
+        <i class="link" aria-hidden="true"></i>
+        <div class="node">
+          <b>Task H</b>
+          <code>UseDemand</code>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="map-key">
+    <span>Arrows show data flow.</span>{' '}
+    <span>Dotted lines connect tasks to the resource they use.</span>
+  </p>
+  <div class="q-fallback">
+    {layers.map(({ note }) => <p>{note}</p>)}
+  </div>
+</Panel>
+<script>
+  const panel = document.getElementById('runnable-path');
+  if (panel) {
+    const controls = panel.querySelector<HTMLElement>('.q-controls')!;
+    const result = panel.querySelector<HTMLElement>('.q-result')!;
+    const choices = controls.querySelectorAll('button');
+    const diagram = panel.querySelectorAll('.layer');
+    const notes = panel.querySelectorAll('.q-fallback p');
+    function inspect(index: number) {
+      choices.forEach((button, i) => {
+        button.setAttribute('aria-pressed', String(index === i));
+        diagram[i].toggleAttribute('data-inspect', index === i);
+      });
+      result.textContent = notes[index].textContent;
+    }
+    choices.forEach((button, i) => button.onclick = () => inspect(i));
+    controls.hidden = result.hidden = false;
+    panel.dataset.enhanced = '';
+    panel.dataset.ready = '';
+    inspect(0);
+  }
+</script>
+<style>
+  .layers {
+    display: grid;
+    gap: 1rem;
+    margin-block: 1rem;
+  }
+  .layer {
+    --layer: var(--accent);
+    padding-inline-start: .8rem;
+    border-inline-start: .22rem solid transparent;
+    break-inside: avoid;
+  }
+  .layer:nth-child(2) { --layer: var(--result); }
+  .layer:nth-child(3) { --layer: var(--math); }
+  .layer > strong { color: var(--layer); }
+  .strip {
+    display: grid;
+    align-items: center;
+    column-gap: .5rem;
+    grid-template-columns: 1fr 2rem 1.25fr 2rem 1fr;
+    margin-top: .45rem;
+    padding: .6rem;
+    border: 2px solid transparent;
+  }
+  .guarded { border: 2px dashed var(--layer); }
+  .node, .pair-value, .storage, .resource {
+    display: grid;
+    text-align: center;
+    justify-items: center;
+    align-content: center;
+    padding: .4rem;
+  }
+  .node {
+    border: 2px solid var(--layer);
+    border-radius: var(--radius);
+  }
+  .pair-value {
+    border: 2px solid var(--layer);
+    border-radius: 1.25rem;
+  }
+  .storage { border-block: .3rem double var(--layer); }
+  .resource { gap: .3rem; }
+  .resource svg { color: var(--layer); }
+  .strip b, .strip code { font-weight: 700; }
+  .strip i { position: relative; border-top: 3px solid var(--layer); }
+  .strip .link { border-top-style: dotted; }
+  .strip .arrow::after {
+    content: '';
+    position: absolute;
+    top: -1.5px;
+    right: 0;
+    width: .65rem;
+    height: .65rem;
+    transform: translateY(-50%) rotate(45deg);
+    border-top: 3px solid var(--layer);
+    border-right: 3px solid var(--layer);
+  }
+  .q-fallback p { max-width: 40em; }
+  .q-fallback p + p { margin-top: .65rem; }
+  .map-key { color: var(--secondary); }
+  @media screen {
+    .layer[data-inspect] { border-inline-start-color: var(--layer); }
+  }
+  @media screen and (forced-colors: none) {
+    .layer[data-inspect] .node {
+      color: var(--surface);
+      background: var(--layer);
+    }
+  }
+  @container (32rem <= width < 36rem) {
+    .strip {
+      grid-template-columns: 1fr 1.5rem 1.25fr 1.5rem 1fr;
+      column-gap: .3rem;
+      padding-inline: .2rem;
+    }
+    .node, .pair-value, .storage, .resource { padding-inline: .15rem; }
+  }
+  @container (width < 32rem) {
+    .strip {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      padding: .35rem;
+    }
+    .node, .pair-value, .storage, .resource { width: min(100%, 17em); }
+    .strip i { width: 1.45rem; margin-block: 1rem; transform: rotate(90deg); }
+    @media screen {
+      .layers:has([data-inspect]) .layer:not([data-inspect]) { display: none; }
+      .layers:has([data-inspect]:last-child) + .map-key span:first-child,
+      .layers:has([data-inspect]:not(:last-child)) + .map-key span:last-child {
+        display: none;
+      }
+    }
+  }
+  @container (width < 15rem) {
+    .layer { padding-inline-start: .3rem; }
+    .node, .pair-value, .storage, .resource { padding-inline: .1rem; }
+  }
+  @media print {
+    .layers { gap: .65rem; }
+    .strip { padding-block: .25rem; }
+  }
+</style>

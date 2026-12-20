@@ -1,0 +1,113 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+
+const choices = [
+  {
+    method: 'Separate atomics',
+    guarantee: 'Each field is indivisible. A reader can still mix commands.',
+    check: 'What makes the two reads one snapshot?',
+    outline: 'M3 6H24V30H3Z M36 6H57V30H36Z',
+    emphasis: 'M9 18H18 M42 18H51 M46 13V23',
+  },
+  {
+    method: 'One atomic record',
+    guarantee: 'One atomic load copies both fields together.',
+    check: 'Does the target support the operation within the time budget?',
+    outline: 'M3 6H57V30H3Z M30 6V30',
+    emphasis: 'M9 18H18 M42 18H51 M46 13V23',
+  },
+  {
+    method: 'One mutex',
+    guarantee: 'The writer and reader take the same lock for the whole pair.',
+    check: 'How long can the reader block? Who else accesses the record?',
+    outline: 'M3 10H20V30H3Z M40 10H57V30H40Z',
+    emphasis: 'M24 15H36V29H24Z M26 15V10a4 4 0 0 1 8 0V15 M30 20V24',
+  },
+  {
+    method: 'Queue to one owner',
+    guarantee: 'The owner processes complete commands in queue order.',
+    check: 'What if the queue fills or a command expires while it waits?',
+    outline: 'M2 9H10V27H2Z M15 9H23V27H15Z M28 9H36V27H28Z',
+    emphasis: 'M42 18H57 M51 12L57 18L51 24',
+  },
+  {
+    method: 'Two buffers',
+    guarantee: 'The writer fills one buffer while the reader uses the other.',
+    check: 'How is the handover ordered? When is the old buffer free?',
+    outline: 'M3 10H23V26H3Z M37 10H57V26H37Z',
+    emphasis: 'M15 6Q30 -2 45 6L38 7 M45 30Q30 38 15 30L22 29',
+  },
+];
+---
+<Panel id="sharing-choices" number={15} kind="static"
+  title="What would I have to prove for each design?">
+  <table role="table" aria-label="Sharing one command across tasks">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th scope="col" role="columnheader">Design</th>
+        <th scope="col" role="columnheader">How the reader gets the pair</th>
+        <th scope="col" role="columnheader">Review question</th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      {choices.map(({ method, outline, emphasis, guarantee, check }) =>
+        <tr role="row">
+          <th scope="row" role="rowheader">
+            <svg viewBox="0 0 60 36" aria-hidden="true" fill="none"
+              stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d={outline} stroke="var(--accent)" />
+              <path d={emphasis} stroke="var(--change)" />
+            </svg>
+            {method}
+          </th>
+          <td role="cell">{guarantee}</td>
+          <td role="cell">{check}</td>
+        </tr>
+      )}
+    </tbody>
+  </table>
+  <p>Each design still needs a way to check that the command is current.</p>
+</Panel>
+<style>
+  table {
+    width: 100%;
+    table-layout: fixed;
+    text-align: left;
+    border-collapse: collapse;
+    margin-block: .5rem;
+  }
+  th, td {
+    padding: .75rem .9rem .75rem 0;
+    vertical-align: middle;
+    text-align: inherit;
+    border: 0;
+  }
+  th:first-child { width: 27%; }
+  tr { border-bottom: var(--rule); break-inside: avoid; }
+  td:last-child, th:last-child { padding-inline-end: 0; }
+  td:last-child { color: var(--change); }
+  svg { width: 4rem; max-width: 100%; margin-block-end: .4rem; }
+  @container (width < 37rem) {
+    table, tbody, tr, td, th { display: block; }
+    table { position: relative; }
+    thead {
+      position: absolute;
+      inset: 0 0 auto;
+      display: block;
+      clip-path: inset(50%);
+    }
+    tr { padding-block: .7rem; }
+    th, td { padding: 0; }
+    th:first-child {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: .65em;
+      flex-wrap: wrap;
+    }
+    td { margin-top: .4rem; }
+    svg { margin: 0; }
+  }
+</style>

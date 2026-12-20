@@ -1657,4 +1657,132 @@ package Workshop {
         :>> related = "IF-LAY-07 IF-READ-02 IF-QA-08 IF-QA-09";
         :>> evidence = "project";
     }
+
+    metadata <P103> entryP103 : Practice
+        about InterfaceBaseline::mandatory::softwareQuality::caseHistory {
+        :>> heading = "Keep the event separate from its explanation";
+        :>> selector = "topic=accident-analysis";
+        :>> technique = "Mark which observations came from the people present,
+            which were reported later and which steps an investigator inferred.
+            Track the date of each event separately from the date a report was
+            received.";
+        :>> rationale = "A repeated account can look like independent
+            corroboration. A fault demonstrated at one installation can appear
+            to explain an entire series.";
+        :>> inspection = "Choose a diagnosis and trace it back through the
+            citations. Identify shared sources. Check which events still have
+            no established initiating cause and which outcomes are disputed.";
+        :>> related = "IF-SWQ-01 IF-SWQ-03 IF-STORY-04";
+        :>> evidence = "D75 D76 D77";
+    }
+
+    metadata <P104> entryP104 : Practice
+        about InterfaceBaseline::mandatory::softwareQuality::sharedState {
+        :>> heading = "Follow each observer’s version";
+        :>> selector = "topic=accident-analysis|concurrency
+            family=record|sequence";
+        :>> technique = "Draw a shared value once. Retain local copies beside
+            their readers and show when each copy was taken. Separate a
+            completed check from any later change that could invalidate it.";
+        :>> rationale = "Updating every displayed copy at once hides the
+            interval during which a reader can act on an old result.";
+        :>> inspection = "Pause before and after one edit. Ask which stored
+            values changed, which earlier decision remains visible and what
+            evidence would still justify it. Use named events where exact
+            durations are unknown.";
+        :>> related = "IF-SWQ-04 IF-SWQ-03 IF-PLATE-06 IF-PLATE-07";
+        :>> evidence = "D78";
+    }
+
+    metadata <P105> entryP105 : Practice
+        about InterfaceBaseline::mandatory::softwareQuality::torqueSnapshot {
+        :>> heading = "Check the pair before the answer";
+        :>> selector = "topic=concurrency family=matrix task=manipulate|predict";
+        :>> technique = "Label the writer and reader operations in their
+            original order. Tag each field with the publication it came from.
+            Compute the control output only after recording the observed
+            pair.";
+        :>> rationale = "A mixed request and limit may produce exactly the
+            output expected from a coherent command. Validating only the output
+            would miss the inconsistency.";
+        :>> inspection = "Trace the two mixed snapshots. Inspect both the
+            update and the copy to establish whether one protection boundary
+            encloses each whole operation. State which schedules the example
+            admits.";
+        :>> related = "IF-SWQ-05 IF-SWQ-06 IF-PLATE-03 IF-STORY-04";
+        :>> evidence = "D78";
+    }
+
+    metadata <P106> entryP106 : Practice
+        about InterfaceBaseline::mandatory::softwareQuality::taskTiming {
+        :>> heading = "Account for time spent waiting";
+        :>> selector = "topic=real-time family=schedule";
+        :>> technique = "Mark release, first access to the shared resource,
+            acquisition, completion and deadline when they affect the
+            comparison. Keep a single time scale across scheduling policies. If
+            only the order is known, use an event sequence instead.";
+        :>> rationale = "Raising a holder’s priority can change who runs while
+            a job is blocked. Short computation alone cannot guarantee a
+            deadline.";
+        :>> inspection = "Hold the work and arrival times fixed. Identify each
+            task that is able to run and its effective priority at the instant
+            the resource is acquired and when another task first needs it.";
+        :>> related = "IF-SWQ-07 IF-SWQ-08 IF-PLATE-03 IF-LAY-08";
+        :>> evidence = "D09 D80 D81";
+    }
+
+    metadata <P107> entryP107 : Practice
+        about InterfaceBaseline::mandatory::softwareQuality::executionBoundary {
+        :>> heading = "Locate the exclusion boundary";
+        :>> selector = "topic=real-time family=map|matrix";
+        :>> technique = "Name the data owner and all participants. For an
+            application example trace one runnable through the configured RTE
+            to its task and core. Show what protects the access and which
+            assumption the illustration makes about its implementation.";
+        :>> rationale = "A component diagram can hide readers in another
+            context. A resource ceiling can affect scheduling locally while
+            another core continues to execute.";
+        :>> inspection = "Trace the writer and reader through the same data
+            area. Check the effect of moving one access into an interrupt or to
+            another core. Identify what must be checked in the generated
+            configuration.";
+        :>> related = "IF-SWQ-08 IF-SWQ-06 IF-STORY-04";
+        :>> evidence = "D79 D80 D81";
+    }
+
+    metadata <P108> entryP108 : Practice
+        about InterfaceBaseline::mandatory::softwareQuality::releaseEvidence {
+        :>> heading = "Test what a passing result can justify";
+        :>> selector = "topic=software-assurance family=evidence|message";
+        :>> technique = "Write the decision and the missing evidence beside the
+            observation. Trace the risk to a specific version, test setup and
+            expected response. Identify the events a passing run did not
+            exercise.";
+        :>> rationale = "Matching a requirement ID to a test ID leaves the
+            actual sequence and timing unchecked. A delayed reply after restart
+            can invalidate a decision supported by an earlier run.";
+        :>> inspection = "Alter one assumption, such as retained identity
+            across restart. Ask which result still applies, what the next test
+            should observe, and what must remain on hold pending review.";
+        :>> related = "IF-SWQ-10 IF-SWQ-09 IF-STORY-04";
+        :>> evidence = "D82 D83 D84";
+    }
+
+    metadata <P109> entryP109 : Practice
+        about InterfaceBaseline::mandatory::softwareQuality::caseHistory {
+        :>> heading = "Compare a correct calculation with a faulty decision";
+        :>> selector = "topic=software-quality feature=prose";
+        :>> technique = "Start with the physical consequence of a decision.
+            Keep the calculation fixed and change when its inputs are read.
+            Name the condition that must hold when the result takes effect.
+            Ask what evidence a reviewer would need to check it.";
+        :>> rationale = "A reader can check every calculation and still miss
+            the assumption that its inputs belong to one command.";
+        :>> inspection = "Trace one counterexample from the inputs to the
+            decision. Mark the point where the historical account ends and
+            the teaching assumptions begin. State the limits of the proposed
+            protection.";
+        :>> related = "IF-SWQ-01 IF-SWQ-05 IF-SWQ-10 IF-STORY-04";
+        :>> evidence = "D75 D83 D84";
+    }
 }

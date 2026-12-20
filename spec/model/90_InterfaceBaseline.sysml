@@ -34,6 +34,7 @@ package InterfaceBaseline {
         requirement numberRepresentation : ComputingArticles::NumberRepresentationRequirements;
         requirement programmingModels : ComputingArticles::ProgrammingModelsRequirements;
         requirement senderInvestigation : SenderGuide::SenderInvestigationRequirements;
+        requirement softwareQuality : SoftwareQuality::SoftwareQualityRequirements;
 
     }
 

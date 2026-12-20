@@ -92,7 +92,7 @@ export function measureLayout({ paired, spaced }) {
   // full height of the task, including with forced colours and zoom.
   for (const el of all('.prose figure[data-figure]')) {
     if (!el.matches('[data-ready], :has(> button:not([hidden]), ' +
-        '.transport:not([hidden]))')) continue;
+        '.transport:not([hidden]), [data-live]:not([hidden]))')) continue;
     const frame = getComputedStyle(el);
     if (parseFloat(frame.borderLeftWidth)) continue;
     const cue = getComputedStyle(el, '::before');

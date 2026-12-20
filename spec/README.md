@@ -5,14 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # Interface system requirements
 
-**Authoring baseline of 20 December 2026** · OMG SysML 2.0 · KerML 1.0 · UTF-8
+**Authoring baseline of 21 December 2026** · OMG SysML 2.0 · KerML 1.0 · UTF-8
 
 The system of interest is Frédéric C. J. Ferragne’s entire engineering
 publication. Its pages, articles, technical figures, interactive examples,
 publication source and delivery obligations share one system subject.
 
 **Start with [the baseline](model/90_InterfaceBaseline.sysml).** It assembles
-23 mandatory groups under `InterfaceBaseline::mandatory`. A separate group
+24 mandatory groups under `InterfaceBaseline::mandatory`. A separate group
 under `InterfaceBaseline::recommendations` preserves the advisory status of
 six design practices. The rule requiring a reason for departures from SHOULD
 provisions is mandatory.
@@ -20,7 +20,7 @@ provisions is mandatory.
 | Contents | How to use them |
 | --- | --- |
 | [System](model/01_InterfaceSystem.sysml) | Find `part def Interface` and its sole whole-blog usage, `InterfaceSystem::blog`. |
-| [Requirements register](Requirements.csv) | Filter all 171 leaf requirements by ID, level, subject area, source or planned verification. |
+| [Requirements register](Requirements.csv) | Filter all 181 leaf requirements by ID, level, subject area, source or planned verification. |
 | [Teaching sections](Sections.csv) | Match each teaching question to its example, conclusion and script-free explanation. |
 | [Figure briefs](Figures.csv) | Inspect each panel’s evidence, reference state, design choices and review method. |
 | [Display matrix](Displays.csv) | Inspect the ten screen allocations, operating-system scales, exact CSS viewports and four comparison pairs. |
@@ -37,6 +37,8 @@ once the specification image has been built.
 ```sh
 ./scripts/interface guide --list
 ./scripts/interface guide --topic computer-arithmetic --task compare
+./scripts/interface guide --topic software-quality
+./scripts/interface guide --article therac-25-software-quality --figure torque-snapshot
 ./scripts/interface guide --article binary-adders --section the-full-adder
 ./scripts/interface guide --article binary-adders --figure timing-diagram --theme dark
 ./scripts/interface guide --article plain-text-rfcs --medium print --full
@@ -50,6 +52,14 @@ Follow its links to the readings. Inspect the locator and limits of a
 worked example before applying it. Use `--full` for the methods, IF
 statements, conditions, IV procedures and readings. Use `--json` for the
 complete structured report including matching panel IDs.
+
+The software quality proposal includes P109. The torque figure uses P105,
+which asks the reader to check where both inputs came from before
+judging the result. D78 gives the language assumptions for that exercise.
+The deadline comparison has its own timing practice, P106. Use the same
+article slug with `--figure deadline-test` to inspect it. Choose the
+`sequence` family for named steps and `schedule` for task execution on a
+time scale. Use `timing` for signal diagrams.
 
 Use `--list` for the vocabulary. Repeat `--topic` to add subjects.
 Repeat `--task` or `--feature` to select several tasks or representations.
@@ -84,12 +94,16 @@ Their related IDs are cross-references, including related work outside
 the current view. Their evidence links give examples and reasons to
 investigate. A value of `project` identifies an editorial judgement.
 
-The 74 readings cover 58 original entries, two separately cited extensions
-and fourteen additional sources. D59 distinguishes a later edition from
-D07. D60 distinguishes two demonstrations from the book in D45.
+The 84 readings cover 58 original entries, two separately cited extensions,
+fourteen additional sources and ten entries on software quality and safety.
+D59 distinguishes a later edition from D07. D60 distinguishes two
+demonstrations from the book in D45.
 The status applies to the cited material and edition. A verified passage
 does not establish the effectiveness of its proposed application. D49
 records a changed online resource. D61 states the scope of its abstract.
+D75–D77 distinguish a historical reconstruction from regulatory records
+and a later assessment. D78–D84 support the modern examples. D82 names
+the clauses consulted in the 2018 standards and links to public summaries.
 When evidence is incomplete use `partial` or `unverified`. A practice
 cannot rely on an unverified reading.
 
@@ -141,7 +155,7 @@ The first command verifies the [checksums](SHA256SUMS), audits the review
 indexes and validates the model twice. The second exercises the validator
 on valid and deliberately broken examples in temporary directories.
 GitHub Actions runs both commands before deployment. Passing them leaves
-the 24 site verification cases open. Each case requires its own evidence.
+the 25 site verification cases open. Each case requires its own evidence.
 
 | Command | Use |
 | --- | --- |
@@ -170,7 +184,7 @@ combined source.
 
 ## Maintain the baseline
 
-Open all 19 files in [model/](model/) together with the SysML 2.0 and
+Open all 20 files in [model/](model/) together with the SysML 2.0 and
 KerML 1.0 libraries. For sequential loading use ascending filenames.
 Each file declares a distinct top-level package.
 
@@ -212,10 +226,11 @@ and validator. It excludes itself, hidden files and Python bytecode caches.
 | [SenderGuide](model/20_SenderGuide.sysml) | Sender verification, DNS, transport, reputation and registration | MAIL |
 | [Pilot](model/21_Pilot.sysml) | Exposition, figure practice, reading and reproducibility | STORY, PLATE, READ, RUN |
 | [Authoring](model/22_Authoring.sysml) | Editorial dimensions, profiles and applicability | V, A, F |
-| [Reading](model/23_Reading.sysml) | Informative evidence by edition and locator | D01–D74 |
-| [Workshop](model/24_Workshop.sysml) | 90 review techniques for writing, figures and reading surfaces | P001–P035, P041–P073, P081–P102 |
+| [Reading](model/23_Reading.sysml) | Informative evidence by edition and locator | D01–D84 |
+| [Workshop](model/24_Workshop.sysml) | 97 review techniques for writing, figures and reading surfaces | P001–P035, P041–P073, P081–P109 |
+| [SoftwareQuality](model/25_SoftwareQuality.sysml) | Therac-25, concurrency, real-time control and release evidence | SWQ |
 | [InterfaceBaseline](model/90_InterfaceBaseline.sysml) | Whole-system requirement assemblies | IF-BASE, IF-ADVICE |
-| [InterfaceVerification](model/99_InterfaceVerification.sysml) | Twenty-four planned cases covering every leaf | IV-* |
+| [InterfaceVerification](model/99_InterfaceVerification.sysml) | Twenty-five planned cases covering every leaf | IV-* |
 
 ## Read a requirement
 
@@ -227,7 +242,7 @@ addressed by `IV-CON`.
 
 A group’s subject is the blog. Its nested requirements inherit the subject
 binding according to SysML 2.0 clause 7.21.2. An explicit assignment binds
-both root usages to the same `blog` part. The 165 mandatory and six advisory
+both root usages to the same `blog` part. The 175 mandatory and six advisory
 leaf usages each have an ID, documentation, a source reference and at least
 one required constraint. The group and root usages are excluded from the leaf
 count.

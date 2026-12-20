@@ -212,13 +212,17 @@ package Reading {
         about InterfaceBaseline::mandatory::exposition::reasoning {
         :>> citation = "Giorgio C. Buttazzo, Hard Real-Time Computing Systems:
             Predictable Scheduling Algorithms and Applications, 3rd ed., 2011";
-        :>> locator = "Chapter 2, pp. 47–48, Fig. 2.24";
+        :>> locator = "Chapter 2, pp. 47–48, Fig. 2.24. Chapter 7, §7.2,
+            p. 208, Fig. 7.4 and §7.6.1, pp. 215–216, Fig. 7.8.";
         :>> observation = "Paired schedules keep the arrivals, deadlines and
             time scale fixed while processor speed doubles. At the higher speed
             a lower-priority task acquires a shared resource before its
             competitor arrives. The higher-priority task now has to wait and
             finishes one time unit past its deadline even though its own
-            execution takes half as long.";
+            execution takes half as long. Chapter 7 shows how a third task
+            can extend the wait by preempting the lock holder. Priority
+            inheritance raises the holder’s priority when the higher-priority
+            task blocks.";
         :>> caution = "The example depends on the order of resource acquisition.
             A lower average response time alone cannot establish that each task
             meets its deadline.";
@@ -226,7 +230,7 @@ package Reading {
             marker and label the interval in which a resource is held. Let the
             reader predict the finish time after a speed change, then compare
             the wait and execution intervals separately.";
-        :>> related = "IF-STORY-03 IF-FIG-02 IF-PLATE-03";
+        :>> related = "IF-STORY-03 IF-FIG-02 IF-PLATE-03 IF-SWQ-07";
         :>> subjects = "computer-systems embedded-systems algorithms";
         :>> tasks = "predict compare diagnose";
         :>> standing = "verified";
@@ -1904,5 +1908,270 @@ package Reading {
         :>> standing = "verified";
         :>> address =
             "https://www.rfc-editor.org/rfc/rfc5322.html#section-3.6.2";
+    }
+
+    metadata <D75> entryD75 : Digest
+        about InterfaceBaseline::mandatory::softwareQuality::missedEdit {
+        :>> citation = "Nancy G. Leveson and Clark S. Turner, An Investigation
+            of the Therac-25 Accidents, IEEE Computer 26(7), July 1993, pp.
+            18–41";
+        :>> locator = "MIT reprint, Part I, double-pass design and Fig. 1.
+            Part II, The software problem, Fig. 3 and continuation in Part III.
+            Compare The Yakima software problem, Fig. 4.";
+        :>> observation = "The design folds the path of the electrons to
+            reduce the space required for acceleration. In the Tyler
+            reconstruction two consumers consult mode information at
+            different times. Preparation could retain earlier parameters while
+            the mechanism selecting the beam path followed the edit. An edit
+            test ceased to be effective during setup and an earlier indication
+            of completed entry could persist.";
+        :>> caution = "The authors identify gaps in the manufacturer’s
+            explanation. The pseudocode is a reconstruction. A different setup
+            check failed in January 1987. The first three initiating faults
+            remain uncertain.";
+        :>> application = "Keep the operator’s correction fixed. Trace what
+            each consumer had already read and what each still had to check.
+            Mark the assumptions in the displayed sequence.";
+        :>> related = "IF-SWQ-03 IF-SWQ-01 IF-SWQ-02 IF-STORY-04";
+        :>> subjects = "accident-analysis";
+        :>> tasks = "understand diagnose predict";
+        :>> standing = "verified";
+        :>> address =
+            "https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_1.html
+            https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_2.html
+            https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_3.html";
+    }
+
+    metadata <D76> entryD76 : Digest
+        about InterfaceBaseline::mandatory::softwareQuality::caseHistory {
+        :>> citation = "AECL Medical, device reports filed with the US Food and
+            Drug Administration, M122113 and M136585";
+        :>> locator = "Event descriptions in the reports received 14 April 1986
+            and 28 February 1987. See also the latter report’s closeout.";
+        :>> observation = "The April report describes missed keyboard commands
+            and an excessive exposure of unknown total dose. The later report
+            records activation in the field-light position on 17 January 1987
+            and proposed changes to software and hardware protection.";
+        :>> caution = "The manufacturer supplied these accounts. The first
+            report’s mode label does not identify the radiation reaching the
+            patient. The filing dates differ from the dates of the events.";
+        :>> application = "Use separate marks for an event, its report and a
+            proposed corrective action. Check whether a second account draws on
+            the same submission before counting it as corroboration.";
+        :>> related = "IF-SWQ-01 IF-SWQ-02 IF-SWQ-03 IF-STORY-04";
+        :>> subjects = "accident-analysis";
+        :>> tasks = "understand compare diagnose";
+        :>> standing = "verified";
+        :>> address =
+            "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfmdr/Detail.CFM?ID=596838
+            https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfmdr/Detail.CFM?ID=580810";
+    }
+
+    metadata <D77> entryD77 : Digest
+        about InterfaceBaseline::mandatory::softwareQuality::caseHistory {
+        :>> citation = "UNSCEAR 2008 Report, volume II, corrected Annex C,
+            Radiation exposures in accidents";
+        :>> locator = "Section V.C, paragraphs 113–114, printed p. 15. Table 6,
+            printed p. 35. Reference N2, printed p. 42.";
+        :>> observation = "The annex describes six injured patients and
+            attributes two deaths to the 1986 Texas overdoses. Its table
+            records the later Yakima patient’s death from oesophageal
+            carcinoma.";
+        :>> caution = "Accounts differ about the contribution of the 1987
+            overdose to that patient’s death. The summary cannot establish the
+            software path taken in each incident.";
+        :>> application = "Count the reported exposures separately from deaths
+            attributed to the exposures. Identify the specific patients and
+            period covered by each claim without disclosing names.";
+        :>> related = "IF-SWQ-01 IF-STORY-04";
+        :>> subjects = "accident-analysis";
+        :>> tasks = "understand compare";
+        :>> standing = "verified";
+        :>> address =
+            "https://www.unscear.org/unscear/uploads/documents/publications/UNSCEAR_2008_Annex-C-CORR.pdf#page=23";
+    }
+
+    metadata <D78> entryD78 : Digest
+        about InterfaceBaseline::mandatory::softwareQuality::torqueSnapshot {
+        :>> citation = "ISO/IEC JTC 1/SC 22/WG14, N1570, C11 committee draft,
+            April 2011";
+        :>> locator = "§5.1.2.4 paragraphs 11 and 25–26, §7.17.3 paragraph 6
+            and §7.26.4 on mutex operations";
+        :>> observation = "Conflicting actions in different threads with at
+            least one non-atomic action and no happens-before relation
+            constitute a data race with undefined behaviour. Sequentially
+            consistent atomic operations share a total order. Two successive
+            atomic loads can observe different updates. Unlocking a mutex
+            synchronises with a subsequent acquisition of that mutex.";
+        :>> caution = "The six orders follow from the example’s two operations
+            per thread, their fixed order and the chosen atomic semantics. The
+            draft supplies neither a target scheduler nor probabilities.";
+        :>> application = "Give each field its origin as well as its value.
+            Compare a mixed pair whose clamped result looks plausible with a
+            pair from one complete publication. Trace the same copy under
+            mutual exclusion.";
+        :>> related = "IF-SWQ-05 IF-SWQ-04 IF-SWQ-06 IF-PLATE-06";
+        :>> subjects = "concurrency";
+        :>> tasks = "understand compare manipulate predict diagnose";
+        :>> standing = "verified";
+        :>> address =
+            "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=38";
+    }
+
+    metadata <D79> entryD79 : Digest
+        about InterfaceBaseline::mandatory::softwareQuality::executionBoundary {
+        :>> citation = "AUTOSAR Classic Platform R24-11, Specification of RTE
+            Software, document 84";
+        :>> locator = "ExclusiveArea, p. 201, SWS_Rte_03500 and SWS_Rte_03515";
+        :>> observation = "An exclusive area can cover a whole runnable or
+            selected operations within it. The consistency guarantee applies to
+            accesses by runnables marked with the same area. An application can
+            use the generated entry and exit interfaces.";
+        :>> caution = "The abstract area alone does not identify the generated
+            protection mechanism. A separate access outside its coverage needs
+            its own argument.";
+        :>> application = "Trace a write and a copy across the component
+            boundary. Name the area enclosing each set of internal accesses.
+            Inspect the runnable mapping and the generated configuration before
+            assigning a resource.";
+        :>> related = "IF-SWQ-08 IF-SWQ-06 IF-STORY-04";
+        :>> subjects = "real-time";
+        :>> tasks = "understand compare diagnose";
+        :>> standing = "verified";
+        :>> address =
+            "https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_RTE.pdf#page=201";
+    }
+
+    metadata <D80> entryD80 : Digest
+        about InterfaceBaseline::mandatory::softwareQuality::executionBoundary {
+        :>> citation = "AUTOSAR Classic Platform R24-11, Specification of
+            Operating System, document 34";
+        :>> locator = "GetResource discussion and scheduler resource
+            requirements, p. 105, including SWS_Os_00853";
+        :>> observation = "Task priorities are local to a core. A resource
+            ceiling on one core cannot exclude a task running on another. The
+            scheduler resource affects scheduling on the core that holds it.";
+        :>> caution = "The conclusion is specific to these resources. An
+            argument based on a single processor needs review if the configured
+            execution context changes.";
+        :>> application = "Place a core label beside each task. Move one task
+            across the boundary in a design review and locate the first step
+            that can no longer rely on local priority.";
+        :>> related = "IF-SWQ-08 IF-SWQ-07 IF-SWQ-06";
+        :>> subjects = "real-time";
+        :>> tasks = "understand compare diagnose";
+        :>> standing = "verified";
+        :>> address =
+            "https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_OS.pdf#page=105";
+    }
+
+    metadata <D81> entryD81 : Digest
+        about InterfaceBaseline::mandatory::softwareQuality::taskTiming {
+        :>> citation = "OSEK/VDX, Operating System Specification 2.2.3";
+        :>> locator = "§§8.5–8.6, pp. 31–32, priority ceiling and interrupt
+            extension";
+        :>> observation = "The configuration assigns a ceiling to each
+            resource. A task acquiring a resource takes its ceiling if that
+            exceeds the current priority. Releasing the resource restores the
+            earlier priority. Interrupt use brings additional priority
+            constraints.";
+        :>> caution = "An early priority boost changes who can preempt the
+            holder. The critical section still takes time. One schedule cannot
+            establish the worst response time.";
+        :>> application = "Keep the deadlines and job arrivals visible. Mark
+            resource acquisition separately from the first attempted use by a
+            higher-priority task. Compare their effect on the medium-priority
+            task.";
+        :>> related = "IF-SWQ-07 IF-SWQ-08 IF-PLATE-03";
+        :>> subjects = "real-time";
+        :>> tasks = "understand compare predict manipulate";
+        :>> standing = "verified";
+        :>> address =
+            "https://www.osek-vdx.org/mirror/os223.pdf#page=31
+            https://chenweixiang.github.io/docs/Operating_System_Specification.pdf#page=31";
+    }
+
+    metadata <D82> entryD82 : Digest
+        about InterfaceBaseline::mandatory::softwareQuality::releaseEvidence {
+        :>> citation = "ISO 26262-6:2018 and ISO 26262-8:2018, Road vehicles —
+            Functional safety";
+        :>> locator = "BS ISO adoptions, second editions. Part 6,
+            §§7.4.2–3 and Table 3, pp. 11–12, §§10.4.2–3, pp. 25–26,
+            informative §D.2.4, p. 45.
+            Part 8, §§9.4.2.2, 9.4.2.4 and 9.4.3.2–3, pp. 20–21.";
+        :>> observation = "Part 6 connects the architecture to software
+            safety requirements and treats scheduling and shared resources as
+            design concerns. Integration checks can examine timing on the
+            target. Annex D discusses message ordering and sequence numbers.
+            Part 8 ties test evidence to a version and configuration, ordered
+            inputs, expected timing and pass criteria. It recommends involving
+            a different person in review and verification.";
+        :>> caution = "The links give public summaries. The cited clauses
+            were checked in the full texts. These automotive standards
+            postdate the accidents. The exercise cannot establish an integrity
+            level or compliance.";
+        :>> application = "Ask which executable and configuration produced the
+            cited result, which requirement it checks and what changed
+            afterwards. Keep historical interpretation separate from the modern
+            exercise.";
+        :>> related = "IF-SWQ-10 IF-SWQ-09 IF-STORY-04";
+        :>> subjects = "software-assurance";
+        :>> tasks = "understand compare diagnose";
+        :>> standing = "verified";
+        :>> address =
+            "https://www.iso.org/standard/68388.html
+            https://www.iso.org/standard/68390.html";
+    }
+
+    metadata <D83> entryD83 : Digest
+        about InterfaceBaseline::mandatory::softwareQuality::releaseEvidence {
+        :>> citation = "VDA Working Group 13, Automotive SPICE Process
+            Reference Model and Process Assessment Model, version 4.0, 29
+            November 2023";
+        :>> locator = "§§4.4.4–4.4.6, SWE.4 through SWE.6, pp. 51–57,
+            especially SWE.6.BP4 Note 4. §4.8.3, SUP.9, pp. 83–84.";
+        :>> observation = "The verification practices distinguish units,
+            components and their integration, and the software requirements. A
+            trace can connect the requirement, selected check and result in
+            either direction while the contents still disagree. Problem
+            resolution includes investigation and tracking to closure.";
+        :>> caution = "Process assessment alone does not establish product
+            safety. A test that covers one release purpose can miss evidence
+            needed for another.";
+        :>> application = "Read the result before looking at its requirement.
+            Decide whether the test exercised a restart with a delayed reply.
+            Record what must still be investigated and who will review the
+            result.";
+        :>> related = "IF-SWQ-10 IF-SWQ-09 IF-STORY-04";
+        :>> subjects = "software-assurance";
+        :>> tasks = "understand diagnose compare";
+        :>> standing = "verified";
+        :>> address =
+            "https://vda-qmc.de/wp-content/uploads/2023/12/Automotive-SPICE-PAM-v40.pdf#page=57";
+    }
+
+    metadata <D84> entryD84 : Digest
+        about InterfaceBaseline::mandatory::softwareQuality::currentCommand {
+        :>> citation = "NASA Software Engineering Handbook, version D, SWE-134,
+            Safety-Critical Software Design Requirements";
+        :>> locator = "Section 1, NPR 7150.2D paragraph 3.7.3, items a–b, e and
+            h–j";
+        :>> observation = "NASA addresses initialisation and transitions,
+            rejection of hazardous out-of-sequence commands, checking
+            prerequisites, protection against a single software event and
+            response time.";
+        :>> caution = "These are NASA requirements within their own scope.
+            Adapting the questions to a fictional vehicle supplies no
+            automotive certification or universal safe output.";
+        :>> application = "Offer a reply for an earlier command after the
+            pending request has changed. Ask what must be confirmed after
+            restart before the controller can rely on that reply or on physical
+            feedback.";
+        :>> related = "IF-SWQ-09 IF-SWQ-10 IF-STORY-04";
+        :>> subjects = "software-assurance";
+        :>> tasks = "understand predict diagnose manipulate";
+        :>> standing = "verified";
+        :>> address =
+            "https://swehb.nasa.gov/spaces/SWEHBVD/pages/102695493/SWE-134%2B-%2BSafety-Critical%2BSoftware%2BDesign%2BRequirements";
     }
 }

@@ -1,0 +1,153 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { channels, observations, reading } from '../../logic/quality/tyler';
+import Transport from '../adders/Transport.astro';
+import Panel from './Panel.astro';
+
+const last = observations.at(-1)!;
+---
+<Panel id="tyler-race" number={8} kind="trace"
+  title="Which entry did each task see?"
+  example="Two readings of MEOS"
+  hint="Trace from start. Which setting still belongs to A when Hand uses B?">
+  <p class="scope">One possible event order, reconstructed from the
+    investigation. Steps show sequence only. A dash means no observation
+    at that step.</p>
+  <div class="q-legend">
+    <span><b data-entry="A">A</b> X-ray</span>
+    <span><b data-entry="B">B</b> Electron</span>
+  </div>
+  <table aria-label="Settings after each event">
+    <thead>
+      <tr>
+        <th scope="col">Step</th>
+        {observations.map((_, i) =>
+          <th scope="col" data-step={i}>{i}</th>
+        )}
+      </tr>
+    </thead>
+    <tbody>
+      {channels.map(({ key, name }) =>
+        <tr>
+          <th scope="row">{name}</th>
+          {observations.map((state, i) =>
+            <td data-step={i}>
+              <b data-entry={reading(state, key)}>{reading(state, key)}</b>
+            </td>
+          )}
+        </tr>
+      )}
+    </tbody>
+  </table>
+  <dl class="snapshot" aria-label="Settings after the selected event">
+    {channels.map(({ key, name }) =>
+      <div>
+        <dt>{name}</dt>
+        <dd><b data-entry={reading(last, key)}>{reading(last, key)}</b></dd>
+      </div>
+    )}
+  </dl>
+  <Transport label="Compare successive readings of the Tyler setup" />
+  <p class="q-result" data-live hidden role="status" aria-atomic="true">
+    {last.note}
+  </p>
+  <ol class="q-steps q-fallback" start="0">
+    {observations.map(state => <li>{state.note}</li>)}
+  </ol>
+</Panel>
+<script>
+  import { channels, observations, reading } from '../../logic/quality/tyler';
+  import { player } from '../adders/player';
+
+  const panel = document.getElementById('tyler-race')!;
+  const cells = panel.querySelectorAll<HTMLElement>('[data-step]');
+  const values = panel.querySelectorAll<HTMLElement>('dd b');
+  const result = panel.querySelector<HTMLElement>('[role=status]')!;
+  player(panel, observations.length - 1, (step, forward, printing) => {
+    cells.forEach(cell => {
+      const index = Number(cell.dataset.step);
+      cell.classList.toggle('selected', step === index && !printing);
+      cell.classList.toggle('future', step < index);
+      cell.classList.toggle('enter', step === index && forward && !printing);
+    });
+    const state = observations[step];
+    values.forEach((cell, i) => {
+      const label = reading(state, channels[i].key);
+      cell.dataset.entry = label;
+      cell.textContent = label;
+    });
+    result.textContent = state.note;
+  }, 3200);
+  result.hidden = false;
+  panel.dataset.enhanced = '';
+</script>
+<style>
+  .scope { color: var(--secondary); }
+  .q-legend { gap: 1rem; }
+  .q-legend > span {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .4rem;
+  }
+  b { font-variant-numeric: tabular-nums; }
+  :is([data-entry="A"], [data-entry="B"]) {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.9em;
+    block-size: 1.9em;
+    color: var(--change);
+    border: .12rem solid;
+    border-radius: .15rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+  [data-entry="A"] { border-radius: 50%; color: var(--accent); }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    table-layout: fixed;
+    break-inside: avoid;
+  }
+  tr { border-block-end: var(--rule); }
+  th, td {
+    block-size: 2.7rem;
+    padding: .3rem .15rem;
+    text-align: center;
+    line-height: 1.35;
+  }
+  th:first-child { width: 35%; text-align: start; }
+  td.selected, th.selected {
+    background: var(--highlight);
+    border-inline: .14rem solid var(--ink);
+  }
+  th.selected { border-block-start: .14rem solid var(--ink); }
+  tr:last-child td.selected { border-block-end: .14rem solid var(--ink); }
+  .future b { visibility: hidden; }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .enter b { animation: arrive .28s ease-out; }
+    @keyframes arrive { from { transform: translateX(-.45rem); } }
+  }
+  .snapshot { display: none; }
+  @container (width < 36rem) {
+    table { display: none; }
+    .snapshot { display: block; margin: 0; }
+    .snapshot div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-block-size: 2.7rem;
+      gap: .4rem;
+      border-block-end: var(--rule);
+      line-height: 1.35;
+    }
+    dt { flex: auto; }
+    dd { margin: 0; text-align: center; flex: 0 0 2.4rem; }
+  }
+  @media print {
+    table { display: table; }
+    .snapshot { display: none; }
+    th, td { block-size: 2.3rem; padding-block: .1rem; }
+  }
+</style>

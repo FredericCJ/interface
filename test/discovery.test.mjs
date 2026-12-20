@@ -10,11 +10,15 @@ test('published topic fragments survive sorting and insertion', () => {
     'Computer arithmetic', 'Computer systems', 'Digital logic',
     'Email security', 'Internet history', 'Storage',
   ];
-  const items = ['Algorithms', ...names, 'Storage', 'Topic 0']
-    .map(topic => ({ data: { topic } })).reverse();
+  const items = [
+    'Algorithms', ...names, 'Storage', 'Topic 0', 'Software quality',
+  ].map(topic => ({ data: { topic } })).reverse();
   const topics = topicDirectory(items);
   assert.equal(topics[0].name, 'Algorithms');
   assert.equal(topics[0].alias, undefined);
+  const quality = topics.find(t => t.name === 'Software quality');
+  assert.equal(quality.slug, 'subject-software-quality');
+  assert.equal(quality.alias, undefined);
   for (const [index, name] of names.entries()) {
     const topic = topics.find(t => t.alias === 'topic-' + index);
     assert.equal(topic.name, name);
@@ -37,7 +41,8 @@ test('related reading requires a distinct article present in the collection',
 
 test('each current article has a reason to read another article', () => {
   const catalogue = ['a-number-in-bits', 'binary-adders', 'c-data-models',
-    'drive-capacity', 'plain-text-rfcs', 'verify-email-senders']
+    'drive-capacity', 'plain-text-rfcs', 'verify-email-senders',
+    'therac-25-software-quality']
     .map(id => ({ id }));
   for (const entry of catalogue) {
     const next = related(entry, catalogue);

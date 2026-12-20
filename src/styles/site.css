@@ -65,6 +65,7 @@
 [data-drawing="adder"] { --subject: light-dark(#694000, #ffda58); }
 [data-drawing="disk"] { --subject: light-dark(#174478, #98cdff); }
 [data-drawing="printer"] { --subject: var(--math); }
+[data-drawing="therac"] { --subject: light-dark(#801f4e, #ffa9d4); }
 /* Base text tracks the display, while container queries handle reflow.
    Shrinking a desktop browser window during zoom must not shrink the type. */
 @media screen and (min-device-width: 800px) {
@@ -299,7 +300,7 @@ dialog li > span { display: block; color: var(--subject); font-weight: 700; }
 
 /* Use the same pigments and outline on every editorial illustration.
    Technical figures use the separate semantic palette above. */
-:is(.drawing, .carry-cover, .chip) {
+:is(.drawing, .feature-cover, .carry-cover, .chip) {
   --key: #111b24;
   --ivory: #fffbed;
   --fire: #ff6536;
@@ -308,7 +309,9 @@ dialog li > span { display: block; color: var(--subject); font-weight: 700; }
   --sun: #ffce23;
   --route: var(--key);
 }
-:where([data-theme=dark]) :is(.carry-cover, .chip) { --route: #c6d3db; }
+:where([data-theme=dark]) :is(.feature-cover, .carry-cover, .chip) {
+  --route: #c6d3db;
+}
 
 /* Cover and article catalogue */
 .hero {
@@ -327,8 +330,8 @@ dialog li > span { display: block; color: var(--subject); font-weight: 700; }
   pointer-events: none;
 }
 .lead > div { grid-area: 3 / 1; }
-.lead .carry-cover { grid-area: 1 / 2 / -1; align-self: center; }
-.lead :is(h1, .carry-cover, #action) { pointer-events: auto; }
+.lead > svg { grid-area: 1 / 2 / -1; align-self: center; }
+.lead :is(h1, #action), .lead > svg { pointer-events: auto; }
 .kicker {
   grid-area: 2 / 1;
   display: flex;
@@ -596,9 +599,9 @@ output { display: block; margin-top: .75em; }
 @container page (width < 41rem) {
   .hero { display: block; }
   .lead { grid-template: auto auto / minmax(0, 1fr); gap: 1.5rem; }
-  .lead > div, .lead .carry-cover { grid-area: auto; }
+  .lead > div, .lead > svg { grid-area: auto; }
   .hero h1 { font-size: 2.5rem; margin-block: .5rem 1rem; }
-  .lead .carry-cover { max-width: 25rem; justify-self: center; }
+  .lead > svg { max-width: 25rem; justify-self: center; }
   .byline { margin-top: .7rem; font-size: 1rem; }
   .chip { width: min(70%, 16rem); }
   .stories.grid, .topics { grid-template-columns: minmax(0, 1fr); }
@@ -626,6 +629,7 @@ output { display: block; margin-top: .75em; }
   .bar { column-gap: .5rem; }
   .bar .brand { font-size: 1.35rem; }
   .hero h1 { font-size: 2.1rem; }
+  #action { padding-inline: .5rem; gap: .5rem; }
   .reading { padding-top: 1rem; }
   .story .meta { display: block; }
   .details { gap: .2rem .6rem; }
@@ -664,11 +668,15 @@ output { display: block; margin-top: .75em; }
     border: 4px double ButtonText !important;
   }
   :focus-visible { outline: 4px double Highlight !important; }
-  #action { border: 1px solid LinkText; }
+  #action {
+    color: LinkText;
+    background: Canvas;
+    border: 1px solid LinkText;
+  }
 }
 @media (forced-colors: active), print {
   [data-drawing] { --subject: var(--ink); }
-  :is(.drawing, .carry-cover, .chip) {
+  :is(.drawing, .feature-cover, .carry-cover, .chip) {
     --route: CanvasText;
     --ivory: Canvas;
     --key: CanvasText;

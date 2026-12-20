@@ -1,0 +1,155 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+import Transport from '../adders/Transport.astro';
+import { flight, stages } from '../../logic/quality/beam';
+---
+<Panel id="accelerator-path" number={2} kind="trace"
+  title="How many times does an electron pass through the tube?"
+  example="The double pass"
+  hint="Choose Trace from start. Follow the dot from the gun to the head.">
+  <div class="linac">
+    <div class="labels">
+      <b><span>Exit magnet</span><span>Bend</span></b>
+      <b><span>Electron gun</span><span>Gun</span></b>
+      <b><span>Accelerating tube</span><span>Tube</span></b>
+      <b><span>Return magnet</span><span>Return</span></b>
+    </div>
+    <svg viewBox="0 0 680 236" role="img"
+      aria-label="From the gun, electrons travel right through the tube,
+        turn back through it, then curve around to the head below.">
+      <g fill="none" stroke="var(--ink)" stroke-width="2">
+        <path class="leaders" d="M82 0V18M218 0V73M381 0V59M585 0V61" />
+        <!-- A cutaway of one folded accelerating structure. -->
+        <path class="shell"
+          d="M239 63H543V181H239ZM544 85H589V161H544Z" />
+        {Array.from({ length: 10 }, (_, i) =>
+          <g transform={`translate(${242 + i * 30} 0)`}>
+            <path class="cell"
+              d="M0 91V62l6-6H20l6 6V91M0 156V184l6 6H20l6-6V156" />
+            <path d="M6 67H20M6 180H20" />
+          </g>
+        )}
+        <path fill="var(--paper)" d="M237 88H550V158H237Z" />
+        <path d="M252 123h282" stroke-dasharray="14 6 3 6"
+          stroke="var(--rule-ink)" />
+        <!-- Annular gun. The returning beam crosses its bore. -->
+        <path class="shell"
+          d="M185 76H227L237 87V158L227 170H185V156H205V131H185Z" />
+        <path class="cathode" d="M195 90H218V110H195ZM195 117H218V125H195Z" />
+        <path d="M174 93H185M174 111H185M225 85V113" />
+        <path class="magnet"
+          d="M568 65H604L642 92V154L604 181H568V155H583
+            A32 32 0 0 0 583 91H568Z" />
+        <path d="M579 76H601L631 98V148L601 170H579" />
+        <path class="magnet"
+          d="M82 161A71 71 0 1 1 153 90H118A36 36 0 1 0 82 126Z" />
+        <path d="M70 153A64 64 0 1 1 146 79" />
+        <path class="shell"
+          d="M95 176H121V202H95L86 193V185ZM155 176H181L190
+            185V193L181 202H155Z" />
+        <path d="M101 184H115M101 193H115M161 184H175M161 193H175" />
+      </g>
+      {stages.map(({ path, arrow }, i) =>
+        <g>
+          {i === 3 && <path data-gap d="M138 134V158" stroke="var(--paper)"
+            stroke-width="14" />}
+          <path data-stage d={path} pathLength="1" fill="none"
+            stroke="var(--accent)" stroke-width="5" stroke-dasharray="1" />
+          <path data-arrow d={arrow} fill="var(--accent)" />
+        </g>
+      )}
+      <circle data-marker cx="138" cy="226" r="9" visibility="hidden"
+        stroke="var(--paper)" stroke-width="3" fill="var(--change)" />
+    </svg>
+    <div class="destination">To the treatment head</div>
+  </div>
+  <p class="scale">I’ve separated the two passes for clarity. Distances
+    and times are schematic.</p>
+  <div class="q-controls" data-live hidden>
+    <Transport label="Follow the electrons" />
+    <button type="button" data-reset>Reset</button>
+  </div>
+  <p class="q-result" role="status" aria-atomic="true" data-live hidden>
+    {flight.at(-1)}
+  </p>
+  <ol class="q-steps q-fallback">
+    {flight.slice(1).map(note => <li>{note}</li>)}
+  </ol>
+</Panel>
+<script>
+  import { flight } from '../../logic/quality/beam';
+  import { player } from '../adders/player';
+
+  const root = document.querySelector<HTMLElement>('#accelerator-path');
+  if (root) {
+    const route = [...root.querySelectorAll<SVGPathElement>('[data-stage]')];
+    const distances = route.map(path => path.getTotalLength());
+    const arrows = root.querySelectorAll<SVGPathElement>('[data-arrow]');
+    const marker = root.querySelector<SVGCircleElement>('[data-marker]')!;
+    const note = root.querySelector<HTMLElement>('[role=status]')!;
+    const playback = player(root, route.length, step => {
+      note.textContent = flight[step];
+    }, 1900, time => {
+      route.forEach((path, i) => {
+        const progress = Math.min(1, Math.max(0, time - i));
+        path.style.strokeDashoffset = String(1 - progress);
+        arrows[i].style.visibility = progress === 1 ? 'visible' : 'hidden';
+        if (time >= i && time < i + 1) {
+          const point = path.getPointAtLength(distances[i] * progress);
+          marker.setAttribute('cx', String(point.x));
+          marker.setAttribute('cy', String(point.y));
+        }
+      });
+      marker.style.visibility = time < route.length ? 'visible' : 'hidden';
+    });
+    root.querySelector<HTMLButtonElement>('[data-reset]')!.onclick =
+      () => playback.reset();
+    root.dataset.enhanced = '';
+    for (const el of root.querySelectorAll<HTMLElement>('[data-live]')) {
+      el.hidden = false;
+    }
+  }
+</script>
+<style>
+  .linac {
+    max-inline-size: 52rem;
+    margin: 1.5rem auto 1rem;
+    line-height: 1.25;
+  }
+  .labels {
+    display: grid;
+    grid-template-columns: 24% 16% 32% 28%;
+    align-items: end;
+    padding-block-end: .4rem;
+    text-align: center;
+  }
+  .labels b { padding-inline: .2em; }
+  .labels span + span { display: none; }
+  .destination {
+    inline-size: 41%;
+    text-align: center;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .linac svg { width: 100%; }
+  .shell { fill: var(--highlight); }
+  .cell, .cathode {
+    fill: light-dark(#ffe0bc, #452b1c);
+    stroke: var(--change);
+  }
+  .magnet { fill: light-dark(#bce6dc, #19413d); stroke: var(--result); }
+  .scale { color: var(--secondary); }
+  @container (width < 36rem) {
+    .labels span:first-child { display: none; }
+    .labels span + span { display: inline; }
+  }
+  @container (width < 18rem) {
+    .labels, .leaders { display: none; }
+    .destination { inline-size: 100%; text-align: start; }
+  }
+  @media print, (forced-colors: active) {
+    .cell, .magnet, .cathode { fill: var(--paper); }
+  }
+</style>

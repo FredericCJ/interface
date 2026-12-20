@@ -1,0 +1,185 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+import Transport from '../adders/Transport.astro';
+import { schedule } from '../../logic/quality/shared';
+
+const { events } = schedule('Between');
+const notes = [
+  'The shared request is A. Ready is clear. Check has no copy yet.',
+  'Check reads A. The private copy and the shared request agree.',
+  'Edit takes the core, writes B and clears ready. Check still holds A.',
+  'Check resumes and approves A. Ready is now set beside B.',
+];
+const fields = [
+  ['Request', 'request'], ['Copy', 'copy'], ['Ready', 'ready'],
+] as const;
+---
+<Panel id="one-processor" number={7} kind="trace"
+  title="Which task has the processor?" example="Preemption on one core"
+  hint="Choose Trace from start. Watch the copy while Edit runs.">
+  <table class="schedule">
+    <caption>
+      Follow the thick line from left to right. Each column shows the
+      state after one event. Column width does not represent duration.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Event</th>
+        {events.map(({ label }, i) =>
+          <th scope="col" data-step={i+1}>
+            <b>{i+1}</b> <span>{label}</span>
+          </th>
+        )}
+      </tr>
+    </thead>
+    <tbody class="lanes">
+      {['Check', 'Edit'].map(task =>
+        <tr data-task={task}>
+          <th scope="row">{task}</th>
+          {events.map((event, i) =>
+            <td data-step={i+1}>
+              {event.task === task && <>
+                <i class="segment" aria-hidden="true"></i>
+                <span class="sr-only">Runs</span>
+              </>}
+            </td>
+          )}
+        </tr>
+      )}
+    </tbody>
+    <tbody class="values">
+      {fields.map(([title, key]) =>
+        <tr>
+          <th scope="row">{title}</th>
+          {events.map(({ state }, i) =>
+            <td data-step={i+1}><span>
+              {key === 'ready' ? state.ready ? 'Yes' : 'No' : state[key]}
+            </span></td>
+          )}
+        </tr>
+      )}
+    </tbody>
+  </table>
+  <ol class="compact" aria-label="Event order">
+    {events.map(({ task, state, label }, i) =>
+      <li data-step={i+1} data-task={task}>
+        <strong>{task} · {label}</strong>
+        <span>Request {state.request}. Copy {state.copy}.
+          Ready {state.ready ? 'yes' : 'no'}.</span>
+      </li>
+    )}
+  </ol>
+  <Transport label="Follow Check and Edit" />
+  <div class="q-fallback">
+    {notes.slice(1, -1).map(text => <p>{text}</p>)}
+  </div>
+  <p class="q-result" role="status" aria-atomic="true"
+    data-notes={JSON.stringify(notes)}>
+    {notes.at(-1)}
+  </p>
+</Panel>
+<script>
+  import { player } from '../adders/player';
+  const panel = document.querySelector<HTMLElement>('#one-processor');
+  if (panel) {
+    const cells = panel.querySelectorAll<HTMLElement>('[data-step]');
+    const note = panel.querySelector<HTMLElement>('[data-notes]')!;
+    const notes: string[] = JSON.parse(note.dataset.notes!);
+    player(panel, notes.length - 1, (index, forward) => {
+      for (const cell of cells) {
+        const step = Number(cell.dataset.step);
+        cell.classList.toggle('pending', step > index);
+        cell.classList.toggle('current', step === index);
+        cell.classList.toggle('advancing', forward && step === index);
+      }
+      note.textContent = notes[index];
+    }, 2300);
+    panel.dataset.enhanced = '';
+  }
+</script>
+<style>
+  .schedule { table-layout: fixed; }
+  caption {
+    text-align: start;
+    color: var(--secondary);
+    padding-block-end: .75rem;
+  }
+  th, td { border: 0; padding: .45rem .2rem; }
+  th:first-child { width: 6.5rem; }
+  [data-step] { text-align: center; }
+  th[data-step] { vertical-align: top; }
+  th.current { background: var(--highlight); }
+  th.current b {
+    text-decoration: underline .19em;
+    text-underline-offset: .2em;
+  }
+  th span { display: block; }
+  [data-task=Check] { color: var(--math); }
+  [data-task=Edit] { color: var(--change); }
+  .lanes { border-block: var(--rule); }
+  .lanes td { position: relative; padding: 0; }
+  .segment {
+    display: block;
+    height: 0;
+    border-top: .5rem solid;
+  }
+  /* A change of lane is a context switch, never parallel execution. */
+  [data-task=Edit] .segment::before,
+  [data-task=Check] [data-step="3"] .segment::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    bottom: 50%;
+    height: 100%;
+    border-inline-start: 2px solid var(--ink);
+  }
+  [data-task=Check] [data-step="3"] .segment::before {
+    bottom: auto;
+    top: 50%;
+  }
+  .pending .segment { border-top: 2px dashed; }
+  .pending .segment::before { display: none; }
+  .current .segment::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: 1.25rem;
+    height: 1.25rem;
+    background: var(--surface);
+    border: .3rem solid;
+    border-radius: 50%;
+  }
+  .values td {
+    font: 600 1rem/1.5 var(--mono);
+    border-inline-start: var(--rule);
+  }
+  .values tr:nth-child(2) { background: var(--highlight); }
+  .values .pending span, .pending .sr-only,
+  .compact .pending span { visibility: hidden; }
+  .values .pending { position: relative; }
+  .values .pending::after { content: '…'; position: absolute; inset: .45rem 0; }
+  .compact { display: none; }
+  @container (width < 26rem) {
+    th:first-child { width: 5.5rem; }
+    th, td { padding-inline: 0; }
+    th[data-step] { border-inline-start: var(--rule); }
+  }
+  @container (width < 16rem) {
+    .schedule { display: none; }
+    .compact { display: block; padding: 0; list-style-position: inside; }
+    .compact li { border-left: .16rem solid; padding-inline-start: .5rem; }
+    .compact span { display: block; color: var(--ink); }
+    .compact .current { border-left: .32rem double; }
+    .compact .pending { border-left-style: dashed; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .advancing .segment::after { animation: visit .5s ease-out; }
+  }
+  @keyframes visit {
+    from { left: 12%; }
+    to { left: 50%; }
+  }
+</style>

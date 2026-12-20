@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import { related } from '../src/discovery.ts';
 
+const investigation = 'articles/therac-25-software-quality/';
+
 // Check real tab order and focus at the disclosure boundary, including the
 // native Menu when scripting and the enhanced search are unavailable.
 export async function checkNavigation(browser, base) {
@@ -203,13 +205,20 @@ async function checkDiscovery(browser, base) {
     await page.goto(base);
     assert.equal(await page.locator('.hero a').count(), 1);
     const link = page.locator('.hero .lead');
-    assert.equal(await link.locator('#action').innerText(), 'Read how adders work');
+    const question = 'The console said it was ready. ' +
+      'What had the machine actually checked?';
+    const actionLabel = 'Read the Therac-25 investigation';
+    assert.equal(await link.locator('#action').innerText(), actionLabel);
+    assert.equal(await page.getByRole('link', {
+      name: question + ' ' + actionLabel, exact: true,
+    }).count(), 1);
     assert.ok(await page.locator('.kicker').evaluate(el =>
       !el.closest('a') && getComputedStyle(el).userSelect !== 'none'));
     if (action === 'keyboard') await link.press('Enter');
     else await link.locator('#action').click();
-    assert.equal(page.url(), base + 'articles/binary-adders/');
+    assert.equal(page.url(), base + investigation);
     assert.equal(await page.evaluate(() => scrollY), 0);
+    assert.match(await page.locator('h1').innerText(), /Therac-25/);
   }
   for (const article of articles) {
     await page.goto(article);
@@ -260,6 +269,17 @@ async function checkDirectory(page) {
     const art = await section.locator('.drawing').boundingBox();
     assert.ok(art.width > 0 && art.width <= 4 * rem + 1, slug);
   }
+  // A new topic can sort before Storage without inheriting its saved alias.
+  const quality = '#subject-software-quality';
+  await page.locator('.jump a[href="' + quality + '"]').press('Enter');
+  assert.equal(page.url(), base + quality);
+  const section = page.locator(quality);
+  assert.equal(await section.locator('h2').innerText(), 'Software quality');
+  assert.equal(await section.locator('h2').getAttribute('id'), null);
+  const art = await section.locator('.drawing').boundingBox();
+  assert.ok(art.width > 0 && art.width <= 4 * rem + 1, quality);
+  const href = '/interface/' + investigation;
+  assert.equal(await section.locator('a[href="' + href + '"]').count(), 1);
   const destinations = await page.locator('.topic').evaluateAll(topics =>
     topics.map(topic => {
       const links = [...topic.querySelectorAll('li a')];
