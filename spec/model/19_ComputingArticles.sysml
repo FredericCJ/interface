@@ -14,9 +14,14 @@ package ComputingArticles {
              * An in-depth article shall explain the half adder and how its two inputs determine
              * sum and carry.
              */
-            attribute :>> sourceRefs = "U05";
+            attribute :>> sourceRefs = "U05 U15";
             require constraint {
-                doc /* The reader can follow each input combination to its outputs. */
+                doc /*
+                 * The reader can follow each input combination to its outputs.
+                 * Begin with inputs 01. Ask which row rules out OR for the sum
+                 * bit before explaining 11. Keep the worked reasoning and
+                 * equations available after inspection, including on paper.
+                 */
             }
         }
 
@@ -25,14 +30,17 @@ package ComputingArticles {
              * The article shall explain the full adder, including the incoming carry and its
              * effect on sum and carry-out.
              */
-            attribute :>> sourceRefs = "U05 U13";
+            attribute :>> sourceRefs = "U05 U13 U15";
             require constraint {
                 doc /*
                  * A worked addition distinguishes the full adder from the half
                  * adder. Show all eight input rows with the circuit and its
                  * current result. Identify the source of the carry for the
                  * selected inputs and label the fixed worked case with its own
-                 * inputs.
+                 * inputs. Keep each row action named consistently. Mark
+                 * selection visibly and programmatically, preserve focus and
+                 * reserve space for feedback. Use a question mark only for a
+                 * pending signal.
                  */
             }
         }
@@ -42,7 +50,7 @@ package ComputingArticles {
              * The article shall explain the ripple-carry adder and the propagation of carry from
              * one bit position to the next.
              */
-            attribute :>> sourceRefs = "U05 U13";
+            attribute :>> sourceRefs = "U05 U13 U15";
             require constraint {
                 doc /*
                  * The connection between adjacent stages and the effect of
@@ -50,7 +58,11 @@ package ComputingArticles {
                  * stage preserves the elapsed steps, pending outputs, change
                  * markers and ability to resume. An unevaluated stage keeps its
                  * outputs unknown. An operand edit restores the solved state
-                 * for the new inputs.
+                 * for the new inputs. Place the covered digits beside the
+                 * column addition. Use one simulator for the presets. Keep each
+                 * prediction near its inputs and its answer check near the
+                 * result. Preserve the worked sequence on paper and with
+                 * scripts blocked.
                  */
             }
         }
@@ -60,7 +72,7 @@ package ComputingArticles {
              * The explanation shall use extensive illustrations and animations to teach the
              * three mechanisms.
              */
-            attribute :>> sourceRefs = "U05 U13";
+            attribute :>> sourceRefs = "U05 U13 U15";
             require constraint {
                 doc /*
                  * Visual sequences expose the changes in signals and results as
@@ -68,14 +80,18 @@ package ComputingArticles {
                  * operand and the same rising carry. Share one cursor and a
                  * scale in model gate delays. Distinguish the continuous
                  * reading aid from the discrete outputs. A complete event table
-                 * and solved still retain the comparison without playback.
+                 * and solved still retain the comparison without playback. Keep
+                 * the two carry and sum readings together by the transport.
+                 * Separate the timestamp where space is tight. Preserve each
+                 * short binary result intact when it fits and label the carry
+                 * and sum separately when stacking.
                  */
             }
         }
 
         requirement <'IF-ADD-05'> demonstrator : BlogRequirement {
             doc /* The article shall provide an interactive adder demonstrator. */
-            attribute :>> sourceRefs = "U05 U13";
+            attribute :>> sourceRefs = "U05 U13 U15";
             require constraint {
                 doc /*
                  * A reader can vary inputs and observe how the calculation and
@@ -83,7 +99,10 @@ package ComputingArticles {
                  * both directions, an accessible time slider, speed selection,
                  * pause, resume, replay and reset. Seeking preserves the paused
                  * state. Resume and rate changes preserve fractional time.
-                 * Rendering frequency does not change the computed state.
+                 * Rendering frequency does not change the computed state. Treat
+                 * the active diagram, controls and changing results as the
+                 * experiment. Consulting the reference tables alone leaves
+                 * playback paused.
                  */
             }
         }
@@ -123,14 +142,16 @@ package ComputingArticles {
              * The article shall explain sign-and-magnitude representation and its two encodings
              * of zero.
              */
-            attribute :>> sourceRefs = "U06 U13";
+            attribute :>> sourceRefs = "U06 U13 U15";
             require constraint {
                 doc /*
                  * The sign bit, magnitude and positive and negative zero
                  * patterns are distinguished. Keep the hexadecimal words and
                  * four interpretations before and after changing the sign bit.
                  * Preserve the sign of zero for both sign-and-magnitude and
-                 * binary32. Allow a direct reset to the initial word.
+                 * binary32. Allow a direct reset to the initial word. Match the
+                 * prompt to the current example, including after a second flip
+                 * or reset.
                  */
             }
         }
@@ -171,11 +192,14 @@ package ComputingArticles {
              * The article shall explain IEEE 754 single and double precision, binary32 and
              * binary64.
              */
-            attribute :>> sourceRefs = "U06";
+            attribute :>> sourceRefs = "U06 U15";
             require constraint {
                 doc /*
-                 * The two layouts identify sign, exponent and fraction fields and distinguish
-                 * their precision.
+                 * The two layouts identify sign, exponent and fraction fields
+                 * and distinguish their precision. Place the two halfway cases
+                 * beside the rounding rule. Show why changing only the sign bit
+                 * of a NaN leaves both words classified as NaN, without
+                 * implying numerical equality.
                  */
             }
         }
@@ -231,14 +255,17 @@ package ComputingArticles {
 
         requirement <'IF-ABI-01'> threeModels : BlogRequirement {
             doc /* An illustrated article shall explain ILP32, LP64 and LLP64. */
-            attribute :>> sourceRefs = "U09 U13";
+            attribute :>> sourceRefs = "U09 U13 U15";
             require constraint {
                 doc /*
                  * A reader can decode the names and compare the widths of int,
                  * long, long long and pointers for representative
                  * implementations. Place the selected ABI, field offsets and
                  * array stride beside the relevant offsetof calls. Use the same
-                 * layout data as the illustrated record.
+                 * layout data as the illustrated record. Show the effect of
+                 * member order on padding and stride beside the explanation,
+                 * using the same data and keeping the complete offsets with the
+                 * listing.
                  */
             }
         }

@@ -47,14 +47,16 @@ package Pilot {
              * a prediction to make, a change to try and an explanation of the
              * outcome.
              */
-            attribute :>> sourceRefs = "U11 DAAS-M U13";
+            attribute :>> sourceRefs = "U11 DAAS-M U13 U15";
             require constraint {
                 doc /*
                  * Identify the reference inputs, ask one prediction and give
                  * the same first action in the text and at the experiment.
-                 * Leave room to answer before the finding. A reader using paper
-                 * or blocked scripts can still follow a complete worked case
-                 * and account for the result.
+                 * Match instructions to what the reader can do in the current
+                 * state. Give the reader a chance to inspect the relevant
+                 * evidence before revealing the answer. A reader using paper or
+                 * blocked scripts can still follow a complete worked case and
+                 * account for the result.
                  */
             }
         }
@@ -280,16 +282,22 @@ package Pilot {
              * Article, topic and example addresses shall remain reachable
              * after rewriting.
              */
-            attribute :>> sourceRefs = "U11 DAAS-V U13";
+            attribute :>> sourceRefs = "U11 DAAS-V U13 U15";
             require constraint {
                 doc /*
                  * Check canonical URLs, historical fragments, bylines, RSS
                  * dates and identifiers, discovery, correction links and
-                 * downloads against the previous edition. Give each experiment
-                 * a unique address and label in the Examples index with and
-                 * without scripts. End every article with a catalogue link.
-                 * Include a reason for each related article and omit the
-                 * suggestion when no distinct story fits.
+                 * downloads against the previous edition. Give every registered
+                 * figure, including static figures, and every separately
+                 * addressed exercise a unique address and a label in Examples
+                 * with and without scripts. Search these labels and headings
+                 * alongside article metadata. Normalise queries and indexed
+                 * text consistently for case, apostrophes, word dashes and
+                 * whitespace while preserving technical distinctions. Rank
+                 * exact example matches first and link them to the fragment.
+                 * Keep broad matches at article level. End every article with a
+                 * catalogue link. Include a reason for each related article and
+                 * omit the suggestion when no distinct story fits.
                  */
             }
         }

@@ -160,6 +160,21 @@ class GuideTests(unittest.TestCase):
         self.assertNotIn('P093', ids(self.book.resolve(medium=['print'])))
         self.assertNotIn('P006', ids(self.book.resolve(form=['home'])))
 
+    def test_prediction_and_playback_follow_the_task(self):
+        still = self.book.resolve('plain-text-rfcs', 'port-fields')
+        trace = self.book.resolve('binary-adders', 'half-adder-trace')
+        live = self.book.resolve('therac-25-software-quality', 'torque-snapshot')
+        self.assertIn('P026', ids(still))
+        self.assertNotIn('P092', ids(still))
+        for query in (trace, live):
+            self.assertTrue({'P026', 'P092', 'P098'} <= ids(query))
+        for article in self.book.articles:
+            wide = self.book.resolve(article, feature=['prose'], width=['wide'])
+            self.assertIn('P102', ids(wide))
+            index = self.book.resolve(article, feature=['navigation'])
+            self.assertNotIn('P102', ids(index))
+            self.assertIn('P100', ids(index))
+
     def test_new_and_unknown_subjects(self):
         query = self.book.resolve(topic=['computer-arithmetic', 'digital-logic'],
                                   task=['compare'], family=['truth-table'])

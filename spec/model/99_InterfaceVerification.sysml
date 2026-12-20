@@ -115,12 +115,17 @@ package InterfaceVerification {
         doc /*
          * Inspect the entry point, hierarchy, comparison, action and supporting
          * details in full and split windows. Check purpose for each ornament or
-         * motion. On every article compare heading rules with the body
-         * edges, numbers with Contents and keyboard order with the intended
-         * sequence. Verify that a following paragraph keeps its edge and a
-         * centred reflection occupies a whole section. In regular and wide
-         * views review each viewport-length gap where evidence was expected.
-         * Record decisions separately from deliberate pauses and references.
+         * motion. On every article compare heading rules with the body edges,
+         * numbers with Contents and keyboard order with the intended sequence.
+         * Verify that a following paragraph keeps its edge and a centred
+         * reflection occupies a whole section. At 1920, 2160 and 2560 CSS
+         * pixels inspect runs of unpaired material and excess height on either
+         * side of a pair. For each gap at least as tall as the viewport below
+         * the masthead, record the section, state, dimensions, whether to keep,
+         * split or move it and why. Separate deliberate pauses, references and
+         * reading-only passages from gaps in the evidence. Treat height as a
+         * review prompt. At 1280, 960 and 320 check the question, evidence and
+         * answer in order.
          */
         subject candidate : Interface;
         objective {
@@ -259,7 +264,11 @@ package InterfaceVerification {
          * pause and resume. Seek while paused. Hide the page and scroll the
          * experiment out of view separately. Confirm no automatic restart or
          * per-frame announcements. Compare the printed and script-free sequence
-         * with the live results.
+         * with the live results. For each player, including all 16 in the
+         * seven-article edition, check which elements can keep playback active.
+         * Leave only static material visible. Test a short window in both
+         * themes and resize the masthead. Preserve the paused state on
+         * returning.
          */
         subject candidate : Interface;
         objective {
@@ -354,10 +363,14 @@ package InterfaceVerification {
 
     verification def CheckReviewDuties {
         doc /*
-         * Review the recorded inspection of actual renderings, the ten-profile and four-pair
-         * results, the combined spacing override, accessibility tests and defect dispositions.
-         * Check availability notes and verify that the delivery note is separate from ordinary
-         * site content.
+         * Review the recorded inspection of actual renderings, the ten-profile
+         * and four-pair results, the combined spacing override, accessibility
+         * tests and defect dispositions. Check availability notes and verify
+         * that the delivery note is separate from ordinary site content. Before
+         * the checks are opened, ask a reader to locate the stopping point of
+         * the TCP divider and to show a half-adder row where OR and XOR
+         * disagree. Record the reader’s answers separately or state that no
+         * response has been observed.
          */
         subject candidate : Interface;
         objective {
@@ -412,7 +425,9 @@ package InterfaceVerification {
          * address inputs against 1,024 one-byte locations and verify the final
          * 24 are distinct. Compare the size column and unit in three command
          * outputs for one file. Inspect the historical labels, operating-system
-         * conventions and other causes of discrepancy.
+         * conventions and other causes of discrepancy. Read the static decoder
+         * with and without scripts. Verify that 1111101000 selects address 1000
+         * without an implied control.
          */
         subject candidate : Interface;
         objective {
@@ -436,7 +451,11 @@ package InterfaceVerification {
          * after the first 16 bits and a sequence number across the entire
          * width. Match the form feed to 0C in both views. Check how the article
          * distinguishes today’s plain-text rendering from the full range of
-         * publication formats.
+         * publication formats. In split and stacked views check the question,
+         * grid and optional explanation in order. Open the check by keyboard
+         * with scripts blocked and verify its printed answer. Compare the same
+         * characters and spaces in both fonts, keeping the grid as the bit
+         * reference.
          */
         subject candidate : Interface;
         objective {
@@ -454,18 +473,31 @@ package InterfaceVerification {
 
     verification def CheckDigitalAddition {
         doc /*
-         * Check the half adder and all eight full-adder rows. Compare 101 with
-         * 111. Carry stays one, its source changes from H to G and sum changes
-         * from zero to one. Select the first and last rows at 390 and 1363 CSS
-         * pixels. Verify local feedback, unchanged focus and a direct return to
-         * the circuit. With four and eight bits pause midway and inspect known
-         * and pending stages. Check the unchanged mask, Resume, a single next
-         * step and reset on input edit. At each integer and half delay from 0
-         * to 8 compare both traces, readings and event tables. At 3.5 expect
-         * the state at 3. Check direct seek, rate changes, pause, resume and
-         * replay against a controlled clock. Between 7 and 8, 1111 changes from
-         * 0 | 0000 to 1 | 0000 and 1011 holds 0 | 1100. Check that each prompt
-         * admits its result.
+         * Start the half adder at 01 and check that the prediction precedes the
+         * worked 11 answer on screen and paper. Test all eight full-adder rows.
+         * Compare 101 with 111. Carry stays one, its source changes from H to G
+         * and sum changes from zero to one. Test 000 and 111 at either screen
+         * edge by keyboard and pointer at widths 320, 390, 1363 and 1600. After
+         * fonts load measure row movement, feedback, selected borders and
+         * scroll position separately. Require at most 1 CSS pixel of movement,
+         * visible local feedback, unchanged focus and a direct return to the
+         * circuit. Include 320 by 690 at 200% text with a 15px scrollbar, both
+         * themes and forced colours. Record browser, fonts and operating system
+         * when comparing Chromium 156 and 158. Try each four-bit preset and its
+         * local check. Inspect the guidance after editing and switching widths.
+         * With four and eight bits pause midway and inspect known and pending
+         * stages. Check the unchanged mask, Resume, a single next step and
+         * reset on input edit. At each integer and half delay from 0 to 8
+         * compare both traces, readings and event tables. At 3.5 expect the
+         * state at 3. Check direct seek, rate changes, pause, resume and replay
+         * against a controlled clock. Between 7 and 8, 1111 changes from 0 |
+         * 0000 to 1 | 0000 and 1011 holds 0 | 1100. Check that each prompt
+         * admits its result. With one and both plots, start at 3.5, scroll to
+         * the tables alone, sample on pause and advance two seconds. Confirm
+         * unchanged time, cursor and digits and an explicit Resume on return.
+         * At 320 by 780, 390 by 844 and 1920 by 900 use Previous and Next to
+         * compare both results at ticks 7 and 8 in the same reading area. At
+         * 200% text check all bits, labels and 44px targets.
          */
         subject candidate : Interface;
         objective {
@@ -492,7 +524,10 @@ package InterfaceVerification {
          * their new zeros. Reset directly. Follow inversion and addition of one
          * through the cancellation 0011 + 1101 = 1 | 0000. Check subtraction
          * with the adder. Verify the point shift for 13.25, both IEEE formats
-         * and the limits of the implicit bit.
+         * and the limits of the implicit bit. Try all five words in both
+         * directions and after reset. Compare FFFFFFFF with 7FFFFFFF. Both have
+         * an all-ones exponent and nonzero fraction. Check both NaN readings
+         * and the prompt. Inspect both ties next to the rounding rule.
          */
         subject candidate : Interface;
         objective {
@@ -520,7 +555,9 @@ package InterfaceVerification {
          * illustrations. Follow a portable-programming example across all three
          * models. Reproduce offsets and stride from the selected layout and
          * compare them with the labelled listing. Distinguish model choice, ISA
-         * constraints and Windows compatibility.
+         * constraints and Windows compatibility. Compare stride before and
+         * after reordering members beside the padding explanation. Confirm that
+         * the full offsets remain beside the corresponding offsetof calls.
          */
         subject candidate : Interface;
         objective {
@@ -544,9 +581,10 @@ package InterfaceVerification {
          * destination. Inspect each DNS lookup and its limits. Reach the
          * alignment exercise by reading and by its fragment. Check Original,
          * Vendor only, then Subdomain under relaxed and strict alignment, with
-         * and without scripting. Compare registration results. Match all four
-         * findings to the worksheet and decide how to confirm a consequential
-         * request independently.
+         * and without scripting. Before Exercise 4 compare the two mailbox
+         * domains and check which role could identify the customer. Compare
+         * registration results. Match all four findings to the worksheet and
+         * decide how to confirm a consequential request independently.
          */
         subject candidate : Interface;
         objective {
@@ -643,7 +681,14 @@ package InterfaceVerification {
          * 390 CSS pixels with a 16px root. Repeat with 200% text, grayscale and
          * print as applicable. After fonts load, measure both scroll ranges of
          * short formulae and the longest binary64 result with classic
-         * scrollbars.
+         * scrollbars. Derive the expected Examples inventory independently from
+         * the figure briefs and separately addressed exercises. In this edition
+         * check all 50 figures plus exercises 4 and 7 in the mail article.
+         * Search every displayed label, including Timing diagram. Activate each
+         * exact match by keyboard and check the fragment below sticky content.
+         * Try heading and title queries, both apostrophes in two’s complement
+         * and both word separators in ripple-carry. Check counts, empty
+         * results, Escape and focus return.
          */
         subject candidate : Interface;
         objective {

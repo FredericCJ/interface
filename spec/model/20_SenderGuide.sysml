@@ -231,12 +231,16 @@ package SenderGuide {
              * available holder identity with WHOIS and RDAP services, including Who.is and ICANN
              * Lookup.
              */
-            attribute :>> sourceRefs = "U10-REG";
+            attribute :>> sourceRefs = "U10-REG U15";
             require constraint {
                 doc /*
-                 * The example distinguishes the registered name, dates, registrar, registry and
-                 * registrant, including proxy services or redaction. Unavailable identity
-                 * information remains unknown.
+                 * The example distinguishes the registered name, dates,
+                 * registrar, registry and registrant, including proxy services
+                 * or redaction. Unavailable identity information remains
+                 * unknown. Compare the From and Reply-To domains beside the
+                 * disputed address and the three registration roles beside the
+                 * lookup. Retain the worked record and the limits of the
+                 * inference.
                  */
             }
         }

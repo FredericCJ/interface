@@ -100,7 +100,7 @@ package Presentation {
              * Labels, units, explanations and controls shall remain close to what they describe
              * or operate.
              */
-            attribute :>> sourceRefs = "S3 U13";
+            attribute :>> sourceRefs = "S3 U13 U15";
             require constraint {
                 doc /*
                  * Following a comparison or operating a demonstration requires
@@ -108,7 +108,9 @@ package Presentation {
                  * Keep each inference beside its evidence. For a dense
                  * experiment use a single caption and one set of controls. When
                  * the main display is distant, show the result at the action
-                 * and offer a direct return to the display.
+                 * and offer a direct return to the display. Check both sides of
+                 * a pair. Keep the question, relevant evidence and check in
+                 * reading order when the columns stack.
                  */
             }
         }

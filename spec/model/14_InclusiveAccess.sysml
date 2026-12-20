@@ -88,15 +88,19 @@ package InclusiveAccess {
              * Content and operation shall remain usable with user-selected colours, forced
              * colours, text resizing, zoom and text-spacing overrides.
              */
-            attribute :>> sourceRefs = "A2 D-MODE U13";
+            attribute :>> sourceRefs = "A2 D-MODE U13 U15";
             require constraint {
                 doc /*
                  * Reader preferences do not hide information, remove visible
                  * distinctions or block controls. Offer manual steps by default
                  * under reduced motion. For timed playback, start only on
                  * request. Keep one keyboard stop for play, pause and resume.
-                 * Pause when hidden or offscreen and wait for an explicit
-                 * restart. Avoid automatic loops and scroll-driven progression.
+                 * Pause once when the page is hidden or the changing display,
+                 * playback controls and live results have all left the visible
+                 * reading area. Exclude static references and account for the
+                 * current masthead height. Keep time, speed, case and inputs on
+                 * pause. On return wait for an explicit restart. Avoid
+                 * automatic loops and scroll-driven progression.
                  */
             }
         }

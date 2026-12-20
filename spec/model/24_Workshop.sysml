@@ -481,18 +481,19 @@ package Workshop {
     metadata <P026> entryP026 : Practice
         about InterfaceBaseline::mandatory::exposition::reasoning {
         :>> heading = "Let the reader predict before revealing the answer";
-        :>> selector = "kind=live|trace|exercise";
-        :>> technique = "State the initial condition and invite one precise
-            change. Ask which result should move and which should stay fixed.
-            Give the prediction room before the explanation. Follow with the
-            worked outcome and a reason a plausible competing prediction fails.
-            Then suggest a second input that separates the two accounts.";
+        :>> selector = "kind=static|live|trace|exercise";
+        :>> technique = "State the initial condition. Ask the reader to trace
+            a boundary in a still or try one change in an experiment. Choose a
+            starting case that leaves the question open. Place the evidence
+            before the worked answer and explain why a plausible alternative
+            fails. A native disclosure can keep that check close to the task.";
         :>> rationale = "Inviting a reader to move a control without a question
             gives little guidance about what to observe.";
-        :>> inspection = "Follow the exercise on paper and in the browser.
-            Verify that both routes supply the inputs, expected result and
-            reasoning without requiring a successful guess.";
-        :>> related = "IF-STORY-03 IF-PLATE-06";
+        :>> inspection = "Read the caption, text alternative and nearby prose
+            in order. Check for an early answer. Verify that paper and browser
+            readers can reach the full reasoning without guessing correctly.
+            Record reader responses separately from this inspection.";
+        :>> related = "IF-STORY-03 IF-PLATE-06 IF-QA-09";
         :>> evidence = "D45 D58";
     }
 
@@ -799,12 +800,15 @@ package Workshop {
         :>> technique = "Start with a complete case. Ask which result will
             change when one input moves. Keep the input, the resulting state and
             the explanation together. Give selection, focus and playback
-            position distinct marks. For a trace, allow a reader to revisit the
-            transition in either direction.";
+            position distinct marks. Reserve space for the selected mark and
+            for the tallest result, including mathematical expressions. For a
+            trace, allow a reader to revisit a transition in either direction.";
         :>> rationale = "Replacing only the final total conceals the
             intermediate operation that would explain a mistaken prediction.";
         :>> inspection = "Try a changed value, an unchanged outcome and a reset
-            with the keyboard. Compare each answer with the starting case.
+            with the keyboard. Check that the question still applies to the
+            selected inputs. At enlarged text try the first and last controls
+            near each window edge. Compare each answer with the starting case.
             Confirm that printing retains a coherent worked state.";
         :>> related = "IF-PLATE-07 IF-STORY-03 IF-ACC-04 IF-ACC-05 IF-ACC-06";
         :>> evidence = "D45 D57 D66";
@@ -1474,14 +1478,16 @@ package Workshop {
         :>> selector = "scripts=on kind=live|trace|exercise";
         :>> technique = "Name the quantity a control changes and give its
             current value. Keep the changed mark next to its reference. Let the
-            result persist after the pointer moves away and give a trace a way
-            to stop and resume.";
+            result persist after the pointer moves away. During playback group
+            the changing display, controls and live readings. Pause when they
+            leave view, even if a reference table remains visible.";
         :>> rationale = "A fleeting flash can show that something happened while
             concealing which comparison settled the question.";
         :>> inspection = "Work by keyboard from the untouched state through a
-            boundary value and back. Repeat with reduced motion and check that
-            each meaningful state is reachable.";
-        :>> related = "IF-PLATE-07 IF-READ-04 IF-ACC-04 IF-ACC-06";
+            boundary value and back. Repeat with reduced motion. For timed
+            examples, resize the masthead during playback. Scroll away and
+            back and check that only a reader command resumes the trace.";
+        :>> related = "IF-PLATE-07 IF-READ-04 IF-ACC-04 IF-ACC-06 IF-ACC-07";
         :>> evidence = "D66 D68";
     }
 
@@ -1578,7 +1584,9 @@ package Workshop {
         :>> technique = "Say which inputs the prose assumes. In a comparison
             keep the original and changed values aligned or label both beside
             each quantity. Offer a direct return to the example. Keep an
-            inspection separate from an edit to the inputs.";
+            inspection separate from an edit to the inputs. Keep a short
+            result together beside its controls. Move the timestamp to its own
+            line or stack labelled parts if space runs out.";
         :>> rationale = "A reader inspecting the cause of a change needs the
             same evidence that prompted the question.";
         :>> inspection = "Choose a case with a different explanation. Inspect
@@ -1612,13 +1620,17 @@ package Workshop {
         :>> selector = "feature=navigation";
         :>> technique = "Mark a destination heading at its leading edge.
             Reserve the link treatment for an action. Name the first thing
-            a reader reaches. At the end, explain the connection to the next
-            story and leave a route back to the complete index.";
+            a reader reaches. Give stills and experiments short, distinctive
+            names that work in Examples and Search. At the end, explain the
+            connection to the next story and leave a route back to the
+            complete index.";
         :>> rationale = "A reader arriving from a saved address may have
             missed both the page introduction and the site navigation.";
         :>> inspection = "Follow the current address and its older alias by
-            keyboard. Compare the location marker with nearby links in
-            forced colours. Remove the recommendation and find the index.";
+            keyboard. Search for the visible example label with different
+            punctuation. Check the landing position below sticky navigation.
+            Compare the location marker with nearby links in forced colours.
+            Remove the recommendation and find the index.";
         :>> related = "IF-READ-05 IF-READ-04 IF-ACC-03 IF-COL-05";
         :>> evidence = "D57 D62";
     }
@@ -1650,10 +1662,12 @@ package Workshop {
             pause for prediction or reflection.";
         :>> rationale = "Filling a column with repeated evidence can make a
             reader search for a difference where none exists.";
-        :>> inspection = "Compare the same state in both layouts. Record where
-            a reader must go back and why. If an example stays in view while
-            scrolling, confine it to its section and release it whenever the
-            content exceeds the available height or enters print.";
+        :>> inspection = "Measure unpaired passages and both sides of each
+            pair. Subtract the pinned header from the viewport height. For
+            each gap that reaches this height, record the state, dimensions
+            and reason to keep, split or move the material. Check the stacked
+            reading order too. Confine sticky evidence to its section and
+            release it when it exceeds the available height or enters print.";
         :>> related = "IF-LAY-07 IF-READ-02 IF-QA-08 IF-QA-09";
         :>> evidence = "project";
     }
