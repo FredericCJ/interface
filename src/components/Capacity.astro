@@ -2,10 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import { driveLabels, readings } from '../logic/capacity';
+import FigureLabel from './FigureLabel.astro';
 const initial = 8;
 ---
-<figure class="example capacity">
-  <figcaption>One byte count, two scales</figcaption>
+<figure class="example capacity" data-figure="live">
+  <figcaption><FigureLabel /> One byte count, two scales</figcaption>
+  <p class="task-hint">Choose a drive and compare the two readings.</p>
   <div id="capacity-controls" hidden>
     <label for="capacity">Drive label</label>
     <select id="capacity">
@@ -14,13 +16,12 @@ const initial = 8;
       )}
     </select>
   </div>
-  <output for="capacity" id="equivalent" class="calculation-band"
-    aria-atomic="true">
+  <output for="capacity" id="equivalent" aria-atomic="true">
     {readings(initial).map(({ key, label, math }) =>
       <span class="reading-row">
         <span>
-          {key !== 'bytes' && <b>{key === 'tb' ? 'SI' : 'IEC'}</b>}
           {label}
+          {key !== 'bytes' && <span> ({key === 'tb' ? 'SI' : 'IEC'})</span>}
         </span>
         <span data-unit={key} set:html={math} />
       </span>
@@ -43,20 +44,21 @@ const initial = 8;
   drive.onchange = convert;
   convert();
   document.getElementById('capacity-controls')!.hidden = false;
+  drive.closest('figure')!.dataset.ready = '';
 </script>
 <style>
   .capacity { container-type: inline-size; }
   #capacity-controls {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: .5rem;
     flex-wrap: wrap;
   }
   #equivalent {
     display: grid;
-    gap: .55rem;
-    margin-block: 1.2rem;
+    gap: .375rem;
+    margin-block: 1rem;
+    font-variant-numeric: tabular-nums;
     color: var(--ink);
   }
   .reading-row {
@@ -64,32 +66,25 @@ const initial = 8;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: .1rem .75rem;
+    gap: .1rem .5rem;
   }
   .reading-row > span:first-child { font-weight: 700; }
-  .reading-row b {
-    display: inline-block;
-    min-inline-size: 2.5em;
-    padding-inline: .25em;
-    margin-inline-end: .4em;
-    border-radius: .2em;
-    background: var(--field);
-    color: var(--on-field);
-    text-align: center;
-    font-size: 1rem;
-  }
-  [data-unit] { color: var(--result); font-size: 1.35rem; }
+  .reading-row > span:first-child span { font-weight: 400; }
+  [data-unit] { color: var(--result); font-size: 1.3rem; }
   [data-unit="bytes"] { color: var(--ink); }
   .reading-row:first-child {
     border-bottom: 1px solid;
-    padding-bottom: .55rem;
+    padding-bottom: .5rem;
   }
   @container (width < 24rem) {
     .reading-row:first-child { display: grid; }
     [data-unit] { font-size: 1.2rem; }
   }
   /* On very narrow lines the plain-text annotation can wrap. */
-  @container (width < 15rem) {
+  @container (width < 20rem) {
+    .reading-row { display: grid; }
+  }
+  @container (width < 18rem) {
     [data-unit] :global(:is(math, semantics, annotation)) {
       display: inline;
       overflow-wrap: anywhere;

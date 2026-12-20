@@ -115,8 +115,8 @@ export function measureContrast() {
         const back = shape?.matches('rect, .logic-gate path')
           ? svgPaint(getComputedStyle(shape), 'fill') : clear;
         check(el, 'text', svgPaint(style, 'fill'), el, back);
-      } else if (el instanceof SVGGeometryElement &&
-          el.closest('button, a, .board, .trace')) {
+      } else if (el instanceof SVGGeometryElement && !el.closest('.drawing')
+          && el.closest('button, a, .board, .trace')) {
         const mark = style.stroke === 'none' ? 'fill' : 'stroke';
         const paint = svgPaint(style, mark);
         check(el, mark, paint);
@@ -159,8 +159,9 @@ export function measureContrast() {
       }
       check(el, 'emphasis', style.borderInlineStartColor);
     }
-    if (el.matches('.formula, .calculation-band')) {
-      check(el, 'calculation rule', style.borderTopColor);
+    if (el.matches('.formula, figure[data-figure]') &&
+        parseFloat(style.borderTopWidth)) {
+      check(el, 'top rule', style.borderTopColor);
     }
     if (el.matches('button, input, select, summary, a:focus-visible')) {
       // The outermost mark is seen against the surrounding surface.

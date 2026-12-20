@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import './lab.css';
+import FigureLabel from '../FigureLabel.astro';
 const peer = '192.0.2.44';
 ---
-<figure class="mail-lab route">
-  <figcaption>Can we get back to the same IP?</figcaption>
+<figure class="mail-lab route" data-figure="static">
+  <figcaption><FigureLabel /> Can we get back to the same IP?</figcaption>
   <ol>
     <li>
       <b>Peer observed at receipt</b>
@@ -34,9 +35,5 @@ const peer = '192.0.2.44';
   .route li + li { margin-block-start: 1rem; }
   li::marker { font-weight: 900; color: var(--subject); }
   li > code { display: block; margin-block: .15rem; }
-  li strong {
-    color: var(--result);
-    text-decoration: underline;
-    text-underline-offset: .18em;
-  }
+  li strong { color: var(--result); }
 </style>

@@ -17,22 +17,24 @@ const { label, options, initial = 0 } = Astro.props;
       <button type="button" aria-pressed={initial === i}>{option}</button>
     )}
   </div>
-  <div aria-live="polite" aria-atomic="true">
-    <slot />
-  </div>
+  <slot />
+  <span class="sr-only" role="status"></span>
 </div>
 <script>
   for (const root of document.querySelectorAll('.choices')) {
     const options = root.querySelector<HTMLElement>('.options')!;
     const buttons = options.querySelectorAll('button');
     const cases = root.querySelectorAll<HTMLElement>('[data-case]');
+    const status = root.querySelector('[role=status]')!;
     buttons.forEach((button, index) => {
       button.onclick = () => {
         buttons.forEach((b, i) =>
           b.setAttribute('aria-pressed', String(i === index)));
         cases.forEach((panel, i) => panel.hidden = i !== index);
+        status.textContent = cases[index].dataset.case!;
       };
     });
     options.hidden = false;
+    root.closest('figure')!.dataset.ready = '';
   }
 </script>

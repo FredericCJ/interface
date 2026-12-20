@@ -110,7 +110,7 @@ async function listing(pre) {
   });
   Object.assign(pre, element('figure', [
     element('figcaption', caption), element('pre', [code]),
-  ], { className: ['listing'] }));
+  ], { className: ['listing'], dataFigure: 'listing' }));
 }
 
 export function renderListings() {

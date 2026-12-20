@@ -3,16 +3,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { binary, timing, tracePath } from '../../logic/adders';
 import Transport from './Transport.astro';
+import FigureLabel from '../FigureLabel.astro';
 
 const traces = [timing(15, 0), timing(11, 0)];
 const labels = ['C0','S0','C1','S1','C2','S2','C3','S3','C4'];
 const ticks = traces[0].map(frame => frame.time);
 const end = traces[0].at(-1)!;
 ---
-<figure class="lab timing" aria-label="Timing diagram">
+<figure class="lab timing" data-figure="trace" aria-label="Timing diagram">
   <figcaption>
-    <span class="fig-id">05</span> A rising edge at the carry input
+    <FigureLabel /> <span class="fig-id">05</span>
+    A rising edge at the carry input
   </figcaption>
+  <p class="task-hint">Choose A, then move the time cursor to see which
+    wire changes at each gate delay.</p>
   <div class="input-bar" hidden>
     <label>Operand A
       <select>
@@ -55,6 +59,7 @@ const end = traces[0].at(-1)!;
   </div>
   <Transport label="Step through gate delays" />
   <div class="explanation" role="status">
+    <strong>Time and output</strong>
     <strong data-result>t = 8 · C4 | S = 1 | 0000</strong>
     <span data-explain>S0, S1, S2 and S3 fall at times 1, 3, 5 and 7.
       C1, C2, C3 and C4 rise at times 2, 4, 6 and 8.</span>

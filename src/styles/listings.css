@@ -5,8 +5,7 @@
 
 .listing {
   --highlight: #f6f6f6;
-  border: var(--rule);
-  border-radius: var(--radius);
+  border-block-start: 2px solid;
   container-type: inline-size;
   break-inside: avoid;
 }
@@ -16,9 +15,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: .3rem .75rem;
-  padding: .3rem .8rem;
+  padding: .45rem 0;
   margin: 0;
-  border-block-end: var(--rule);
   font: 400 1rem/1.35 var(--sans);
 }
 .listing strong { font-weight: 900; }
@@ -30,10 +28,11 @@
 }
 .listing button {
   margin-inline-start: auto;
-  min-inline-size: 4.2em;
+  inline-size: 5em;
+  border: 2px solid;
   color: var(--accent);
   font-weight: 700;
-  border-radius: var(--radius);
+
 }
 .listing button:hover {
   text-decoration: underline;

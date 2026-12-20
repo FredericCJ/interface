@@ -3,13 +3,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import './lab.css';
+import FigureLabel from '../FigureLabel.astro';
 import {
   bodyHash, keyRecord, specimen, variants,
 } from '../../logic/mail-sample';
 const { body, subject } = specimen();
 ---
-<figure class="mail-lab proof">
-  <figcaption>What changed in transit?</figcaption>
+<figure class="mail-lab proof" data-figure="live">
+  <figcaption><FigureLabel /> What changed in transit?</figcaption>
+  <p class="task-hint">
+    Change the time or the subject. Which check fails?
+  </p>
   <div class="options segments long" role="group"
     aria-label="Version of the signed message" hidden>
     {variants.map((name, i) =>
@@ -28,14 +32,16 @@ const { body, subject } = specimen();
     <dt>Computed body hash</dt>
     <dd><code data-calculated>{bodyHash}</code></dd>
   </dl>
-  <div aria-live="polite" aria-atomic="true">
+  <div>
     <dl class="checks">
       <dt>Body hash <code>bh=</code></dt>
       <dd data-hash>Matches</dd>
       <dt>Signature <code>b=</code></dt>
       <dd data-signature>Valid</dd>
     </dl>
-    <p class="finding" data-result>DKIM passes for the original message.</p>
+    <p class="finding" data-result role="status" aria-atomic="true">
+      DKIM passes for the original message.
+    </p>
   </div>
   <details>
     <summary>See the public key record</summary>
@@ -101,12 +107,14 @@ const { body, subject } = specimen();
               'of the signed fields.'
             : 'DKIM passes for the original message.';
         controls.hidden = false;
+        figure.setAttribute('data-ready', '');
       } catch {
         if (current !== request) return;
         figure.querySelector('.note')!.textContent =
           'Browser verification is unavailable. The last complete ' +
           'example remains visible.';
         controls.hidden = true;
+        figure.removeAttribute('data-ready');
       }
     }
     buttons.forEach((button, i) => button.onclick = () => select(i));

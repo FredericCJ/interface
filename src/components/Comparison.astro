@@ -50,15 +50,14 @@ const { columns, rows } = Astro.props;
     line-height: 1.5;
   }
   .comparison table { font-size: inherit; }
-  thead {
-    background: var(--field);
-    color: var(--on-field);
-  }
-  thead th { border-color: var(--subject); }
+  thead { color: var(--subject); }
+  :is(th, td):first-child { padding-inline-start: 0; }
+  :is(th, td):last-child { padding-inline-end: 0; }
+  :is(th, td, dd) { text-wrap: pretty; }
   .comparison [data-align="start"] { text-align: start; }
   .comparison [data-align="center"] { text-align: center; }
   .comparison [data-align="end"] { text-align: end; }
-  tbody th { font-weight: 400; border-bottom-width: 1px; }
+  tbody th { border-bottom-width: 1px; }
   dl {
     display: none;
     margin: 0;
@@ -66,20 +65,19 @@ const { columns, rows } = Astro.props;
     padding-block: .75rem;
     break-inside: avoid;
   }
-  dl:last-child { border-block-end: 1px solid; }
   dt { font-weight: 700; color: var(--subject); }
   dd { margin: 0; }
   @container (width < 26rem) {
     .comparison table { display: none; }
     dl {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: .4rem .8rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .375rem .5rem;
     }
   }
   @container (width < 16rem) {
     dl { display: block; }
     .comparison dd[data-align] { text-align: start; }
-    dd + dt { margin-top: .6rem; }
+    dd + dt { margin-top: .75rem; }
   }
 </style>

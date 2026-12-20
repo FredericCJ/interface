@@ -4,22 +4,28 @@
 import { readout } from '../../logic/readout';
 import { integers, places } from '../../logic/numbers';
 import { bit } from '../../logic/adders';
+import FigureLabel from '../FigureLabel.astro';
 import './numbers.css';
 const initial = 8;
 const names = ['Unsigned', 'Sign and magnitude', 'Two’s complement'];
 const read = integers(initial, 4);
 ---
-<figure class="lab integers" aria-label="Four-bit integer explorer">
+<figure class="lab integers" data-figure="live"
+  aria-label="Four-bit integer explorer">
   <figcaption>
-    <span class="fig-id">01</span> Change one bit, read three values
+    <FigureLabel /> <span class="fig-id">01</span> Three readings of four bits
   </figcaption>
+  <p class="task-hint">Clear bit 3, then subtract one with <b>− 1</b>.</p>
   <div class="weights">
     <span>Bit</span>
     {places.map(i => <span>{i}</span>)}
     <span>Value</span>
-    {places.map(i => <button type="button" disabled data-place={i}
-      aria-label={'Bit ' + i + ', weight ' + 2 ** i}
-      aria-pressed={!!bit(initial,i)}>{bit(initial,i)}</button>)}
+    {places.map(i => <span class="digit">
+      <span>{bit(initial,i)}</span>
+      <button type="button" hidden data-place={i}
+        aria-label={'Bit ' + i + ', weight ' + 2 ** i}
+        aria-pressed={!!bit(initial,i)}>{bit(initial,i)}</button>
+    </span>)}
     <span>Weight</span>
     {places.map(i => <span data-weight class:list={{used: bit(initial, i)}}>
       {2 ** i}
@@ -79,8 +85,8 @@ const read = integers(initial, 4);
       });
     };
     buttons.forEach((btn,i) => {
-      btn.disabled = false;
       btn.onclick = () => show(word ^ (1 << places[i]));
+      btn.hidden = false;
     });
     const action = (key: string, change: () => number) => {
       root.querySelector<HTMLButtonElement>('[data-' + key + ']')!.onclick =
@@ -92,6 +98,7 @@ const read = integers(initial, 4);
     action('reset', () => 8);
     root.querySelector<HTMLElement>('.input-bar')!.hidden = false;
     show(8);
+    root.dataset.ready = '';
   }
 </script>
 <style>
@@ -106,14 +113,16 @@ const read = integers(initial, 4);
     margin-block: 1.25rem;
   }
   .weights > :nth-child(5n+1) { text-align: left; font-weight: 600; }
-  .weights button {
+  .digit { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .digit:has(button:not([hidden])) > span { display: none; }
+  .digit > span, .weights button {
     justify-self: center;
     font: 500 1.35rem/1.5 var(--mono);
     width: max(44px, 2.75rem);
     min-width: 44px;
+    max-width: 100%;
     padding: 0;
   }
-  .weights button:disabled { opacity: 1; cursor: default; }
   .used { color: var(--result); font-weight: 700; text-decoration: underline; }
   .integers dl { margin-block: 1rem 0; }
   @container (width < 18rem) or (width < 285px) {

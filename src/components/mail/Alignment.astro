@@ -3,11 +3,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import './lab.css';
+import FigureLabel from '../FigureLabel.astro';
 import { cases, evaluate } from '../../logic/mail-alignment';
 const original = evaluate(cases[0], false);
 ---
-<figure class="mail-lab alignment">
-  <figcaption>Which identity carries the DMARC pass?</figcaption>
+<figure class="mail-lab alignment" data-figure="live">
+  <figcaption>
+    <FigureLabel /> Which identity carries the DMARC pass?
+  </figcaption>
+  <p class="task-hint">
+    Choose a delivery scenario and see which checks count towards DMARC.
+  </p>
   <div class="settings" hidden>
     <div class="options segments long" role="group"
       aria-label="Delivery scenario">
@@ -17,7 +23,7 @@ const original = evaluate(cases[0], false);
     </div>
     <label><input type="checkbox" /> Use strict alignment on each path</label>
   </div>
-  <div aria-live="polite" aria-atomic="true">
+  <div>
     <p class="scenario">{cases[0].label} · Relaxed alignment</p>
     <p class="author">From domain <code>{cases[0].from}</code></p>
     <div class="branches">
@@ -41,7 +47,7 @@ const original = evaluate(cases[0], false);
         </dl>
       ))}
     </div>
-    <p class="finding">
+    <p class="finding" role="status" aria-atomic="true">
       <b>{original.passes ? 'DMARC passes' : 'DMARC fails'}</b>
       <span>{cases[0].lesson}</span>
     </p>
@@ -98,6 +104,7 @@ const original = evaluate(cases[0], false);
     strict.addEventListener('change', update);
     update();
     settings.hidden = false;
+    figure.setAttribute('data-ready', '');
   }
 </script>
 <style>
@@ -143,15 +150,8 @@ const original = evaluate(cases[0], false);
   .identity { font-weight: 700; color: var(--subject); }
   .identity, .identity + dd { grid-column: 1 / -1; }
   .identity + dd { margin-block-end: .35rem; }
-  .branch strong {
-    color: var(--change);
-    text-decoration: underline double;
-    text-underline-offset: .18em;
-  }
-  [data-qualifies="true"] strong {
-    color: var(--result);
-    text-decoration-style: solid;
-  }
+  .branch strong { color: var(--change); }
+  [data-qualifies="true"] strong { color: var(--result); }
   .fallback { margin-block-start: .55rem; }
   .fallback dl > div {
     display: flex;

@@ -87,7 +87,8 @@ const examples = {
   // The narrow reading uses the wrapping plain-text annotation.
   'drive-capacity': ['#equivalent [data-unit=size] :is(mn, annotation):visible',
     '7.2760', '0.9095', '#capacity', 'Home'],
-  'plain-text-rfcs': ['.octets .control', 'FF', '0C', '#encoding'],
+  'plain-text-rfcs': ['.octets .control', 'FF', '0C',
+    '#encoding [value=hex]', 'Space'],
   'binary-adders': ['.column-demo [data-explain]', '1000', 'Fours',
     '.column-demo [data-prev]'],
   'a-number-in-bits': ['.word-view [data-hex]', '0x80000000', '0x00000000',
@@ -112,14 +113,66 @@ async function search(page, check) {
   await page.keyboard.type('no-such-article');
   await page.locator('#matches').filter({ hasText: 'No matches' }).waitFor();
   await page.keyboard.press('Control+a');
-  await page.keyboard.type('dkim');
+  await page.keyboard.type('bit');
+  assert.deepEqual((await page.locator('#search li:visible a').evaluateAll(
+    links => links.map(a => a.pathname.split('/').at(-2)))).sort(),
+  ['a-number-in-bits', 'binary-adders']);
+  await page.locator('#query').fill('dkim');
   const hit = page.locator('#search li:visible a');
   assert.match(await hit.innerText(), /Can I trust this email/);
+  assert.ok(await hit.locator('.story-title svg').isVisible());
   await check('search');
   await page.keyboard.press('Tab');
   assert.ok(await hit.evaluate(a => a.matches(':focus-visible')));
   await page.keyboard.press('Escape');
   await page.locator('#find:focus-visible').waitFor();
+}
+
+// Sample actual hit targets. A stretched pseudo-element would make the
+// whitespace between artwork and headline follow the link as well.
+async function storyTargets(page) {
+  const stories = page.locator('.story');
+  const results = await stories.evaluateAll(items => items.map(el => {
+    const a = el.querySelector('a');
+    const title = a.querySelector('.story-title');
+    const anchors = ['.drawing', 'h3', '.meta', 'p'].map(selector =>
+      el.querySelector(selector).closest('a') === a);
+    return {
+      href: a.pathname,
+      stops: el.querySelectorAll('a[href],button,[tabindex]').length,
+      cue: getComputedStyle(title).textDecorationLine,
+      arrow: title.querySelector('svg').checkVisibility(),
+      anchors,
+    };
+  }));
+  assert.ok(results.length);
+  for (const result of results) {
+    assert.match(result.href, /^\/interface\/articles\//);
+    assert.deepEqual(result.anchors, [true, true, false, false]);
+    assert.ok(result.arrow);
+    assert.equal(result.stops, 1);
+    assert.equal(result.cue, 'underline');
+  }
+  const first = stories.first();
+  await first.scrollIntoViewIfNeeded();
+  const title = await first.locator('h3').innerText();
+  const named = first.getByRole('link', { name: title.trim() });
+  assert.equal(await named.count(), 1);
+  const clickable = await first.evaluate(el => {
+    const link = el.querySelector('a');
+    const hit = (x, y) => document.elementFromPoint(x, y)?.closest('a') === link;
+    const [image, title, meta, p] =
+      ['.drawing', '.story-title', '.meta', 'p']
+      .map(s => el.querySelector(s).getClientRects()[0]);
+    const targets = [image, title, meta, p].map(r =>
+      hit(r.left + 6, r.top + r.height / 2));
+    const gap = image.bottom <= title.top
+      ? hit(image.left + 5, (image.bottom + title.top) / 2)
+      : hit(image.left > title.left ? image.left - 4 : image.right + 4,
+          image.top + image.height / 2);
+    return [...targets, gap];
+  });
+  assert.deepEqual(clickable, [true, true, false, false, false]);
 }
 
 async function layouts(page, check) {
@@ -131,6 +184,7 @@ async function layouts(page, check) {
     await button.press('Enter');
     assert.equal(await button.getAttribute('aria-pressed'), 'true');
     await check(view);
+    await storyTargets(page);
     await page.reload();
     assert.equal(await button.getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('#stories.grid').count(),
@@ -157,11 +211,46 @@ async function listings(page, plain) {
       assert.ok(await copy.isHidden());
       continue;
     }
+    const initial = await copy.boundingBox();
     await copy.press('Enter');
     await copy.filter({ hasText: /^Copied$/ }).waitFor();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
       source, 'Clipboard must contain only source');
+    assert.equal((await copy.boundingBox()).width, initial.width);
   }
+}
+
+async function checkFigures(page, plain) {
+  const figures = page.locator('.prose figure');
+  const issues = await figures.evaluateAll((figs, off) => {
+    const problems = [];
+    const labels = {
+      static: 'Figure', inspection: 'Inspect', live: 'Try it',
+      trace: 'Trace', exercise: 'Exercise',
+    };
+    for (const fig of figs) {
+      const kind = fig.dataset.figure;
+      if (kind === 'listing' && fig.matches('.listing')) continue;
+      const actual = fig.querySelector('.figure-label')?.innerText.trim();
+      const expected = off && kind !== 'inspection' ? 'Figure' : labels[kind];
+      const controls = [...fig.querySelectorAll('button,input,select')]
+        .filter(el => el.checkVisibility({ visibilityProperty: true }));
+      if (!labels[kind] || actual !== expected) {
+        problems.push(fig.className + ' expected ' + expected + ' got ' +
+          actual);
+      }
+      if (off || kind === 'static') {
+        if (controls.length) problems.push('Inert controls ' + fig.className);
+      } else if (kind !== 'inspection') {
+        const frame = parseFloat(getComputedStyle(fig).borderTopWidth);
+        if (!controls.length || !frame) {
+          problems.push('Missing controls or frame on ' + fig.className);
+        }
+      }
+    }
+    return problems;
+  }, plain);
+  assert.deepEqual(issues, []);
 }
 
 async function review(browser, base, display, theme) {
@@ -236,6 +325,7 @@ async function review(browser, base, display, theme) {
       }
     }
     await check('initial');
+    if (!route && !enlarge) await storyTargets(page);
     if (!route) {
       assert.equal(await page.locator('#stories.grid').count(), 1,
         'Default catalogue layout');
@@ -250,6 +340,33 @@ async function review(browser, base, display, theme) {
       await output.filter({ hasText: sample[2] }).waitFor();
       if (!forcedColors) await control.hover();
       await check('changed');
+      if (route === 'articles/plain-text-rfcs/') {
+        assert.ok(await control.isChecked());
+        const chars = page.getByRole('radio', { name: 'Characters' });
+        await chars.check();
+        assert.equal(await output.innerText(), 'FF');
+        assert.ok(await chars.isChecked());
+      }
+      if (route === 'articles/drive-capacity/') {
+        assert.deepEqual(await control.locator('option').evaluateAll(items =>
+          items.map(item => Number(item.value))), [1, 2, 4, 8, 12, 16, 20, 24]);
+        await control.selectOption('16');
+        await output.filter({ hasText: '14.5519' }).waitFor();
+      }
+      if (route === 'articles/c-data-models/') {
+        const bytes = page.locator('.bitmap .octets-row code');
+        assert.equal(await bytes.count(), 16);
+        const model = page.locator('.widths [data-case]:visible .width');
+        const longs = model.nth(1).locator('.bytes span');
+        assert.equal(await longs.count(), 8);
+        await page.getByRole('button', { name: 'LLP64', exact: true })
+          .first().click();
+        assert.equal(await longs.count(), 4);
+        const result = page.locator('.multiply [data-bytes="4"] b');
+        assert.match(await result.innerText(), /^0 bytes/);
+        await page.locator('.multiply input').check();
+        assert.match(await result.innerText(), /4,294,967,296/);
+      }
       if (route === 'articles/a-number-in-bits/') {
         const bit = page.locator('.integers [data-place="0"]');
         await bit.press('Space');
@@ -273,7 +390,24 @@ async function review(browser, base, display, theme) {
       await page.locator('.contents a').first().waitFor();
       await check('contents');
     }
-    if (id === 'reflow' || plain) await listings(page, plain);
+    if (id === 'reflow' || plain) {
+      await listings(page, plain);
+      if (!plain && route === 'articles/drive-capacity/') {
+        await page.evaluate(() => {
+          navigator.clipboard.writeText =
+            () => Promise.reject(Error('Denied'));
+        });
+        const button = page.locator('.listing button');
+        const initial = await button.boundingBox();
+        await button.press('Enter');
+        await button.filter({ hasText: 'Failed' }).waitFor();
+        assert.equal((await button.boundingBox()).width, initial.width);
+        assert.match(await page.locator('.listing [role=status]').textContent(),
+          /Select the text/);
+        await page.evaluate(() => delete navigator.clipboard.writeText);
+      }
+      await checkFigures(page, plain);
+    }
   }
   await page.close();
   console.log(display.view, label, routes.length, 'pages, longest prose box',

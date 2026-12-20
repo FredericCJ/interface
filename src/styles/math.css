@@ -25,8 +25,8 @@ math {
   overflow-wrap: normal;
 }
 /* At 1.09em, STIX and Lato have matching x-heights on the same baseline.
-   Use the same pair of rules for a derivation and a live calculation. */
-.formula, .calculation-band {
+   Set standalone derivations between rules. */
+.formula {
   color: var(--ink);
   border-block: 1px solid var(--math);
   padding-block: .55em;

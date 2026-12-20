@@ -3,14 +3,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { profiles, widths } from '../../logic/models';
+import FigureLabel from '../FigureLabel.astro';
 import Choices from './Choices.astro';
 const initial = 2;
 ---
-<figure class="example widths">
-  <figcaption>How many bits does each type occupy?</figcaption>
+<figure class="example widths" data-figure="live">
+  <figcaption><FigureLabel /> How many bits does each type occupy?</figcaption>
+  <p class="task-hint">Choose a model. Compare <code>long</code> with
+    a pointer (<code>void *</code>).</p>
   <Choices label="Data model" options={profiles.map(p => p.model)} {initial}>
     {profiles.map((profile, i) =>
-      <div data-case hidden={i !== initial}>
+      <div hidden={i !== initial} data-case={
+        `${profile.model}. A long occupies ${profile.long} bytes ` +
+        `and a pointer occupies ${profile.pointer} bytes.`
+      }>
         <p><strong>{profile.model}</strong> · {profile.target}</p>
         <dl>
           {widths(profile).map(([name, size]) =>
@@ -42,29 +48,35 @@ const initial = 2;
   b { color: var(--result); }
   dl {
     display: grid;
-    grid-template-columns: max-content 1fr max-content max-content;
-    gap: .85rem 1rem;
-    margin-block: 1.25rem;
+    grid-template-columns: max-content minmax(0, 14rem) max-content max-content;
+    gap: .625rem .75rem;
+    margin-block: 1rem;
   }
   .width, dd, .bytes { display: grid; align-items: center; }
   .width, dd { grid-template-columns: subgrid; }
   .width { grid-column: 1 / -1; }
   code { font-size: 1rem; }
   dd { margin: 0; grid-column: 2 / -1; text-align: end; }
-  .bytes { grid-template-columns: repeat(8, 1fr); gap: 3px; }
+  .bytes {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    max-inline-size: 14rem;
+  }
   .bytes span {
     background: var(--subject);
-    border: 1px solid var(--subject);
-    height: 1.35rem;
+    border-inline-end: 2px solid var(--paper);
+    height: 1.25rem;
   }
   @container (width < 29rem) {
-    dl { grid-template-columns: 1fr auto auto; }
+    dl { grid-template-columns: minmax(0, 14rem) auto auto; }
     .width { row-gap: .3rem; }
     dt { grid-column: 1 / -1; }
     dd { grid-column: 1 / -1; }
   }
+  @media (forced-colors: active), print {
+    .bytes span { border: 1px solid; }
+  }
   @container (width < 14rem) {
-    dl { grid-template-columns: 1fr 1fr; }
+    dl { grid-template-columns: max-content 1fr; }
     .bytes { grid-column: 1 / -1; }
     dd { text-align: start; }
   }

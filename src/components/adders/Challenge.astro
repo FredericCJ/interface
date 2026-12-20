@@ -3,12 +3,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readout } from '../../logic/readout';
 import { bit } from '../../logic/adders';
+import FigureLabel from '../FigureLabel.astro';
 const names = ['A', 'B'];
 ---
-<figure class="lab challenge" aria-label="Build a carry path">
-  <figcaption><span class="fig-id">06</span> Make a carry travel exactly two places</figcaption>
+<figure class="lab challenge" data-figure="exercise"
+  aria-label="Build a carry path">
+  <figcaption>
+    <FigureLabel /> <span class="fig-id">06</span>
+    Make a carry travel exactly two places
+  </figcaption>
   <p>Start with carry in = 0. Make bit 0 generate, bit 1 propagate,
     and bit 2 kill. Leave bit 3 free of any carry out. The sum must be 12.</p>
+  <p class="task-hint">Flip bits in A or B, then check the path.</p>
   <div class="attempt" hidden>
     <div class="pad">
       <span>Bit</span>{[3,2,1,0].map(i => <span>{i}</span>)}<span>Value</span>
@@ -25,11 +31,12 @@ const names = ['A', 'B'];
       <button type="button" class="primary" data-check>Check my circuit</button>
       <button type="button" data-reset>Reset</button>
     </div>
-    <div role="status" class="explanation">
-      <strong data-result class="calculation-band"
-        set:html={readout('7 + 1 = 8')} />
-      <span data-tip>Flip bits in A or B, then check the path.</span>
-    </div>
+  </div>
+  <div role="status" class="explanation">
+    <strong>Current sum</strong>
+    <strong data-result class="calculation-band"
+      set:html={readout('7 + 1 = 8')} />
+    <span data-tip></span>
   </div>
   <details>
     <summary>Show a worked solution</summary>
@@ -61,7 +68,7 @@ const names = ['A', 'B'];
       const { stages, carry } = ripple(a,b,0,4);
       showReadout(root!.querySelector('[data-result]')!,
         a + ' + ' + b + ' = ' + (a+b));
-      feedback.textContent = !check ? 'Flip bits in A or B, then check the path.'
+      feedback.textContent = !check ? ''
         : !stages[0].g ? 'Bit 0 needs two ones to generate a carry.'
         : !stages[1].p ? 'Bit 0 works. At bit 1, set exactly one input high to propagate its carry.'
         : stages[2].mode !== 'Kill' ? 'The carry reached bit 2. Put two zeros there to stop it.'
@@ -79,6 +86,7 @@ const names = ['A', 'B'];
       update(false);
     };
     root.querySelector<HTMLElement>('.attempt')!.hidden = false;
+    root.dataset.ready = '';
   }
 </script>
 <style>
