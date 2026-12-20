@@ -49,7 +49,7 @@ math {
 @container page (width < 26rem) {
   .formula math { font-size: 1.04em; }
 }
-@container page (width < 18rem) {
+@container page (width < 20rem) {
   /* At 200% text on a phone, preserve the size of indices and fractions.
      Only the outer rows may wrap. Stack side-by-side equalities in pairs. */
   .inline-math {
@@ -85,6 +85,10 @@ math {
   .formula .tml-left > mrow > mspace,
   .formula .tml-jot > mtr > mtd:empty,
   .formula annotation, .inline-math annotation { display: none; }
+}
+@container page (width < 11rem) {
+  /* Leave room for the longest parenthesised term with extra tracking. */
+  .formula math { font-size: 1em; }
 }
 /* Preserve the complete word when a binary64 significand is 53 bits long. */
 .lab :is([data-equation], [data-result], [data-expanded], .sum, [data-base],

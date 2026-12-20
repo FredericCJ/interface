@@ -43,6 +43,14 @@ const baseline = new Map();
 const contrasts = new Map();
 const failures = [];
 
+// Give ResizeObserver a layout cycle to replace overlong MathML with the
+// equivalent wrapped factors when a font, size or spacing override changes.
+async function settleLayout() {
+  await document.fonts.ready;
+  await new Promise(done =>
+    requestAnimationFrame(() => requestAnimationFrame(done)));
+}
+
 function compare(display, state, sizes, worst) {
   if (!display.reference) {
     baseline.set(display.id + state, sizes);
@@ -74,8 +82,9 @@ function compare(display, state, sizes, worst) {
 }
 
 const examples = {
-  'drive-capacity': ['#equivalent [data-size]', '7.2760', '0.9095',
-    '#capacity', 'Home'],
+  // The narrow reading uses the wrapping plain-text annotation.
+  'drive-capacity': ['#equivalent [data-unit=size] :is(mn, annotation):visible',
+    '7.2760', '0.9095', '#capacity', 'Home'],
   'plain-text-rfcs': ['.octets .control', 'FF', '0C', '#encoding'],
   'binary-adders': ['.column-demo [data-explain]', '1000', 'Fours',
     '.column-demo [data-prev]'],
@@ -195,7 +204,7 @@ async function review(browser, base, display, theme) {
       if (!plain) await page.locator(sample[3]).waitFor();
     }
     async function check(state) {
-      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(settleLayout);
       const key = theme + ' /' + route + ' ' + state;
       const where = id + ' ' + key;
       const paired = !!(display.reference || references.has(id));
@@ -214,8 +223,9 @@ async function review(browser, base, display, theme) {
           if (!contrasts.has(pair)) contrasts.set(pair, { where, ...p });
         }
       }
-      if (!plain && !enlarge && !forcedColors) {
+      if (!plain && !forcedColors) {
         const style = await page.addStyleTag({ content: spacing });
+        await page.evaluate(settleLayout);
         const spaced = await page.evaluate(measureLayout, { spaced: true });
         for (const problem of spaced.problems) {
           failures.push(where + ' spacing ' + problem);
@@ -246,7 +256,11 @@ async function review(browser, base, display, theme) {
       }
       if (route === 'articles/binary-adders/') {
         await page.locator('.timing input[type=range]').press('ArrowLeft');
-        await page.locator('.timing [data-time]').filter({ hasText: 't = 7' })
+        // The extra slider label is omitted on narrow plots. Both the
+        // selected tick and the result must remain visible at every size.
+        await page.locator('.timing .ticks .now').filter({ hasText: /^7$/ })
+          .waitFor();
+        await page.locator('.timing [data-result]').filter({ hasText: 't = 7' })
           .waitFor();
         await check('timing cursor');
       }
@@ -331,6 +345,8 @@ try {
   await review(browser, base, { ...reflow, plain: true, id: 'no-js' }, 'light');
   await review(browser, base, { ...reflow, id: 'forced-colours',
     forcedColors: 'active', view: 'IF-ACC-07' }, 'light');
+  await review(browser, base, { ...reflow, id: '320px at 200% text',
+    enlarge: true, view: 'IF-QA-04' }, 'light');
   const enlarged = { width: 1280, height: 900 };
   await review(browser, base, { viewport: enlarged, screen: enlarged,
     id: '200% text', scale: 1, enlarge: true, view: 'IF-QA-04' }, 'light');
