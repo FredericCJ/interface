@@ -1,113 +1,252 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// After npm run build, use npm run test:viewports with Google Chrome installed
-// or set CHROMIUM_PATH to a local Chromium executable.
+// Run npm run test:viewports after building. Use the Chrome on the runner
+// or set CHROMIUM_PATH to the local Chromium executable.
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { preview } from 'astro';
 import { chromium } from 'playwright-core';
+import { measureContrast } from './check-contrast.mjs';
+import { measureLayout } from './measure-layout.mjs';
 
-// CSS viewport dimensions, then device pixels per CSS pixel.
-const displays = [
-  ['14-full', 2160, 1260, 1],
-  ['27-full', 2560, 1260, 1],
-  ['24-full', 1920, 900, 1],
-  ['27-half', 1280, 1260, 1],
-  ['14-half', 1080, 1260, 1],
-  ['24-half', 960, 900, 1],
-  ['14-full-150', 1440, 780, 1.5],
-  ['27-full-150', 1707, 780, 1.5],
-  ['27-half-150', 853, 780, 1.5],
-  ['14-half-150', 720, 780, 1.5],
-];
+const displays = readFileSync('spec/Displays.csv', 'utf8').trim()
+  .split(/\r?\n/).filter(line => !line.startsWith('#')).slice(1)
+  .map(line => {
+    const [id, x, y, percent, w, h, reference, view, size] = line.split(',');
+    const scale = Number(percent) / 100;
+    // The CSV gives physical allocation. Playwright takes CSS screen units,
+    // independent of the smaller browser content area.
+    const screen = {
+      width: Math.round(x / scale), height: Math.round(y / scale),
+    };
+    const viewport = { width: Number(w), height: Number(h) };
+    return { id, screen, viewport, scale, reference, view, size };
+  });
+assert.equal(new Set(displays.map(d => d.id)).size, 10);
+const references = new Set(displays.map(d => d.reference).filter(Boolean));
+assert.equal(references.size, 4);
 
 const routes = readdirSync('dist', { recursive: true })
   .filter(path => path.endsWith('.html'))
   .map(path => path.replaceAll('\\', '/').replace(/index\.html$/, ''));
 assert.ok(routes.includes(''));
+const spacing = `
+  body, body * {
+    line-height: 1.5 !important;
+    letter-spacing: .12em !important;
+    word-spacing: .16em !important;
+  }
+  body p { margin-block-end: 2em !important; }
+`;
 const baseline = new Map();
+const contrasts = new Map();
+const failures = [];
 
-function measure() {
-  const all = selector => [...document.querySelectorAll(selector)];
-  const problems = [];
-  if (document.documentElement.scrollWidth > innerWidth) {
-    problems.push('Document overflows horizontally');
+function compare(display, state, sizes, worst) {
+  if (!display.reference) {
+    baseline.set(display.id + state, sizes);
+    return;
   }
-  for (const el of all('.bar, main, .foot, .reading, .feature-grid, .hero')) {
-    if (el.clientWidth < innerWidth * .93) {
-      problems.push(el.className + ' leaves unused space');
+  const original = baseline.get(display.reference + state);
+  const where = display.size + ' ' + state;
+  assert.ok(original, where + ' missing reference');
+  for (const id of new Set([...Object.keys(original), ...Object.keys(sizes)])) {
+    const a = original[id];
+    const b = sizes[id];
+    if (!a || !b || a.family !== b.family) {
+      failures.push(where + ' missing or changed typeface: ' + id);
+      continue;
+    }
+    // Chromium serialises computed font sizes to six significant digits.
+    // Keep raw physical deltas and compare at that precision.
+    const delta = b.physical - a.physical;
+    const role = id.split(' ')[0];
+    if (!worst[role] || Math.abs(worst[role]) < Math.abs(delta)) {
+      worst[role] = delta;
+    }
+    if (!(a.physical > 0) ||
+        a.physical.toPrecision(6) !== b.physical.toPrecision(6)) {
+      failures.push(where + ' ' + id + ' ' + a.physical + ' → ' +
+        b.physical + ' device px, Δ ' + delta);
     }
   }
-  const blocks = '.story, .columns, .prose, figure, table, pre, .transport, '
-    + '.formula, .lab [data-result], .sum, [data-equation]';
-  const families = [
-    ['body', 'Lato'],
-    ['.standfirst', 'Interface Text'],
-    ['pre code, .word-view strong', 'JetBrains Mono Variable'],
-    ['math', 'STIX Two Math'],
-  ];
-  for (const [selector, family] of families) {
-    const sample = document.querySelector(selector);
-    if (!sample) continue;
-    const font = getComputedStyle(sample).fontFamily;
-    const loaded = [...document.fonts].some(face =>
-      face.family.replace(/["']/g, '') === family && face.status === 'loaded');
-    if (!font.includes(family) || !loaded) problems.push('Missing ' + family);
-  }
-  for (const el of all('.wrap')) {
-    if (el.clientWidth !== innerWidth) problems.push('Capped ' + el.className);
-  }
-  for (const el of all(blocks)) {
-    if (el.scrollWidth > el.clientWidth + 1) {
-      problems.push(el.className + ' overflows');
-    }
-  }
-  for (const el of all('.contents a span')) {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    if (range.getClientRects().length > 1) {
-      problems.push('Wrapped section number ' + el.textContent);
-    }
-  }
-  const text = 'h1, h2, h3, p, .meta, .bar a, .contents a, .lab button, '
-    + 'figcaption, th, td, pre, code, math, .foot a, .word-view strong, .pencil b';
-  const sizes = all(text).map(el =>
-    parseFloat(getComputedStyle(el).fontSize) * devicePixelRatio);
-  for (const label of all('.board text')) {
-    // Diagram labels scale with their SVG viewBox.
-    if (label.getClientRects().length) {
-      sizes.push(parseFloat(getComputedStyle(label).fontSize)
-        * label.getScreenCTM().a * devicePixelRatio);
-    }
-  }
-  const columns = all('.columns').map(el => getComputedStyle(el).display);
-  return { sizes, columns, problems, metrics: [
-    innerWidth, innerHeight, devicePixelRatio,
-  ] };
 }
 
-async function check(page, key, [id, width, height, scale]) {
-  await page.evaluate(() => document.fonts.ready);
-  const { metrics, sizes, problems, columns } = await page.evaluate(measure);
-  const label = id + ' /' + key;
-  assert.deepEqual(metrics, [width, height, scale], label);
-  assert.deepEqual(problems, [], label);
-  if (key.startsWith('articles/')) {
-    assert.ok(columns.length > 0, label);
-    const layout = id.includes('full') ? 'grid' : 'block';
-    assert.ok(columns.every(value => value === layout), label);
+const examples = {
+  'drive-capacity': ['#equivalent [data-size]', '7.2760', '0.9095',
+    '#capacity', 'Home'],
+  'plain-text-rfcs': ['.octets .control', 'FF', '0C', '#encoding'],
+  'binary-adders': ['.column-demo [data-explain]', '1000', 'Fours',
+    '.column-demo [data-prev]'],
+  'a-number-in-bits': ['.word-view [data-hex]', '0x80000000', '0x00000000',
+    '.word-view [data-sign]'],
+  'c-data-models': ['.widths [data-case]:visible strong', /^LLP64$/, /^LP64$/,
+    '.widths button:text-is("LP64")'],
+  'verify-email-senders': ['.proof [data-signature]', /^Valid$/, /^Invalid$/,
+    '.proof button:text-is("Change the subject")'],
+};
+for (const id of Object.keys(examples)) {
+  assert.ok(routes.includes('articles/' + id + '/'), id + ' not built');
+}
+
+async function search(page, check) {
+  const find = page.locator('#find');
+  await find.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await page.locator('#find:focus-visible').waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('#query:focus-visible').waitFor();
+  await page.keyboard.type('no-such-article');
+  await page.locator('#matches').filter({ hasText: 'No matches' }).waitFor();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('dkim');
+  const hit = page.locator('#search li:visible a');
+  assert.match(await hit.innerText(), /Can I trust this email/);
+  await check('search');
+  await page.keyboard.press('Tab');
+  assert.ok(await hit.evaluate(a => a.matches(':focus-visible')));
+  await page.keyboard.press('Escape');
+  await page.locator('#find:focus-visible').waitFor();
+}
+
+async function review(browser, base, display, theme) {
+  const { id, viewport, screen, scale, plain, enlarge, forcedColors } = display;
+  const page = await browser.newPage({
+    viewport, screen, deviceScaleFactor: scale, forcedColors,
+    javaScriptEnabled: !plain, reducedMotion: 'reduce',
+  });
+  page.setDefaultTimeout(6000);
+  page.on('pageerror', error => failures.push(page.url() + ' ' + error));
+  const worst = {};
+  let measure = 0;
+  const start = failures.length;
+  const label = id + ' ' + theme;
+  for (const route of routes) {
+    const response = await page.goto(base + route);
+    assert.ok(response.ok(), route + ' HTTP ' + response.status());
+    if (theme === 'dark' && route === routes[0]) {
+      await page.locator('#theme').press('Enter');
+    }
+    if (!plain) {
+      const dark = await page.locator('#theme').getAttribute('aria-pressed');
+      assert.equal(dark, String(theme === 'dark'), label + ' ' + route);
+    }
+    if (enlarge) {
+      const factor = await page.evaluate(() => {
+        const root = document.documentElement;
+        const size = parseFloat(getComputedStyle(root).fontSize);
+        root.style.fontSize = (size * 2) + 'px';
+        return parseFloat(getComputedStyle(root).fontSize) / size;
+      });
+      assert.equal(factor, 2, 'root text enlargement');
+    }
+    const sample = examples[route.split('/')[1]];
+    const output = sample && page.locator(sample[0]);
+    if (sample) {
+      await output.filter({ hasText: sample[1] }).waitFor();
+      if (!plain) await page.locator(sample[3]).waitFor();
+    }
+    async function check(state) {
+      await page.evaluate(() => document.fonts.ready);
+      const key = theme + ' /' + route + ' ' + state;
+      const where = id + ' ' + key;
+      const paired = !!(display.reference || references.has(id));
+      const result = await page.evaluate(measureLayout, { paired });
+      assert.deepEqual(result.metrics, [screen.width, screen.height,
+        viewport.width, viewport.height, scale], where);
+      measure = Math.max(measure, result.measure);
+      failures.push(...result.problems.map(problem => where + ' ' + problem));
+      if (paired) compare(display, key, result.sizes, worst);
+      if (!forcedColors) {
+        const { pairs, problems } = await page.evaluate(measureContrast);
+        assert.ok(pairs.some(pair => pair.kind === 'text'), where);
+        failures.push(...problems.map(problem => where + ' ' + problem));
+        for (const p of pairs) {
+          const pair = [theme, p.kind, p.foreground, p.background].join(' ');
+          if (!contrasts.has(pair)) contrasts.set(pair, { where, ...p });
+        }
+      }
+      if (!plain && !enlarge && !forcedColors) {
+        const style = await page.addStyleTag({ content: spacing });
+        const spaced = await page.evaluate(measureLayout, { spaced: true });
+        for (const problem of spaced.problems) {
+          failures.push(where + ' spacing ' + problem);
+        }
+        await style.evaluate(el => el.remove());
+      }
+    }
+    await check('initial');
+    if (!route && !plain) {
+      const grid = page.locator('[data-view="grid"]');
+      if (await grid.isVisible()) {
+        await grid.press('Enter');
+        await page.locator('#stories.grid').waitFor();
+        await check('grid');
+        await page.locator('[data-view="list"]').press('Enter');
+        await page.locator('#stories:not(.grid)').waitFor();
+      }
+      await search(page, check);
+    }
+    if (sample && !plain) {
+      const control = page.locator(sample[3]);
+      await control.press(sample[4] ?? 'Enter');
+      await output.filter({ hasText: sample[2] }).waitFor();
+      if (!forcedColors) await control.hover();
+      await check('changed');
+    }
+    const contents = page.locator('.contents details:not([open]) > summary');
+    if (await contents.isVisible()) {
+      await contents.press('Space');
+      await page.locator('.contents a').first().waitFor();
+      await check('contents');
+    }
   }
-  const pair = id.replace(/-150$/, '') + '/' + key;
-  if (scale === 1) {
-    baseline.set(pair, sizes);
-  } else {
-    const reference = baseline.get(pair);
-    assert.equal(sizes.length, reference.length, label);
-    // Integer viewport rounding can shift a viewport-relative size slightly.
-    sizes.forEach((size, i) => assert.ok(Math.abs(size - reference[i]) < .1,
-      label + ' text ' + i + ' changed from ' + reference[i] + ' to ' + size));
+  await page.close();
+  console.log(display.view, label, routes.length, 'pages, longest prose box',
+    measure + 'em, errors', failures.length - start);
+  if (display.size) {
+    assert.deepEqual(Object.keys(worst).sort(), [
+      'caption', 'code', 'diagram', 'formula', 'heading', 'label', 'prose',
+    ], display.size + ' missing text roles');
+    console.log(display.size, 'largest raw Δ per role (signed device px),',
+      'compared at 6 significant digits', worst);
   }
+  if (failures.length > start) console.error(failures.slice(start, start + 12));
+}
+
+// Approximate the printable area of an A4 sheet with 17 mm side margins.
+// A shrink-wrapped figure with inline-size containment can collapse to a
+// zero-width column without making the document itself overflow.
+async function checkPrint(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 665, height: 1009 } });
+  await page.emulateMedia({ media: 'print' });
+  let count = 0;
+  for (const route of routes) {
+    await page.goto(base + route);
+    await page.evaluate(() => document.fonts.ready);
+    const figures = await page.evaluate(() => {
+      const area = document.documentElement;
+      if (area.scrollWidth > area.clientWidth) throw Error('Print overflow');
+      return [...document.querySelectorAll('.prose figure')].map(el => {
+        const caption = el.querySelector('figcaption');
+        return {
+          name: el.className, width: el.clientWidth, content: el.scrollWidth,
+          caption: caption?.clientWidth, overflow: caption?.scrollWidth,
+        };
+      });
+    });
+    for (const fig of figures) {
+      assert.ok(fig.width && fig.width >= fig.content &&
+        fig.caption && fig.caption >= fig.overflow,
+      route + ' print figure ' + JSON.stringify(fig));
+      count++;
+    }
+  }
+  assert.ok(count > 0);
+  console.log('IV-LAY print', routes.length, 'pages,', count, 'figures');
+  await page.close();
 }
 
 const executablePath = process.env.CHROMIUM_PATH;
@@ -117,23 +256,26 @@ let server;
 try {
   server = await preview({ server: { host: '127.0.0.1' }, logLevel: 'silent' });
   const base = 'http://127.0.0.1:' + server.port + '/interface/';
-  for (const display of displays) {
-    const [id, width, height, deviceScaleFactor] = display;
-    const page = await browser.newPage({
-      viewport: { width, height }, deviceScaleFactor,
-    });
-    for (const route of routes) {
-      const response = await page.goto(base + route);
-      assert.ok(response.ok(), route + ' HTTP ' + response.status());
-      await check(page, route, display);
-      if (!route) {
-        await page.locator('[data-view="grid"]').click();
-        await check(page, '#grid', display);
-      }
+  await checkPrint(browser, base);
+  const narrow = { width: 320, height: 780 };
+  const reflow = { id: 'reflow', viewport: narrow, screen: narrow,
+    scale: 1, view: 'IF-ACC-08' };
+  for (const profile of [...displays, reflow]) {
+    for (const theme of ['light', 'dark']) {
+      await review(browser, base, profile, theme);
     }
-    await page.close();
-    console.log(id, routes.length + ' pages and grid view passed');
   }
+  await review(browser, base, { ...reflow, plain: true, id: 'no-js' }, 'light');
+  await review(browser, base, { ...reflow, id: 'forced-colours',
+    forcedColors: 'active', view: 'IF-ACC-07' }, 'light');
+  const enlarged = { width: 1280, height: 900 };
+  await review(browser, base, { viewport: enlarged, screen: enlarged,
+    id: '200% text', scale: 1, enlarge: true, view: 'IF-QA-04' }, 'light');
+  for (const p of contrasts.values()) {
+    console.log('IV-CON', p.kind, p.foreground, 'on', p.background,
+      p.ratio, p.where, p.location);
+  }
+  assert.equal(failures.length, 0, failures.slice(0, 24).join('\n'));
 } finally {
   await browser.close();
   await server?.stop();
