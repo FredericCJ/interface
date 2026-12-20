@@ -11,14 +11,14 @@ const cover = items.find(item => item.id === 'binary-adders');
 if (!cover) throw new Error('Missing featured article');
 ---
 <Shell section="Articles">
-  <div class="hero">
+  <div class="hero" data-drawing={cover.data.drawing}>
+    <p class="kicker">
+      <strong>{cover.data.topic}</strong> <span>{minutes(cover)} min read</span>
+    </p>
     <a class="lead" href={permalink(cover)}>
       <div>
-        <p class="kicker">
-          {cover.data.topic} <span>{minutes(cover)} min read</span>
-        </p>
         <h1 id="question">Why does adding one to seven change four bits?</h1>
-        <span id="action">Trace the carry <Icon name="arrow" size={21} /></span>
+        <span id="action">Read how adders work <Icon name="arrow" size={21} /></span>
       </div>
       <CarryCover />
     </a>

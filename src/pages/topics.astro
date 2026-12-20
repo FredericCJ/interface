@@ -60,7 +60,11 @@ const topics = topicDirectory(await latest());
   }
   header :global(.drawing) { width: min(30%, 4rem); }
   h2 { font-size: 1.45rem; font-weight: 900; color: var(--subject); }
-  .topic:target h2, h2:target { text-decoration: underline; }
+  .topic:target h2, h2:target {
+    border-inline-start: .2em solid currentColor;
+    padding-inline-start: .45em;
+    margin-inline-start: -.65em;
+  }
   .topic-count {
     display: block;
     margin-block-start: .25rem;
