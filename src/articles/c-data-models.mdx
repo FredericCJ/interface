@@ -21,6 +21,7 @@ import Comparison from '../components/Comparison.astro';
 import Widths from '../components/models/Widths.astro';
 import Bitmap from '../components/models/Bitmap.astro';
 import Layout from '../components/models/Layout.astro';
+import Offsets from '../components/models/Offsets.astro';
 import Product from '../components/models/Product.astro';
 
 <div class="pair opening">
@@ -415,9 +416,17 @@ library. Compile it with the same options as the code you want
 to understand.
 
 `sizeof` counts C bytes and `CHAR_BIT` gives their width in bits.
-The `offsetof` macro counts bytes from the start of the structure
-to the chosen member. Compare the two offsets with your prediction
-before moving `id` to the end and repeating the experiment.
+Here `sizeof(struct block)` gives the stride of the array. The two
+highlighted calls to `offsetof` count bytes from the start of a
+block to the start of each member.
+
+Predict the two offsets and the stride for your target. Check them
+with `id` first, as in the listing. Then move `id` after `ptr`
+and repeat the experiment. Can two targets give you the same
+offsets and different strides?
+
+<div class="pair">
+<div class="explain">
 
 ```c focus=20-21
 #include <limits.h>
@@ -444,6 +453,12 @@ int main(void)
     return 0;
 }
 ```
+
+</div>
+
+<Offsets />
+
+</div>
 
 The choice I have to make in the original program depends on what
 the number describes.

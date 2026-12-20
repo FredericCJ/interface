@@ -24,17 +24,46 @@ SHAPES = {
     'Practice': 'heading selector technique rationale inspection related evidence',
 }
 
+PANEL_FIELDS = (
+    'article figure kind topics tasks family claim risk data encodings '
+    'alternatives check question reference action omissions rationale '
+    'fallback source provenance'
+).split()
+SECTION_FIELDS = 'article section question object result fallback'.split()
+
 
 def require(ok, message):
     if not ok:
         raise ValueError(message)
 
 
-def register(name):
+def register(name, fields=None):
     with (ROOT / (name + '.csv')).open(encoding='utf-8', newline='') as f:
-        next(f)
-        next(f)
-        return list(csv.DictReader(f))
+        for tag in ('SPDX-FileCopyrightText', 'SPDX-License-Identifier'):
+            require(f.readline().startswith(f'# {tag}: '), f'{name}.csv: {tag}')
+        rows = csv.DictReader(f, strict=True)
+        if fields:
+            require(rows.fieldnames == fields, f'{name}.csv: column headings')
+        result = []
+        for row in rows:
+            if fields:
+                require(None not in row and all(
+                    value and value.strip() == value and '\n' not in value
+                    for value in row.values()),
+                    f'{name}.csv:{rows.line_num + 2} missing or invalid field')
+            result.append(row)
+        return result
+
+
+def review_index(name, fields, articles):
+    records = {}
+    for row in register(name, fields):
+        pair = (row['article'], row[fields[1]])
+        require(pair[0] in articles and pair not in records
+                and re.fullmatch('[a-z0-9]+(-[a-z0-9]+)*', pair[1]),
+                f'{name}.csv: unknown article, invalid or duplicate ID {pair}')
+        records[pair] = row
+    return records
 
 
 def uncomment(source):
@@ -111,7 +140,6 @@ class Catalogue:
         self.practices = collect('Practice')
         self.rules = {r['ID']: r for r in register('Requirements')}
         self.cases = {r['ID']: r for r in register('Verification')}
-        self.panels = {}
         self.focus = {}
         self.scopes = {}
         for kind, row in items:
@@ -156,20 +184,35 @@ class Catalogue:
                         'Ambiguous article scope ' + rule)
                 self.owners[rule] = slug
 
-        for panel in register('Figures'):
-            pair = (panel['article'], panel['figure'])
-            require(pair[0] in self.articles and pair not in self.panels,
-                    'Unknown article or duplicate figure ' + str(pair))
+        self.panels = review_index('Figures', PANEL_FIELDS, self.articles)
+        self.sections = review_index('Sections', SECTION_FIELDS, self.articles)
+        for pair, panel in self.panels.items():
+            require(panel['provenance'] in ('retrospective', 'proposed'),
+                    'Unknown design provenance ' + str(pair))
+            designs = [s.strip() for s in panel['alternatives'].split(' / ')]
+            require(all(designs) and len(set(designs)) >= 2,
+                    'Need two alternative compositions ' + str(pair))
             for dim, field in [('topic', 'topics'), ('task', 'tasks'),
                                ('kind', 'kind'), ('family', 'family')]:
                 verify_words(panel[field], self.facets[dim], str(pair))
-            self.panels[pair] = panel
+                if field in ('kind', 'family'):
+                    require(panel[field] in self.facets[dim],
+                            f'Expected a single {field} for {pair}')
 
-    def contexts(self, article=None, figure=None, **options):
+    def contexts(self, article=None, figure=None, section=None, **options):
         require(not article or article in self.articles, 'Unknown article ' + str(article))
         profile = self.articles.get(article, {})
-        require(not figure or (article, figure) in self.panels,
+        require(figure is None or section is None,
+                'Choose one of --figure and --section')
+        require(figure is None or (article, figure) in self.panels,
                 'Specify an existing --article and --figure pair')
+        if section is not None:
+            chapter = self.sections.get((article, section))
+            require(chapter, 'Specify an existing --article and --section pair')
+            # Only registered fragments in this article identify a panel.
+            # Incidental hashes such as a C #define remain ordinary text.
+            references = re.findall(r'(?<![\w/])#([a-z0-9-]+)',
+                                    chapter['object'])
         context = {k: v for k, v in options.items() if v}
         for dim, values in context.items():
             require(dim in self.facets, 'Unknown dimension ' + dim)
@@ -208,7 +251,11 @@ class Catalogue:
 
         panels = [r for (slug, name), r in self.panels.items()
                   if article == slug and (not figure or figure == name)
+                  and (section is None or name in references)
                   and 'figure' in context['feature']]
+        if section and not panels and 'figure' in context['feature']:
+            context['feature'] = [x for x in context['feature'] if x != 'figure']
+            require(context['feature'], 'No figure registered for this section')
         result = []
         if not panels or len(context['feature']) > 1:
             main = dict(context)
@@ -225,8 +272,11 @@ class Catalogue:
             result.append(row)
         return result, panels
 
-    def resolve(self, article=None, figure=None, **options):
-        contexts, panels = self.contexts(article, figure, **options)
+    def resolve(self, article=None, figure=None, section=None, **options):
+        contexts, panels = self.contexts(article, figure, section, **options)
+        sections = [r for (slug, name), r in self.sections.items()
+                    if article == slug and not figure
+                    and (not section or section == name)]
         warnings = []
         for term in contexts[0]['topic']:
             if term not in self.facets['topic']:
@@ -253,7 +303,8 @@ class Catalogue:
                  and (k not in self.focus or any(matches(self.focus[k], c) for c in contexts))]
         cases = sorted({r['Verification'] for r in rules})
         return dict(article=article, contexts=contexts, warnings=warnings,
-                    briefs=panels, practices=practices, requirements=rules,
+                    sections=sections, briefs=panels, practices=practices,
+                    requirements=rules,
                     verification=[self.cases[k] for k in cases],
                     readings=[self.readings[k] for k in sorted(sources)])
 
@@ -287,10 +338,17 @@ def show(report, full):
             if key != 'figure' and values:
                 summary.setdefault(key, set()).update(values)
     print('   '.join(k + '=' + ','.join(sorted(v)) for k, v in summary.items()))
+    for section in report['sections']:
+        print(f"\n#{section['section']}  {section['question']}")
+        if full or len(report['sections']) == 1:
+            for key in ['object', 'result', 'fallback']:
+                print(f"  {key.capitalize():13} {section[key]}")
     for brief in report['briefs']:
-        print(f"\n#{brief['figure']}  {brief['claim']}")
+        print(f"\n#{brief['figure']}  {brief['claim']}  [{brief['provenance']}]")
         if full or len(report['briefs']) == 1:
-            for key in ['risk', 'data', 'encodings', 'alternatives', 'check']:
+            for key in ['question', 'reference', 'action', 'risk', 'source',
+                        'data', 'omissions', 'encodings', 'alternatives',
+                        'rationale', 'fallback', 'check']:
                 print(f"  {key.capitalize():13} {brief[key]}")
     print('\nEditorial review')
     for row in report['practices']:
@@ -325,7 +383,9 @@ def main():
     mode.add_argument('--source', choices=book.readings, metavar='ID')
     mode.add_argument('--practice', choices=book.practices, metavar='ID')
     parser.add_argument('--article', choices=book.articles)
-    parser.add_argument('--figure', help='fragment ID within --article')
+    focus = parser.add_mutually_exclusive_group()
+    focus.add_argument('--figure', help='figure ID within --article')
+    focus.add_argument('--section', help='teaching section ID within --article')
     for dim, values in book.facets.items():
         if dim in ('topic', 'task', 'feature'):
             parser.add_argument('--' + dim, action='append', help='repeat to combine')
@@ -336,16 +396,21 @@ def main():
     args = parser.parse_args()
     options = {k: getattr(args, k) for k in book.facets if getattr(args, k)}
     if args.list or args.source or args.practice:
-        if options or args.article or args.figure:
+        if (options or args.article or args.figure is not None
+                or args.section is not None):
             parser.error('Query a context or look up an individual record separately')
     if args.list:
         result = dict(book.facets, articles={
-            a: [f for slug, f in book.panels if slug == a] for a in book.articles})
+            a: [f for slug, f in book.panels if slug == a] for a in book.articles},
+            sections={a: [s for slug, s in book.sections if slug == a]
+                      for a in book.articles})
         if not args.json:
             for key, values in book.facets.items():
                 print(f'--{key:10}', ' '.join(values))
             for slug, panels in result['articles'].items():
-                print(f"\n{slug}   {' '.join(panels)}")
+                print(f"\n{slug}")
+                print('  --figure ', ' '.join(panels))
+                print('  --section', ' '.join(result['sections'][slug]))
             return
     elif args.source:
         result = book.readings[args.source]
@@ -357,7 +422,8 @@ def main():
             return practice(result)
     else:
         try:
-            result = book.resolve(args.article, args.figure, **options)
+            result = book.resolve(args.article, args.figure, args.section,
+                                  **options)
         except ValueError as error:
             parser.error(str(error))
         if not args.json:

@@ -14,7 +14,7 @@ package DisplayRequirements {
              * At each of the ten specified configurations, the page layout shall use the whole
              * available CSS viewport width.
              */
-            attribute :>> sourceRefs = "U07 S3 T2";
+            attribute :>> sourceRefs = "U07 S3 T2 U13";
             require constraint {
                 doc /*
                  * The outer layout spans the usable CSS viewport. Header, main
@@ -23,6 +23,8 @@ package DisplayRequirements {
                  * inline margins absorb further width. Prose and figures keep
                  * their own maximum measures. No essential content or control
                  * is clipped, hidden or displaced outside the usable area.
+                 * Determine layout from available frame, body and component
+                 * widths independently of which example appears first.
                  */
             }
         }

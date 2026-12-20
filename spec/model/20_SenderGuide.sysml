@@ -15,11 +15,14 @@ package SenderGuide {
              * trustworthiness of an email sender and its domain, with examples and practical
              * exercises.
              */
-            attribute :>> sourceRefs = "U10";
+            attribute :>> sourceRefs = "U10 U13";
             require constraint {
                 doc /*
-                 * The reader can perform an investigation, interpret results and explain what
-                 * remains uncertain before acting on a request.
+                 * The reader can perform an investigation, interpret results
+                 * and explain what remains uncertain before acting on a
+                 * request. Connect each exercise to its evidence. Match the
+                 * worked finding to the downloadable worksheet in four parts
+                 * covering observation, verification, uncertainty and decision.
                  */
             }
         }
@@ -76,12 +79,16 @@ package SenderGuide {
              * The guide shall teach how to inspect the TXT policy at
              * _dmarc.<visible-from-domain> and assess strict and relaxed alignment.
              */
-            attribute :>> sourceRefs = "U10-DMARC";
+            attribute :>> sourceRefs = "U10-DMARC U13";
             require constraint {
                 doc /*
-                 * A passing aligned SPF identity or at least one passing aligned DKIM signature
-                 * suffices under an applicable policy. Examples distinguish authentication,
-                 * alignment and requested failure disposition.
+                 * A passing aligned SPF identity or at least one passing
+                 * aligned DKIM signature suffices under an applicable policy.
+                 * Examples distinguish authentication, alignment and requested
+                 * failure disposition. Use Original as the named reference.
+                 * Compare Vendor only first, then Subdomain under relaxed and
+                 * strict alignment. Put the finding after the evidence and
+                 * preserve this order on direct entry.
                  */
             }
         }

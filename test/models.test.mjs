@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { fromHtml } from 'hast-util-from-html';
+import { visit } from 'unist-util-visit';
 import {
   bitmapFields, layout, octets, product, productEquation, profiles, widths,
 } from '../src/logic/models.ts';
@@ -42,6 +44,41 @@ test('field offsets and array strides include internal and trailing padding', ()
     [12, 'len@0', 'ptr@4', 'id@8'],
     [24, 'len@0', 'ptr@8', 'id@16', 'pad@20'],
     [24, 'len@0', 'pad@4', 'ptr@8', 'id@16', 'pad@20'],
+  ]);
+});
+
+test('the example pairs both offsetof calls with the ABI tables', () => {
+  const html = readFileSync('dist/articles/c-data-models/index.html', 'utf8');
+  const text = node => node.type === 'text' ? node.value :
+    node.properties.ariaHidden ? '' : node.children.map(text).join('');
+  const rows = [];
+  const calls = [];
+  visit(fromHtml(html), 'element', (node, _, parent) => {
+    if (node.properties.id !== 'structure-offsets') return;
+    assert.ok(parent.properties.className.includes('pair'));
+    visit(parent, 'element', el => {
+      if (el.properties.className?.includes('marked')) {
+        calls.push(text(el).trim());
+      }
+    });
+    visit(node, 'element', el => {
+      if (el.tagName === 'caption') rows.push(text(el));
+      if (el.tagName === 'tr') {
+        rows.push(el.children.filter(c => c.type === 'element').map(text));
+      }
+    });
+  });
+  assert.deepEqual(calls, [
+    'offsetof(struct block, len),', 'offsetof(struct block, ptr));',
+  ]);
+  const columns = ['id', 'len', 'ptr', 'Stride'];
+  assert.deepEqual(rows, [
+    'Arm Cortex-M · AAPCS32 (ILP32)', columns,
+    ['first', '4', '8', '12'], ['last', '0', '4', '12'],
+    'Linux x86-64 · System V (LP64)', columns,
+    ['first', '8', '16', '24'], ['last', '0', '8', '24'],
+    'Windows x64 · Microsoft ABI (LLP64)', columns,
+    ['first', '4', '8', '16'], ['last', '0', '8', '24'],
   ]);
 });
 

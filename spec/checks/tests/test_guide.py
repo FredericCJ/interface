@@ -23,7 +23,7 @@ class GuideTests(unittest.TestCase):
 
     def test_contrast_and_article_isolation(self):
         query = self.book.resolve('binary-adders', 'timing-diagram', theme=['dark'])
-        self.assertTrue({'P067', 'P082', 'P083', 'P092'} <= ids(query))
+        self.assertTrue({'P067', 'P082', 'P083', 'P092', 'P099'} <= ids(query))
         self.assertFalse({'P084', 'P017', 'P059'} & ids(query))
         self.assertIn('D71', ids(query, 'readings'))
         rules = {r['ID']: r for r in query['requirements']}
@@ -44,6 +44,8 @@ class GuideTests(unittest.TestCase):
             self.assertEqual({rule.split('-')[1] for rule in rules
                               if rule in self.book.owners}, {family})
             self.assertIn('IF-TYP-03', rules)
+            self.assertIn('P100', ids(self.book.resolve(
+                slug, feature=['navigation'])))
         panel = self.book.resolve('drive-capacity', 'drive-readings')
         self.assertIn('IF-TYP-05', {r['ID'] for r in panel['requirements']})
 
@@ -73,17 +75,53 @@ class GuideTests(unittest.TestCase):
         self.assertIn('P006', ids(query))
         timing = next(r for r in query['practices'] if r['id'] == 'P067')
         self.assertEqual(timing['panels'], ['timing-diagram'])
-        self.assertEqual(len(query['briefs']), 7)
+        self.assertTrue({'column-addition', 'half-adder-trace',
+                         'full-adder-trace', 'carry-behaviours',
+                         'carry-chain', 'timing-diagram', 'adder-exercise'}
+                        <= {r['figure'] for r in query['briefs']})
         # Only the subtractor has a digital-logic topic in this article.
         numbers = self.book.resolve('a-number-in-bits')
         carry = next(r for r in numbers['practices'] if r['id'] == 'P061')
         self.assertEqual(carry['panels'], ['four-bit-subtractor'])
 
+    def test_section_boundaries(self):
+        slug = 'binary-adders'
+        whole = self.book.resolve(slug)
+        self.assertGreaterEqual(len(whole['sections']), 9)
+        query = self.book.resolve(slug, section='when-can-i-trust-the-result')
+        self.assertEqual(len(query['sections']), 1)
+        self.assertEqual([b['figure'] for b in query['briefs']],
+                         ['timing-diagram'])
+        self.assertTrue({'P067', 'P097', 'P099', 'P100'} <= ids(query))
+        query = self.book.resolve(slug, section='carry-and-signed-overflow')
+        self.assertFalse(query['briefs'])
+        self.assertNotIn('P041', ids(query))
+        self.assertNotIn('P067', ids(query))
+
+    def test_broken_review_indexes(self):
+        for name, field, invalid in [
+                ('Sections', 'section', '#wrong'),
+                ('Sections', 'article', 'unknown'),
+                ('Figures', 'kind', 'trace\tlive'),
+                ('Figures', 'provenance', 'measured'),
+                ('Figures', 'alternatives', 'Same / Same')]:
+            original = guide.register
+
+            def broken(index, fields=None):
+                rows = original(index, fields)
+                if index == name:
+                    rows[0][field] = invalid
+                return rows
+
+            with self.subTest(name=name, field=field), patch.object(
+                    guide, 'register', broken), self.assertRaises(ValueError):
+                guide.Catalogue()
+
     def test_static_media_and_script_states(self):
         for arg in (dict(medium=['print']), dict(scripts=['off'])):
             query = self.book.resolve('binary-adders', 'timing-diagram', **arg)
             self.assertIn('P091', ids(query))
-            self.assertFalse({'P048', 'P092'} & ids(query))
+            self.assertFalse({'P048', 'P092', 'P099'} & ids(query))
             if 'medium' in arg:
                 self.assertIn('P093', ids(query))
                 self.assertNotIn('P084', ids(query))
@@ -102,6 +140,10 @@ class GuideTests(unittest.TestCase):
 
     def test_invalid_inputs(self):
         for options in [dict(figure='timing-diagram'),
+                        dict(section='the-full-adder'),
+                        dict(article='plain-text-rfcs', section='the-full-adder'),
+                        dict(article='binary-adders', section='the-full-adder',
+                             figure='timing-diagram'),
                         dict(article='c-data-models', figure='timing-diagram'),
                         dict(article='binary-adders', feature=['listing']),
                         dict(article='drive-capacity', feature=['prose figure']),
@@ -132,6 +174,12 @@ class GuideTests(unittest.TestCase):
             return json.loads(result)
         self.assertEqual(invoke('--source', 'D49')['standing'], 'changed')
         self.assertIn('IF-', invoke('--practice', 'P067')['related'])
+        article, section = 'binary-adders', 'the-full-adder'
+        self.assertIn(section, invoke('--list')['sections'][article])
+        query = invoke('--article', article, '--section', section)
+        self.assertEqual(query['sections'], [self.book.sections[article, section]])
+        self.assertEqual(query['briefs'], [self.book.panels[
+            article, 'full-adder-trace']])
         query = invoke('--topic', 'computer-arithmetic', '--task', 'compare')
         self.assertIn('P022', ids(query))
         self.assertIn('D72', ids(query, 'readings'))

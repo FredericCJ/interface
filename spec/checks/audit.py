@@ -26,6 +26,22 @@ def check(condition, label):
         raise ValueError(label)
 
 
+def documentation(text):
+    return " ".join(re.sub(r"\n *\* ?", " ", text).split())
+
+
+def acceptance(block):
+    """Mirror the register's conjunction of expressions and prose conditions."""
+    expressions, notes = [], []
+    for part in block.split("require constraint {")[1:]:
+        value = part.split("}", 1)[0].strip()
+        if value.startswith("doc /*") and value.endswith("*/"):
+            notes.append(documentation(value[6:-2]))
+        else:
+            expressions.append(" ".join(value.split()))
+    return " | ".join(filter(None, [" AND ".join(expressions), *notes]))
+
+
 model = {p.relative_to(ROOT).as_posix(): read(p)
          for p in sorted((ROOT / "model").glob("*.sysml"))}
 text = "\n".join(model.values())
@@ -53,13 +69,8 @@ for r in reqs:
     check("require constraint" in block, "Missing constraint " + r["ID"])
     check('sourceRefs = "' + r["Source keys"] + '";' in block, "Wrong source " + r["ID"])
     doc = re.search(r"doc /\*(.*?)\*/", block, re.S).group(1)
-    statement = " ".join(re.sub(r"\n *\* ?", " ", doc).split())
-    check(r["Requirement"] == statement, "Requirement text " + r["ID"])
-    if re.match(r"IF-(STORY|PLATE|READ|RUN)-", r["ID"]):
-        condition = block.split("require constraint {")[1].split("doc /*")[1]
-        condition = re.sub(r"\n *\* ?", " ", condition.split("*/")[0])
-        check(" ".join(condition.split()) == r["Required condition"],
-              "Pilot acceptance " + r["ID"])
+    check(r["Requirement"] == documentation(doc), "Requirement text " + r["ID"])
+    check(r["Required condition"] == acceptance(block), "Acceptance " + r["ID"])
     mode = "mandatory" if r["Level"] == "Mandatory" else "recommendations"
     check(r["Qualified usage"].startswith("InterfaceBaseline::" + mode + "."), r["ID"])
     for key in r["Source keys"].split():
@@ -70,6 +81,8 @@ for r in reqs:
     check(r["ID"] in v["Requirements"].split() and r["Method"] == v["Method"], r["ID"])
     case = "Check" + r["Qualified usage"].split(".")[1][0].upper() + r["Qualified usage"].split(".")[1][1:]
     body = text.split("verification def " + case + " {")[1].split("\n    }")[0]
+    procedure = re.search(r"doc /\*(.*?)\*/", body, re.S).group(1)
+    check(v["Procedure"] == documentation(procedure), "Procedure " + v["ID"])
     check("verify " + r["Qualified usage"] + ";" in body, "Wrong case " + r["ID"])
     check("VerificationMethodKind::" + v["Method"] in body, "Wrong method " + r["ID"])
     check("verification <'" + v["ID"] + "'>" in text, "Missing case usage " + v["ID"])
@@ -133,11 +146,16 @@ print("PASS | 171 leaf IDs | 24 verification cases | 26 directive rules | 10 pro
 book = Catalogue()
 check(set(book.readings) == {f'D{i:02}' for i in range(1, 75)},
       'Incomplete reading inventory')
-practices = {*range(1, 36), *range(41, 74), *range(81, 97)}
+practices = {*range(1, 36), *range(41, 74), *range(81, 103)}
 check(set(book.practices) == {f'P{i:03}' for i in practices},
       'Incomplete practice inventory')
-check(len(book.articles) == 6 and len(book.panels) == 27,
-      'Review article and panel coverage')
+# Keep the baseline minimums. The HTML tests compare the exact article,
+# heading and figure inventories, including any additions, after each build.
+check(len(book.articles) == 6 and len(book.panels) >= 32
+      and len(book.sections) >= 47
+      and {slug for slug, _ in book.sections} == book.articles.keys(),
+      'Review article, section and figure coverage')
 check({r for r in ids if r.split('-')[1] in {'CAP','RFC','ADD','NUM','ABI','MAIL'}}
       == set(book.owners), 'Incomplete article-specific coverage')
-print("PASS | 74 readings | 84 editorial practices | 6 articles | 27 briefs")
+print(f"PASS | 74 readings | {len(book.practices)} editorial practices | "
+      f"6 articles | {len(book.sections)} sections | {len(book.panels)} briefs")

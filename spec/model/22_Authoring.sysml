@@ -139,7 +139,7 @@ package Authoring {
         :>> slug = "drive-capacity";
         :>> subjects = "storage";
         :>> forms = "brief";
-        :>> features = "prose figure listing equation table";
+        :>> features = "prose figure listing equation table navigation";
     }
 
     metadata <A02> entryA02 : ArticleProfile
@@ -147,7 +147,7 @@ package Authoring {
         :>> slug = "plain-text-rfcs";
         :>> subjects = "internet-history";
         :>> forms = "brief history";
-        :>> features = "prose figure listing";
+        :>> features = "prose figure listing navigation";
     }
 
     metadata <A03> entryA03 : ArticleProfile
@@ -155,7 +155,7 @@ package Authoring {
         :>> slug = "binary-adders";
         :>> subjects = "digital-logic";
         :>> forms = "tutorial";
-        :>> features = "prose figure equation table";
+        :>> features = "prose figure equation table navigation";
     }
 
     metadata <A04> entryA04 : ArticleProfile
@@ -163,7 +163,7 @@ package Authoring {
         :>> slug = "a-number-in-bits";
         :>> subjects = "computer-arithmetic";
         :>> forms = "tutorial";
-        :>> features = "prose figure equation table";
+        :>> features = "prose figure equation table navigation";
     }
 
     metadata <A05> entryA05 : ArticleProfile
@@ -171,7 +171,7 @@ package Authoring {
         :>> slug = "c-data-models";
         :>> subjects = "computer-systems programming";
         :>> forms = "tutorial";
-        :>> features = "prose figure listing equation table";
+        :>> features = "prose figure listing equation table navigation";
     }
 
     metadata <A06> entryA06 : ArticleProfile
@@ -179,7 +179,7 @@ package Authoring {
         :>> slug = "verify-email-senders";
         :>> subjects = "email-security networks";
         :>> forms = "tutorial";
-        :>> features = "prose figure listing";
+        :>> features = "prose figure listing navigation";
     }
 
     metadata <F01> entryF01 : Focus

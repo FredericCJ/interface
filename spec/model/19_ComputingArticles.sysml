@@ -25,10 +25,14 @@ package ComputingArticles {
              * The article shall explain the full adder, including the incoming carry and its
              * effect on sum and carry-out.
              */
-            attribute :>> sourceRefs = "U05";
+            attribute :>> sourceRefs = "U05 U13";
             require constraint {
                 doc /*
-                 * A worked addition distinguishes the full adder from the half adder.
+                 * A worked addition distinguishes the full adder from the half
+                 * adder. Show all eight input rows with the circuit and its
+                 * current result. Identify the source of the carry for the
+                 * selected inputs and label the fixed worked case with its own
+                 * inputs.
                  */
             }
         }
@@ -38,11 +42,15 @@ package ComputingArticles {
              * The article shall explain the ripple-carry adder and the propagation of carry from
              * one bit position to the next.
              */
-            attribute :>> sourceRefs = "U05";
+            attribute :>> sourceRefs = "U05 U13";
             require constraint {
                 doc /*
-                 * The connection between adjacent stages and the effect of propagation through
-                 * several stages are visible.
+                 * The connection between adjacent stages and the effect of
+                 * propagation through several stages are visible. Inspecting a
+                 * stage preserves the elapsed steps, pending outputs, change
+                 * markers and ability to resume. An unevaluated stage keeps its
+                 * outputs unknown. An operand edit restores the solved state
+                 * for the new inputs.
                  */
             }
         }
@@ -52,21 +60,30 @@ package ComputingArticles {
              * The explanation shall use extensive illustrations and animations to teach the
              * three mechanisms.
              */
-            attribute :>> sourceRefs = "U05";
+            attribute :>> sourceRefs = "U05 U13";
             require constraint {
                 doc /*
-                 * Visual sequences expose the changes in signals and results as addition
-                 * progresses. The accessibility and functional-motion rules also apply.
+                 * Visual sequences expose the changes in signals and results as
+                 * addition progresses. Compare 1111 and 1011 with a fixed 0000
+                 * operand and the same rising carry. Share one cursor and a
+                 * scale in model gate delays. Distinguish the continuous
+                 * reading aid from the discrete outputs. A complete event table
+                 * and solved still retain the comparison without playback.
                  */
             }
         }
 
         requirement <'IF-ADD-05'> demonstrator : BlogRequirement {
             doc /* The article shall provide an interactive adder demonstrator. */
-            attribute :>> sourceRefs = "U05";
+            attribute :>> sourceRefs = "U05 U13";
             require constraint {
                 doc /*
-                 * A reader can vary inputs and observe how the calculation and output change.
+                 * A reader can vary inputs and observe how the calculation and
+                 * output change. For the timed comparison offer event steps in
+                 * both directions, an accessible time slider, speed selection,
+                 * pause, resume, replay and reset. Seeking preserves the paused
+                 * state. Resume and rate changes preserve fractional time.
+                 * Rendering frequency does not change the computed state.
                  */
             }
         }
@@ -106,11 +123,14 @@ package ComputingArticles {
              * The article shall explain sign-and-magnitude representation and its two encodings
              * of zero.
              */
-            attribute :>> sourceRefs = "U06";
+            attribute :>> sourceRefs = "U06 U13";
             require constraint {
                 doc /*
-                 * The sign bit, magnitude and positive and negative zero patterns are
-                 * distinguished.
+                 * The sign bit, magnitude and positive and negative zero
+                 * patterns are distinguished. Keep the hexadecimal words and
+                 * four interpretations before and after changing the sign bit.
+                 * Preserve the sign of zero for both sign-and-magnitude and
+                 * binary32. Allow a direct reset to the initial word.
                  */
             }
         }
@@ -134,11 +154,14 @@ package ComputingArticles {
              * The article shall show how two’s complement implements subtraction as addition on
              * a ripple-carry adder.
              */
-            attribute :>> sourceRefs = "U06 U05";
+            attribute :>> sourceRefs = "U06 U05 U13";
             require constraint {
                 doc /*
-                 * The explanation connects inversion and the added one to an existing carry
-                 * input and a fixed-width sum.
+                 * The explanation connects inversion and the added one to an
+                 * existing carry input and a fixed-width sum. Align 0011, its
+                 * inverse 1100 and the incremented 1101. Verify cancellation
+                 * with 0011 + 1101 and separate the final carry from the four
+                 * retained zero bits.
                  */
             }
         }
@@ -162,11 +185,13 @@ package ComputingArticles {
              * The article shall explain how normalised binary floating-point numbers gain an
              * implicit leading significand bit.
              */
-            attribute :>> sourceRefs = "U06";
+            attribute :>> sourceRefs = "U06 U13";
             require constraint {
                 doc /*
-                 * The account distinguishes stored fraction bits from precision and states where
-                 * an implicit leading one does not apply.
+                 * The account distinguishes stored fraction bits from precision
+                 * and states where an implicit leading one does not apply. Keep
+                 * 13.25 visible while shifting the binary point three places
+                 * and compensating with the exponent.
                  */
             }
         }
@@ -206,11 +231,14 @@ package ComputingArticles {
 
         requirement <'IF-ABI-01'> threeModels : BlogRequirement {
             doc /* An illustrated article shall explain ILP32, LP64 and LLP64. */
-            attribute :>> sourceRefs = "U09";
+            attribute :>> sourceRefs = "U09 U13";
             require constraint {
                 doc /*
-                 * A reader can decode the names and compare the widths of int, long, long long
-                 * and pointers for representative implementations.
+                 * A reader can decode the names and compare the widths of int,
+                 * long, long long and pointers for representative
+                 * implementations. Place the selected ABI, field offsets and
+                 * array stride beside the relevant offsetof calls. Use the same
+                 * layout data as the illustrated record.
                  */
             }
         }

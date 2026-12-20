@@ -1553,4 +1553,108 @@ package Workshop {
         :>> related = "IF-ACC-10 IF-ACC-11 IF-STORY-03";
         :>> evidence = "D58 D67";
     }
+
+    metadata <P097> entryP097 : Practice
+        about InterfaceBaseline::mandatory::exposition::readerQuestion {
+        :>> heading = "Choose the first thing to read";
+        :>> selector = "feature=prose form=brief|tutorial|history";
+        :>> technique = "Give the section a question. Name the evidence that
+            settles it and write down what a reader could conclude on paper.
+            Lead with the premise if a figure needs explanation. Lead with
+            the figure if the task begins by inspecting a pattern.";
+        :>> rationale = "A question about which column changes requires
+            different preparation from a question about why it changes.";
+        :>> inspection = "Enter by the section link. Follow the document in
+            one column, then at full width. Check that the first useful
+            observation is available before the conclusion in both orders.";
+        :>> related = "IF-STORY-01 IF-STORY-03 IF-READ-02 IF-LAY-03";
+        :>> evidence = "project";
+    }
+
+    metadata <P098> entryP098 : Practice
+        about InterfaceBaseline::mandatory::figurePractice::manipulation {
+        :>> heading = "Let the reader recover the reference";
+        :>> selector = "scripts=on kind=live|trace|exercise";
+        :>> technique = "Say which inputs the prose assumes. In a comparison
+            keep the original and changed values aligned or label both beside
+            each quantity. Offer a direct return to the example. Keep an
+            inspection separate from an edit to the inputs.";
+        :>> rationale = "A reader inspecting the cause of a change needs the
+            same evidence that prompted the question.";
+        :>> inspection = "Choose a case with a different explanation. Inspect
+            an intermediate value, change theme and resize the window. Check
+            the inputs, progress and local result before resetting.";
+        :>> related = "IF-PLATE-07 IF-STORY-03 IF-LAY-07 IF-ACC-05";
+        :>> evidence = "D60 D66";
+    }
+
+    metadata <P099> entryP099 : Practice
+        about InterfaceBaseline::mandatory::figurePractice::routing {
+        :>> heading = "Separate the playhead from the events";
+        :>> selector = "scripts=on family=timing";
+        :>> technique = "Give synchronised traces a single model time. At
+            each animation frame sample elapsed time from a monotonic clock.
+            Move the cursor between events. Read discrete outputs at the most
+            recent event. Rebase the clock on pause, seek and rate changes.";
+        :>> rationale = "A continuous cursor shows the wait between logical
+            changes. A sloping edge could suggest a measured voltage ramp.";
+        :>> inspection = "Seek halfway between two changes. Compare the
+            cursor and digits with playback paused at the same instant. Try
+            two rates, hide the page and check manual event steps with
+            reduced motion. Release inactive loops and observers.";
+        :>> related = "IF-PLATE-04 IF-PLATE-06 IF-LAY-08 IF-ACC-07 IF-ACC-10";
+        :>> evidence = "D67 D68 D71";
+    }
+
+    metadata <P100> entryP100 : Practice
+        about InterfaceBaseline::mandatory::readingExperience::continuity {
+        :>> heading = "Distinguish the landing place from the next action";
+        :>> selector = "feature=navigation";
+        :>> technique = "Mark a destination heading at its leading edge.
+            Reserve the link treatment for an action. Name the first thing
+            a reader reaches. At the end, explain the connection to the next
+            story and leave a route back to the complete index.";
+        :>> rationale = "A reader arriving from a saved address may have
+            missed both the page introduction and the site navigation.";
+        :>> inspection = "Follow the current address and its older alias by
+            keyboard. Compare the location marker with nearby links in
+            forced colours. Remove the recommendation and find the index.";
+        :>> related = "IF-READ-05 IF-READ-04 IF-ACC-03 IF-COL-05";
+        :>> evidence = "D57 D62";
+    }
+
+    metadata <P101> entryP101 : Practice
+        about InterfaceBaseline::mandatory::readingExperience::notation {
+        :>> heading = "Measure the tallest result as well as the longest";
+        :>> selector = "feature=equation";
+        :>> technique = "Leave the full height of an expression available
+            inside a local horizontal scroller. Include superscripts,
+            subscripts and the space consumed by a classic scrollbar.";
+        :>> rationale = "A vertical scrollbar beside a short result suggests
+            that another line of the calculation is hidden.";
+        :>> inspection = "Wait for fonts, then compare content and viewport
+            dimensions on both axes. Check a short result and a long
+            expansion at ordinary and enlarged sizes. Inspect the first and
+            last glyphs and the annotations with scripting disabled.";
+        :>> related = "IF-READ-03 IF-TYP-05 IF-ACC-08 IF-ACC-09";
+        :>> evidence = "D65";
+    }
+
+    metadata <P102> entryP102 : Practice
+        about InterfaceBaseline::mandatory::composition::proximity {
+        :>> heading = "Review a gap in the worked example";
+        :>> selector = "width=wide feature=prose";
+        :>> technique = "When a full screen separates a claim from needed
+            evidence, try moving the actual example, dividing the question
+            or giving a dense experiment both columns. Leave a deliberate
+            pause for prediction or reflection.";
+        :>> rationale = "Filling a column with repeated evidence can make a
+            reader search for a difference where none exists.";
+        :>> inspection = "Compare the same state in both layouts. Record where
+            a reader must go back and why. If an example stays in view while
+            scrolling, confine it to its section and release it whenever the
+            content exceeds the available height or enters print.";
+        :>> related = "IF-LAY-07 IF-READ-02 IF-QA-08 IF-QA-09";
+        :>> evidence = "project";
+    }
 }

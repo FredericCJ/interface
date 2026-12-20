@@ -21,6 +21,8 @@ provisions is mandatory.
 | --- | --- |
 | [System](model/01_InterfaceSystem.sysml) | Find `part def Interface` and its sole whole-blog usage, `InterfaceSystem::blog`. |
 | [Requirements register](Requirements.csv) | Filter all 171 leaf requirements by ID, level, subject area, source or planned verification. |
+| [Teaching sections](Sections.csv) | Match each teaching question to its example, conclusion and script-free explanation. |
+| [Figure briefs](Figures.csv) | Inspect each panel’s evidence, reference state, design choices and review method. |
 | [Display matrix](Displays.csv) | Inspect the ten screen allocations, operating-system scales, exact CSS viewports and four comparison pairs. |
 | [Source index](Sources.md) | Trace requests and directive clauses to requirement IDs. Review interpretations, guidance and OMG references. |
 | [Verification plan](Verification.csv) | Select a procedure and its covered requirements. |
@@ -35,6 +37,7 @@ once the specification image has been built.
 ```sh
 ./scripts/interface guide --list
 ./scripts/interface guide --topic computer-arithmetic --task compare
+./scripts/interface guide --article binary-adders --section the-full-adder
 ./scripts/interface guide --article binary-adders --figure timing-diagram --theme dark
 ./scripts/interface guide --article plain-text-rfcs --medium print --full
 ./scripts/interface guide --practice P067
@@ -57,6 +60,10 @@ does not inherit the six obligations specific to `binary-adders`.
 
 For existing work, choose a slug and optionally a fragment without its
 leading hash. The article profile supplies subjects, forms and features.
+Use `--section` to examine a teaching question, supporting object,
+expected result and fallback. This retains the article’s editorial
+context and selects only the figures in that section. Use `--figure`
+to focus on the panel itself, including a figure in the opening passage.
 Each [figure brief](Figures.csv) contributes its own subjects, kind,
 family and tasks. The guide evaluates each panel separately before
 combining the results. A timing panel cannot acquire a subject from a
@@ -96,13 +103,29 @@ requires scripts and either kind of figure. A star selects all contexts.
 The guide reads this limited convention directly from the three SysML
 packages. The language processor checks the complete model.
 
+Add a [section record](Sections.csv) for each teaching `h2`. Use the
+current heading ID without a hash. Exclude the opening passage and
+final reading list. Name the supporting object and include each
+technical figure’s fragment with a hash, such as `#full-adder-trace`,
+in the `object` column. The build checks these relationships against
+the order of headings and figures in the published HTML.
+
 For a new technical figure, add one line to the brief register. Match
-the article slug, fragment and rendered kind. Use ` / ` to separate
-at least two rejected compositions and explain the trade-off. Review
-the choices in the [private proofs](../docs/docker.md#inspect-the-figures).
-Update the inventory expectations, review the model and refresh the
-manifest as described below. Check that a clean checkout can run both
-jobs without access to the cited works.
+the article slug, fragment and rendered kind. Give each experiment a
+`data-example` label for the Examples index. Record the question,
+reference state, action and expected observation (`claim`). For a
+static panel the action can describe what to compare. Name the data
+source, omissions, likely misreading and script-free alternative.
+Use ` / ` to separate at least two rejected compositions and explain
+why the chosen arrangement supports the inference.
+
+Set `provenance` to `retrospective` for a later appraisal of an existing
+design or `proposed` for a candidate under review. Neither label proves
+that readers tested it. Keep measured results, editorial assessment
+and reader observations separate. Review the choices in the
+[private proofs](../docs/docker.md#inspect-the-figures). Review the model
+and refresh the manifest as described below. Check that a clean checkout
+can run both jobs without access to the cited works.
 
 ## Validate the specification
 
@@ -190,7 +213,7 @@ and validator. It excludes itself, hidden files and Python bytecode caches.
 | [Pilot](model/21_Pilot.sysml) | Exposition, figure practice, reading and reproducibility | STORY, PLATE, READ, RUN |
 | [Authoring](model/22_Authoring.sysml) | Editorial dimensions, profiles and applicability | V, A, F |
 | [Reading](model/23_Reading.sysml) | Informative evidence by edition and locator | D01–D74 |
-| [Workshop](model/24_Workshop.sysml) | 84 review techniques for writing, figures and reading surfaces | P001–P035, P041–P073, P081–P096 |
+| [Workshop](model/24_Workshop.sysml) | 90 review techniques for writing, figures and reading surfaces | P001–P035, P041–P073, P081–P102 |
 | [InterfaceBaseline](model/90_InterfaceBaseline.sysml) | Whole-system requirement assemblies | IF-BASE, IF-ADVICE |
 | [InterfaceVerification](model/99_InterfaceVerification.sysml) | Twenty-four planned cases covering every leaf | IV-* |
 

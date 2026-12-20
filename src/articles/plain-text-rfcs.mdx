@@ -12,6 +12,7 @@ keywords: [ASCII, form feed, '0x0C', teletype, XML, RFCXML, RFC 2223, IETF,
 drawing: printer
 ---
 
+import PortFields from '../components/PortFields.astro';
 import PageBreak from '../components/PageBreak.astro';
 
 How many times does `^L` occur in [RFC 2223][instructions]?
@@ -34,8 +35,9 @@ takes you to the first designated printing line on the next page.
 [RFC 20][ascii] described all three movements in 1969.
 
 How many bytes lie between the closing bracket of `[Page 1]` and
-the R of `RFC 2223` on the next page? Count them in the character
-view, then check your prediction in the hexadecimal view.
+the R of `RFC 2223` on the next page? Count the control characters,
+then follow their hexadecimal readings. Which byte takes the printer
+to page 2?
 
 </div>
 
@@ -70,14 +72,26 @@ disappeared, some source files became unreadable. [RFC 6949][history]
 explains the appeal of US-ASCII. A common character set let people
 read, edit and archive the text across many different machines.
 
+<div class="pair">
+<div class="explain">
+
 A fixed character width also gives you a surprisingly good ruler.
 Look at [the TCP header on page 15 of RFC 793][tcp]. Count the
-positions along the top, from 0 to 31. The vertical stroke halfway
+positions along the top, from 0 to 31. Follow the stroke between
+bits 15 and 16 down the page. Where does it stop?
+
+The vertical stroke halfway
 across the first row separates the two 16-bit port numbers. In the
 next row it disappears. The sequence number gets all 32 bits.
 
 Try reading that drawing in a proportional font. Every letter can be
 correct and the boundary can still land under the wrong number.
+
+</div>
+
+<PortFields />
+
+</div>
 
 ## Count the page breaks
 
@@ -111,6 +125,8 @@ I get `2223 20` and `9110 0`. Even the last page of RFC 2223 ends in
 a form feed. For the other answer to my opening question, replace
 `b"\x0c"` with `b"^L"`. Now the first count drops to one.
 
+<div class="reading-only">
+
 ## Why I still download the text
 
 In October 2019, [RFC 8651][first] became the first document published
@@ -128,6 +144,8 @@ tools I already use to read source code.
 In RFC 2223, I found twenty instructions for the printer and just
 one `^L` for the reader. With RFC 9110 I can still use the same
 editor. Whoever prints it can decide where the pages end.
+
+</div>
 
 ## Sources
 

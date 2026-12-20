@@ -1,0 +1,83 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import FigureLabel from '../FigureLabel.astro';
+import { layout, profiles } from '../../logic/models';
+---
+<figure class="example offsets" data-figure="static" id="structure-offsets"
+  data-example="Member offsets and array stride">
+  <figcaption>
+    <FigureLabel /> Member offsets and array stride in bytes
+  </figcaption>
+  <p>I use each ABI’s default alignment. Read the offsets of{' '}
+    <code>len</code> and <code>ptr</code> in the same order as the two
+    highlighted calls.</p>
+  {profiles.map(profile =>
+    <table>
+      <caption>{profile.target} ({profile.model})</caption>
+      <thead>
+        <tr>
+          <th scope="col"><code>id</code></th>
+          <th scope="col"><code>len</code></th>
+          <th scope="col"><code>ptr</code></th>
+          <th scope="col">Stride</th>
+        </tr>
+      </thead>
+      <tbody>
+        {[false, true].map(idLast => {
+          const { segments, size } = layout(profile, idLast);
+          const offset = (field: 'len' | 'ptr') =>
+            segments.find(s => s.name === field)!.offset;
+          return (
+            <tr>
+              <th scope="row">
+                <code aria-hidden="true">id </code>{idLast ? 'last' : 'first'}
+              </th>
+              <td><code aria-hidden="true">len </code>{offset('len')}</td>
+              <td><code aria-hidden="true">ptr </code>{offset('ptr')}</td>
+              <td><span aria-hidden="true">Stride </span>{size}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  )}
+  <p>With <code>id</code> first, the pointer starts at offset 8 on Cortex-M
+    and Windows x64. On Cortex-M it takes four bytes, so the next block
+    starts at byte 12. On Windows it takes eight, so the next starts at
+    byte 16.</p>
+</figure>
+<style>
+  .offsets { container-type: inline-size; }
+  .offsets code { font-size: 1rem; }
+  table {
+    margin-block-start: 1rem;
+    font-size: 1rem;
+    table-layout: fixed;
+  }
+  caption {
+    text-align: start;
+    font-weight: 700;
+    color: var(--subject);
+  }
+  th, td { text-align: end; padding: .36rem .25rem; }
+  th:first-child { text-align: start; padding-inline-start: 0; }
+  tbody th { font-weight: 400; border-bottom: var(--rule); }
+  td:last-child { color: var(--result); font-weight: 700; }
+  tbody [aria-hidden] { display: none; }
+  @container (width < 16rem) {
+    table, caption, tbody { display: block; }
+    thead { position: absolute; clip-path: inset(50%); }
+    thead th { display: block; }
+    tr { display: block; border-block-end: var(--rule); }
+    tbody :is(th, td) {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      padding: .15rem 0;
+      border: 0;
+    }
+    tbody th { justify-content: start; gap: .5rem; margin-block-start: .5rem; }
+    tbody [aria-hidden] { display: inline; }
+  }
+</style>

@@ -1791,10 +1791,10 @@ package Reading {
             manuscripts. A rendered HTML page cannot establish which bytes a
             downloaded file contains.";
         :>> application = "Align the character view with the three bytes 0A 0C
-            0A after the first page number. Ask the reader to count them before
-            displaying the hex view. Mark the middle byte with a label that
-            occupies one cell even if the editor depicts it with two printable
-            characters.";
+            0A after the first page number. Ask the reader to count the
+            control characters and then follow the hex readings to identify
+            0C. Keep FF and 0C together in one row. The editor can depict
+            this one byte with two printable characters.";
         :>> related = "IF-RFC-01 IF-RFC-02 IF-STORY-04 IF-PLATE-06";
         :>> subjects = "internet-history";
         :>> tasks = "understand compare diagnose";

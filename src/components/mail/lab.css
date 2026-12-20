@@ -9,7 +9,37 @@
   max-inline-size: 30em;
   font: 700 1.22rem/1.35 var(--sans);
 }
-.prose .worksheet { max-inline-size: var(--measure); }
+.worksheet > p, .worksheet dd { max-inline-size: var(--measure); }
+.worksheet > p + p { margin-block-start: var(--near); }
+.worksheet dl {
+  margin: var(--task-gap) 0;
+  border-block-end: var(--rule);
+}
+.worksheet dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--near) var(--aisle);
+  padding-block: var(--caption-gap);
+  border-block-start: var(--rule);
+  break-inside: avoid;
+}
+.worksheet dt {
+  grid-column: 1 / -1;
+  color: var(--subject);
+  font-weight: 900;
+}
+.worksheet dd { margin: 0; }
+.worksheet dd + dd {
+  border-inline-start: .2rem solid var(--subject);
+  padding-inline-start: .75rem;
+  color: var(--secondary);
+}
+@container body (width < 64rem) {
+  .worksheet dl { max-inline-size: var(--measure); }
+}
+@container body (min-width: 64rem) {
+  .worksheet dl > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .mail-lab {
   container-type: inline-size;
   min-inline-size: 0;
