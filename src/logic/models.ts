@@ -18,6 +18,20 @@ export function widths(profile: Profile) {
   ] as const;
 }
 
+// Field name, byte offset, byte count and unsigned value in the example.
+export const bitmapFields = [
+  ['biSize', 0, 4, 40],
+  ['biWidth', 4, 4, 1920],
+  ['biHeight', 8, 4, 1080],
+  ['biPlanes', 12, 2, 1],
+  ['biBitCount', 14, 2, 24],
+] as const;
+
+export function octets(value: number, size: 2 | 4) {
+  return Array.from({ length: size }, (_, i) =>
+    ((value >>> (8 * i)) & 255).toString(16).padStart(2, '0'));
+}
+
 // For these three fields on these ABIs, alignment equals field size.
 export function layout(profile: Profile, idLast: boolean) {
   const sizes = { id: 4, len: profile.long, ptr: profile.pointer };
@@ -43,13 +57,30 @@ export function layout(profile: Profile, idLast: boolean) {
 
 export const stride = 65536n;
 
+export function productEquation(rows: bigint) {
+  const a = stride.toLocaleString('en-US');
+  const b = rows.toLocaleString('en-US');
+  const exact = (stride * rows).toLocaleString('en-US');
+  // Let the browser break at the equality on narrow screens.
+  return '<math><semantics><mrow>'
+    + `<mn>${a}</mn><mo>×</mo><mn>${b}</mn></mrow>`
+    + `<annotation encoding="text/plain">${a} × ${b}</annotation>`
+    + '</semantics></math> <math><semantics><mrow>'
+    + `<mo>=</mo><mn>${exact}</mn>`
+    + '<mspace width=".22em"></mspace><mtext>B</mtext></mrow>'
+    + `<annotation encoding="text/plain">= ${exact} B</annotation>`
+    + '</semantics></math>';
+}
+
 export function product(rows: bigint, longBytes: 4 | 8, widenFirst: boolean) {
   const bits = widenFirst ? 64 : 8 * longBytes;
   const exact = stride * rows;
   const stored = BigInt.asUintN(bits, exact);
   const hex = stored.toString(16).toUpperCase().padStart(16, '0');
+  const lostHigh = stored === exact ? null
+    : (exact >> BigInt(bits)).toString(16).toUpperCase().padStart(8, '0');
   return {
-    bits, exact, stored,
+    bits, exact, stored, lostHigh,
     high: hex.slice(0, 8), low: hex.slice(8),
   };
 }

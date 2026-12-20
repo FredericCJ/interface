@@ -3,30 +3,37 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import './lab.css';
-import { bodyHash, keyRecord, specimen, variants } from '../../logic/mail-sample';
+import {
+  bodyHash, keyRecord, specimen, variants,
+} from '../../logic/mail-sample';
 const { body, subject } = specimen();
 ---
 <figure class="mail-lab proof">
   <figcaption>What changed in transit?</figcaption>
-  <div class="options" role="group" aria-label="Version of the signed message" hidden>
+  <div class="options" role="group"
+    aria-label="Version of the signed message" hidden>
     {variants.map((name, i) =>
       <button type="button" aria-pressed={i === 0}>{name}</button>
     )}
   </div>
-  <div class="message">
-    <p>Subject <strong data-subject>{subject}</strong></p>
-    <p data-body>{body}</p>
-  </div>
-  <div class="hash">
-    <b>Signed body hash</b>
-    <code>{bodyHash}</code>
-    <b>Computed body hash</b>
-    <code data-calculated>{bodyHash}</code>
-  </div>
+  <dl class="message">
+    <dt>Subject <b hidden>edited</b></dt>
+    <dd data-subject>{subject}</dd>
+    <dt>Body <b hidden>edited</b></dt>
+    <dd data-body>{body}</dd>
+  </dl>
+  <dl class="hash">
+    <dt>Signed body hash</dt>
+    <dd><code>{bodyHash}</code></dd>
+    <dt>Computed body hash</dt>
+    <dd><code data-calculated>{bodyHash}</code></dd>
+  </dl>
   <div aria-live="polite" aria-atomic="true">
-    <dl>
-      <div><dt>Body hash <code>bh=</code></dt><dd data-hash>Matches</dd></div>
-      <div><dt>Signature <code>b=</code></dt><dd data-signature>Valid</dd></div>
+    <dl class="checks">
+      <dt>Body hash <code>bh=</code></dt>
+      <dd data-hash>Matches</dd>
+      <dt>Signature <code>b=</code></dt>
+      <dd data-signature>Valid</dd>
     </dl>
     <p class="finding" data-result>DKIM passes for the original message.</p>
   </div>
@@ -47,12 +54,29 @@ const { body, subject } = specimen();
 <script>
   import { checkSpecimen, specimen } from '../../logic/mail-sample';
 
+  const original = specimen();
   for (const figure of document.querySelectorAll('.proof')) {
     const controls = figure.querySelector<HTMLElement>('.options')!;
     const buttons = controls.querySelectorAll('button');
-    const show = (name: string, value: string) => {
-      figure.querySelector('[data-' + name + ']')!.textContent = value;
-    };
+    const calculated = figure.querySelector('[data-calculated]')!;
+    const hash = figure.querySelector('[data-hash]')!;
+    const signature = figure.querySelector('[data-signature]')!;
+    const result = figure.querySelector('[data-result]')!;
+
+    // Compare words from the fixed sample, keeping its whitespace intact.
+    function showField(field: 'subject' | 'body', value: string) {
+      const target = figure.querySelector('[data-' + field + ']')!;
+      const label = target.previousElementSibling!.querySelector('b')!;
+      label.hidden = value === original[field];
+      const before = original[field].split(/(\s+)/);
+      target.replaceChildren(...value.split(/(\s+)/).map((word, n) => {
+        if (word === before[n]) return word;
+        const mark = document.createElement('mark');
+        mark.textContent = word;
+        return mark;
+      }));
+    }
+
     let request = 0;
     async function select(i: number) {
       const current = ++request;
@@ -60,21 +84,28 @@ const { body, subject } = specimen();
         const check = await checkSpecimen(i);
         if (current !== request) return;
         const { body, subject } = specimen(i);
-        buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-        show('body', body);
-        show('subject', subject);
-        show('calculated', check.calculated);
-        show('hash', check.bodyMatches ? 'Matches' : 'Mismatch');
-        show('signature', check.headersMatch ? 'Valid' : 'Invalid');
-        show('result', !check.bodyMatches
-          ? 'DKIM fails. The signed hash is intact, but the new time changes the body digest.'
+        buttons.forEach((button, n) =>
+          button.setAttribute('aria-pressed', String(n === i)));
+        showField('body', body);
+        showField('subject', subject);
+        calculated.textContent = check.calculated;
+        hash.textContent = check.bodyMatches ? 'Matches' : 'Mismatch';
+        signature.textContent = check.headersMatch ? 'Valid' : 'Invalid';
+        hash.toggleAttribute('data-failed', !check.bodyMatches);
+        signature.toggleAttribute('data-failed', !check.headersMatch);
+        result.textContent = !check.bodyMatches
+          ? 'DKIM fails. The signed hash is intact, but the new time ' +
+            'changes the body digest.'
           : !check.headersMatch
-            ? 'DKIM fails. The body is intact, but Subject is one of the signed fields.'
-            : 'DKIM passes for the original message.');
+            ? 'DKIM fails. The body is intact, but Subject is one ' +
+              'of the signed fields.'
+            : 'DKIM passes for the original message.';
         controls.hidden = false;
       } catch {
+        if (current !== request) return;
         figure.querySelector('.note')!.textContent =
-          'Browser verification is unavailable. The last complete example remains visible.';
+          'Browser verification is unavailable. The last complete ' +
+          'example remains visible.';
         controls.hidden = true;
       }
     }
@@ -83,12 +114,43 @@ const { body, subject } = specimen();
   }
 </script>
 <style>
-  .message { padding: .8rem; border: 1px solid; }
-  .message strong { margin-left: .35rem; }
-  [data-body] { margin-top: .4rem; white-space: pre-line; }
-  .hash { margin-block: .8rem; }
-  .hash code, details code { display: block; overflow-wrap: anywhere; }
-  .hash code + b, .note, details code { display: block; margin-top: .6rem; }
-  [data-calculated] { color: var(--accent); }
-  .note { font-size: 1rem; }
+  .proof dl {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: .35rem .6rem;
+    align-items: baseline;
+    margin-block-end: .85rem;
+  }
+  .message dt, .checks dd { font-weight: 700; }
+  .message b, [data-failed] { color: var(--change); }
+  .message :global(mark) {
+    color: var(--change);
+    background: none;
+    font-weight: 700;
+    text-decoration: underline double;
+    text-underline-offset: .15em;
+  }
+  [data-body] { white-space: pre-line; }
+  .proof .hash, .proof .checks {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+  .proof .hash dt { font-size: 1rem; }
+  .hash code, details code {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  details code + code { margin-block-start: .5rem; }
+  .finding { margin-block-end: .6rem; }
+  @container (width < 38rem) {
+    .proof .hash { grid-template-columns: 1fr; row-gap: 0; }
+    .hash dt + dd + dt { margin-block-start: .45rem; }
+  }
+  @container (width < 24rem) {
+    .proof .message { grid-template-columns: 1fr; row-gap: 0; }
+    .message dt + dd + dt { margin-block-start: .45rem; }
+    .proof .checks { grid-template-columns: 1fr auto; }
+  }
+  @container (width < 16rem) {
+    .proof .checks { grid-template-columns: 1fr; row-gap: 0; }
+  }
 </style>

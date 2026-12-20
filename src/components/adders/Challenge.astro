@@ -91,9 +91,13 @@ const names = ['A', 'B'];
     margin-block: 1.3rem;
     font: 500 1rem var(--mono);
   }
-  .pad button { min-width: 0; padding-inline: 0; font: inherit; }
+  .pad button { min-width: 44px; padding-inline: 0; font: inherit; }
   @container (max-width: 23rem) {
     .pad { gap: .35rem; grid-template-columns: auto repeat(4, minmax(0, 1fr)); }
     .pad > :nth-child(6), [data-decimal] { display: none; }
+  }
+  @container (max-width: 13rem) {
+    .pad { gap: .2rem; }
+    .pad button { min-height: 44px; }
   }
 </style>

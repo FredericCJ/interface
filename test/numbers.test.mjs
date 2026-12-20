@@ -5,10 +5,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  arithmetic, decode, integers, rounded, samples, views,
+  arithmetic, bitRuns, decode, integers, rounded, samples, views,
 } from '../src/logic/numbers.ts';
 
-test('the same bits give different integers and both zeros survive decoding', () => {
+test('the same bits give different integers and preserve both zeros', () => {
   assert.deepEqual(views(0x80000000).outputs,
     ['2147483648', '−0', '−2147483648', '−0']);
   const words = Array.from({length: 16}, (_,i) => integers(i, 4));
@@ -30,6 +30,8 @@ test('the four-bit adder and subtractor agree with exact arithmetic', () => {
         assert.equal(r.sum, (a + s * b + 16) % 16);
         assert.equal(r.carry, Number(subtract ? a >= b : a + b >= 16));
         assert.equal(r.overflow, Number(exact < -8 || exact > 7));
+        assert.equal(r.stored, r.overflow
+          ? String(signed(r.sum)).replace('-', '−') : '');
         assert.equal(parseInt(r.rows[2], 2), subtract ? 15 - b : b);
         assert.equal(parseInt(r.rows[4], 2), r.sum);
         assert.equal(r.rows[3][3], String(Number(subtract)));
@@ -53,7 +55,29 @@ test('the worked words and decimal tenths have their exact values', () => {
 });
 
 for (const width of [32, 64]) {
-  test('binary' + width + ' field extremes match native floating-point reads', () => {
+  test('binary' + width + ' bit ranges cover each field once', () => {
+    const { fields } = decode(BigInt('0x' + samples[0][width === 32 ? 1 : 2]),
+      width);
+    let left = width - 1;
+    const ranges = fields.map(bits => {
+      const runs = bitRuns(bits, left);
+      assert.equal(runs.map(r => r.digits).join(''), bits);
+      for (const { digits, high } of runs) {
+        assert.ok(digits.length >= 1 && digits.length <= 4);
+        assert.equal(high, left);
+        left -= digits.length;
+      }
+      return runs.map(r => r.range);
+    });
+    assert.equal(left, -1);
+    assert.deepEqual(ranges[0], [width === 32 ? '31' : '63']);
+    assert.deepEqual(ranges[1], width === 32
+      ? ['30–27', '26–23'] : ['62–60', '59–56', '55–52']);
+    assert.equal(ranges[2][0], width === 32 ? '22–20' : '51–48');
+    assert.equal(ranges[2].at(-1), '3–0');
+  });
+
+  test('binary' + width + ' field extremes match native reads', () => {
     const data = new DataView(new ArrayBuffer(8));
     const fraction = width === 32 ? 23n : 52n;
     const high = 1n << fraction;
@@ -83,7 +107,7 @@ for (const width of [32, 64]) {
     assert.equal(decode(sign - 1n, width).kind, 'NaN');
   });
 
-  test('binary' + width + ' nearest-even examples agree with native conversion', () => {
+  test('binary' + width + ' ties to even agree with native conversion', () => {
     for (let i = 0; i <= 4; i++) {
       const r = rounded(width, i);
       assert.equal(r.chosen, [0,0,2,4,4][i]);
@@ -95,9 +119,13 @@ for (const width of [32, 64]) {
 }
 
 test('the static article includes worked answers without any scripts', () => {
-  const html = readFileSync('dist/articles/a-number-in-bits/index.html', 'utf8');
+  const path = 'dist/articles/a-number-in-bits/index.html';
+  const html = readFileSync(path, 'utf8');
   for (const value of ['−2147483648', '3 − 5 = −2', 'Normal · −13.25',
-    '16777217 → 16777216', '1.5 + 0.75 = 2.25', '0x41200000']) {
+    '1.5 + 0.75 = 2.25', '0x41200000', '−1.10101₂ × 2^(3)',
+    'Bits 30–27', 'Bits 22–20', 'Bits 3–0']) {
     assert.ok(html.includes(value), value);
   }
+  assert.match(html, /Exact input[^]*?data-requested[^]*?<mn>16777217<\/mn>/);
+  assert.match(html, /Stored value[^]*?data-actual[^]*?<mn>16777216<\/mn>/);
 });

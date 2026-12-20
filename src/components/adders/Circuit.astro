@@ -2,17 +2,26 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import Board from './Board.astro';
-import { signals } from './circuit';
+import { describeCircuit, signals } from './circuit';
 import type { full } from '../../logic/adders';
 interface Props { cell: ReturnType<typeof full>; fullAdder: boolean }
 const { cell, fullAdder } = Astro.props;
 const values = signals(cell, fullAdder);
 ---
 <div class="key-line">
-  <span><i></i>1 · high</span>
-  <span><i></i>0 · low</span>
-  <span>● connection</span>
+  <span><i class="high"></i>1 high</span>
+  <span><i></i>0 low</span>
+  <span><i class="pending"></i>? pending</span>
+  <span><i class="junction"></i>Junction</span>
+  <span>
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M0 12H24 M12 0V7 M12 17V24" stroke="currentColor"
+        stroke-width="2.5" />
+    </svg>
+    No connection
+  </span>
 </div>
+<span data-circuit class="sr-only">{describeCircuit(values)}</span>
 {fullAdder ? <>
   <div class="wide-board"><Board layout="full" {values} /></div>
   <div class="split-board">

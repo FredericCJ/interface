@@ -2,65 +2,82 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 
-const fields = [
-  ['biSize', 0, 4, 40],
-  ['biWidth', 4, 4, 1920],
-  ['biHeight', 8, 4, 1080],
-  ['biPlanes', 12, 2, 1],
-  ['biBitCount', 14, 2, 24],
-] as const;
+import { bitmapFields, octets } from '../../logic/models';
 ---
 <figure class="example bitmap">
   <figcaption>A 1920 × 1080 bitmap, 24 bits per pixel</figcaption>
   <p>The first 16 bytes of the 40-byte <code>BITMAPINFOHEADER</code>.
     Each pair of hex digits is one byte, least significant byte first.</p>
   <dl>
-    {fields.map(([name, start, size, value]) =>
-      <div class:list={[{ dimension: name === 'biWidth' || name === 'biHeight' }]}>
+    {bitmapFields.map(([name, start, size, value]) =>
+      <div class:list={{
+        dimension: name === 'biWidth' || name === 'biHeight',
+      }}>
         <dt>
-          <small>Bytes {start}–{start + size - 1}</small>
           <code>{name}</code>
+          <span>Bytes {start}–{start + size - 1}</span>
         </dt>
         <dd>
           <span class="octets-row">
-            {Array.from({ length: size }, (_, i) =>
-              <code>{((value >>> (8 * i)) & 255).toString(16).padStart(2, '0')}</code>
-            )}
+            {octets(value, size).map(byte => <code>{byte}</code>)}
           </span>
+          <span>{size} B</span>
           <strong>{value}</strong>
         </dd>
       </div>
     )}
   </dl>
-  <p>The height begins at byte 8. An eight-byte read starting at byte 4
-    would consume both dimensions.</p>
+  <p>The last column gives the decimal value. An eight-byte read starting
+    at byte 4 would consume both the width and the height.</p>
 </figure>
 <style>
-  .bitmap { container-type: inline-size; font-size: 1.1rem; }
-  dl { margin-block: 1rem; }
-  dl > div, dd { display: grid; gap: .5rem; align-items: center; }
-  dl > div {
-    grid-template-columns: 7.5rem 1fr;
-    border-top: 1px solid;
-    padding-block: .55rem;
+  .bitmap { container-type: inline-size; }
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr max-content max-content;
+    gap: .65rem 1rem;
+    margin-block: 1.25rem;
+    font-variant-numeric: tabular-nums;
   }
-  dl > div:last-child { border-bottom: 1px solid; }
-  small { display: block; font-size: .93rem; }
-  dd { margin: 0; grid-template-columns: 1fr auto; }
-  .octets-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
-  .octets-row code { padding: .35rem 0; text-align: center; border: 1px solid; }
-  strong { text-align: end; min-width: 3rem; font-variant-numeric: tabular-nums; }
-  .dimension .octets-row code {
-    color: var(--paper);
-    background: var(--accent);
-    border-color: var(--accent);
+  dl > div, dd {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    font-size: 1rem;
   }
-  @container (width < 23rem) {
-    dl > div { display: block; }
-    dt { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem; }
-    dd { margin-top: .35rem; }
+  dl > div { grid-column: 1 / -1; }
+  dt code { display: block; }
+  code { font-size: 1rem; }
+  dd { margin: 0; grid-column: 2 / -1; }
+  .octets-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
   }
-  @container (width < 14rem) {
-    dd { grid-template-columns: 1fr; }
+  .octets-row code {
+    padding: .25rem 0;
+    text-align: center;
+    border-block: 1px solid;
+  }
+  strong { text-align: end; }
+  .dimension dt code, .dimension .octets-row {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .dimension .octets-row code { border-width: 2px; }
+  @container (width < 30rem) {
+    dl { grid-template-columns: 1fr max-content max-content; gap: 1rem .7rem; }
+    dl > div { row-gap: .2rem; }
+    dt {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      grid-column: 1 / -1;
+    }
+    dd { grid-column: 1 / -1; }
+  }
+  @container (width < 16rem) {
+    dl { grid-template-columns: 1fr 1fr; }
+    .octets-row { grid-column: 1 / -1; }
   }
 </style>

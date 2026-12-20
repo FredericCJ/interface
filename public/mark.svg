@@ -2,8 +2,7 @@
 SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 SPDX-License-Identifier: AGPL-3.0-only
 -->
-
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 42">
-  <path fill="#0039ce" d="M0 0h48v42H0z"/>
-  <path d="m9 11 10 10-10 10m13 0h16" fill="none" stroke="white" stroke-width="4.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <path fill="#0039ce" d="M0 0h38l10 10v38H0Z"/>
+  <path fill="#fff" d="m8 14 4-4 14 14-14 14-4-4 10-10zM24 32h16v6H24z"/>
 </svg>

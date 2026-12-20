@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { product, stride } from '../../logic/models';
+import { product, productEquation } from '../../logic/models';
 const rows = 65536n;
 const cases = [
   { label: 'ILP32 and LLP64', bytes: 4 },
@@ -15,7 +15,9 @@ const cases = [
     <label>Rows
       <select>
         {[rows - 1n, rows, rows + 1n].map(n =>
-          <option value={String(n)} selected={n === rows}>{n.toLocaleString('en-US')}</option>
+          <option value={String(n)} selected={n === rows}>
+            {n.toLocaleString('en-US')}
+          </option>
         )}
       </select>
     </label>
@@ -23,7 +25,7 @@ const cases = [
   </div>
   <div aria-live="polite" aria-atomic="true">
     <p class="expression"><code>stride * rows</code></p>
-    <p class="exact">{stride.toLocaleString('en-US')} × {rows.toLocaleString('en-US')} = {(stride * rows).toLocaleString('en-US')} bytes</p>
+    <p class="exact" set:html={productEquation(rows)} />
     {cases.map(({ label, bytes }) => {
       const result = product(rows, bytes, false);
       return (
@@ -32,38 +34,53 @@ const cases = [
             <strong>{label}</strong>
             <span>{result.bits}-bit product</span>
           </div>
-          <div class="hex">
-            <div>High 32 bits<code>{result.high}</code></div>
-            <div>Low 32 bits<code>{result.low}</code></div>
+          <div data-lost hidden={!result.lostHigh}>
+            High half lost before assignment
+            <code>{result.lostHigh}</code>
           </div>
+          <dl class="hex">
+            <div>
+              <dt>High 32 bits</dt>
+              <dd><code data-high>{result.high}</code></dd>
+            </div>
+            <div>
+              <dt>Low 32 bits</dt>
+              <dd><code data-low>{result.low}</code></dd>
+            </div>
+          </dl>
           <p>Stored <b>{result.stored.toLocaleString('en-US')} bytes</b></p>
         </div>
       );
     })}
   </div>
-  <p>Both boxes show the final 64-bit destination in hexadecimal.
+  <p>The two halves show the final 64-bit destination in hexadecimal.
     The low half wraps to zero at exactly 4 GiB.</p>
 </figure>
 <script>
-  import { product, stride } from '../../logic/models';
+  import { product, productEquation } from '../../logic/models';
+
   for (const figure of document.querySelectorAll('.multiply')) {
     const controls = figure.querySelector<HTMLElement>('.controls')!;
     const select = controls.querySelector('select')!;
     const widen = controls.querySelector('input')!;
-    const decimal = (value: bigint) => value.toLocaleString('en-US');
     function update() {
       const count = BigInt(select.value);
       figure.querySelector('.expression code')!.textContent =
         widen.checked ? '(unsigned long long)stride * rows' : 'stride * rows';
-      figure.querySelector('.exact')!.textContent =
-        `${decimal(stride)} × ${decimal(count)} = ${decimal(stride * count)} bytes`;
-      for (const section of figure.querySelectorAll<HTMLElement>('[data-bytes]')) {
-        const result = product(count, section.dataset.bytes === '4' ? 4 : 8, widen.checked);
-        section.querySelector('.model span')!.textContent = `${result.bits}-bit product`;
-        const [high, low] = section.querySelectorAll('code');
-        high.textContent = result.high;
-        low.textContent = result.low;
-        section.querySelector('b')!.textContent = decimal(result.stored) + ' bytes';
+      figure.querySelector('.exact')!.innerHTML = productEquation(count);
+      const cases = figure.querySelectorAll<HTMLElement>('[data-bytes]');
+      for (const section of cases) {
+        const bytes = section.dataset.bytes === '4' ? 4 : 8;
+        const result = product(count, bytes, widen.checked);
+        const lost = section.querySelector<HTMLElement>('[data-lost]')!;
+        lost.hidden = !result.lostHigh;
+        lost.querySelector('code')!.textContent = result.lostHigh;
+        section.querySelector('.model span')!.textContent =
+          `${result.bits}-bit product`;
+        section.querySelector('[data-high]')!.textContent = result.high;
+        section.querySelector('[data-low]')!.textContent = result.low;
+        section.querySelector('b')!.textContent =
+          result.stored.toLocaleString('en-US') + ' bytes';
       }
     }
     controls.addEventListener('change', update);
@@ -72,36 +89,72 @@ const cases = [
   }
 </script>
 <style>
-  .multiply { container-type: inline-size; font-size: 1.1rem; }
-  .controls, label, .model, .calculation p {
+  .multiply { container-type: inline-size; }
+  .controls, label, .model, [data-lost], .calculation p, .exact {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
+    gap: .25rem .65rem;
   }
-  .controls { gap: .6rem 1.2rem; }
-  label { min-height: 2.6rem; cursor: pointer; }
-  input { margin: 0 .5rem 0 0; width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
+  .controls { column-gap: 1.5rem; }
+  input {
+    margin: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
   .expression code { font-size: 1rem; }
-  .calculation { border-block-start: 1px solid; margin-top: 1rem; padding-top: .75rem; }
-  .model, .calculation p { justify-content: space-between; gap: .25em .75em; }
+  .multiply .exact {
+    color: var(--accent);
+    font-size: 1.2rem;
+    column-gap: .3em;
+    margin-top: .35rem;
+  }
+  .calculation {
+    border-block-start: 1px solid;
+    margin-top: 1.15rem;
+    padding-top: .8rem;
+    break-inside: avoid;
+  }
+  .model, .calculation p { justify-content: space-between; }
+  [data-lost] {
+    color: var(--change);
+    border-inline-start: .25rem solid;
+    padding-inline-start: .6rem;
+    margin-block: .65rem;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  [data-lost] code { font-size: 1rem; font-weight: 700; }
   .hex {
-    margin-top: .55rem;
+    margin: .6rem 0;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 3px;
+    gap: .45rem;
     text-align: center;
-    font-size: .95rem;
+    font-size: 1rem;
   }
-  .hex code {
-    display: block;
-    border: 2px solid;
-    padding: .35rem 0;
-    font-size: 1.1rem;
-    letter-spacing: .05em;
+  dd {
+    border-block: 1px solid;
+    margin: .2rem 0 0;
+    padding-block: .2rem;
   }
-  .hex div:first-child code { color: var(--accent); }
+  .hex code { font-size: 1.2rem; letter-spacing: .04em; }
+  [data-lost]:not([hidden]) + .hex div:first-child dd {
+    border-block: 3px double;
+    color: var(--change);
+  }
   b { font-size: 1.12rem; font-variant-numeric: tabular-nums; }
-  @container (width < 16rem) {
+  @container (width < 15rem) {
     .hex { grid-template-columns: 1fr; }
+    /* Use the wrapping text equivalent when the operands no longer fit. */
+    .multiply .exact { display: block; }
+    .exact :global(:is(math, semantics, annotation)) {
+      display: inline;
+      overflow-wrap: anywhere;
+    }
+    .exact :global(mrow) { display: none; }
+  }
+  @media print {
+    .controls { display: none; }
   }
 </style>

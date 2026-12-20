@@ -3,43 +3,40 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import './lab.css';
-const hops = [
-  ['Peer observed at receipt', '192.0.2.44', 'Read the address recorded by mx.reader.example.'],
-  ['PTR · address to host', 'smtp.post.example', 'Compare this answer with the name in the SMTP greeting.'],
-  ['A · host to addresses', '192.0.2.41  /  192.0.2.44', 'The original address appears in the set.'],
-];
+const peer = '192.0.2.44';
 ---
 <figure class="mail-lab route">
   <figcaption>Can we get back to the same IP?</figcaption>
   <ol>
-    {hops.map(([label, value, desc], i) =>
-      <li>
-        <span aria-hidden="true">{i + 1}</span>
-        <div><b>{label}</b><code>{value}</code><p>{desc}</p></div>
-      </li>
-    )}
+    <li>
+      <b>Peer observed at receipt</b>
+      <code><strong>{peer}</strong></code>
+      <p>Read the address recorded by <code>mx.reader.example</code>.</p>
+    </li>
+    <li>
+      <b>PTR · address to host</b>
+      <code>smtp.post.example</code>
+      <p>Compare this answer with the name in the SMTP greeting.</p>
+    </li>
+    <li>
+      <b>A · host to addresses</b>
+      <code>192.0.2.41 / <strong>{peer}</strong></code>
+      <p>The second address matches the original peer.</p>
+    </li>
   </ol>
   <p class="finding"><b>Forward-confirmed</b>
-    This name leads back to the peer. It tells us nothing about who wrote the message.</p>
+    This name leads back to the peer. It tells us nothing about who wrote
+    the message.</p>
 </figure>
 <style>
-  ol { list-style: none; margin: 0; padding: 0; }
-  .route li { display: grid; grid-template-columns: 2rem 1fr; gap: .8rem; position: relative; margin: 0; }
-  li:not(:last-child) { padding-bottom: 1.15rem; }
-  li:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    inset: 2rem auto 0 1rem;
-    border-left: 2px solid var(--accent);
+  ol { margin: 0; padding-inline-start: 1.8rem; }
+  .route li { padding-inline-start: .4rem; }
+  .route li + li { margin-block-start: 1rem; }
+  li::marker { font: 600 1rem var(--mono); }
+  li > code { display: block; margin-block: .15rem; }
+  li strong {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: .18em;
   }
-  li span {
-    display: grid;
-    place-items: center;
-    height: 2rem;
-    color: var(--paper);
-    background: var(--accent);
-    border: 2px solid var(--accent);
-    font-weight: 700;
-  }
-  code { display: block; color: var(--accent); margin-block: .2rem; }
 </style>

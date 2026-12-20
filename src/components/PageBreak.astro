@@ -1,34 +1,73 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
+
 // Byte sequence around the first form feed of rfc2223.txt, LF line endings.
+const lf = { label: 'Line feed', text: 'LF', hex: '0A' };
 const segments = [
-  { hex: '5B 50 61 67 65 20 31 5D', text: '[Page 1]' },
-  { hex: '0A', text: 'LF' },
-  { hex: '0C', text: 'FF' },
-  { hex: '0A', text: 'LF' },
-  { hex: '52 46 43 20 32 32 32 33', text: 'RFC 2223' },
+  { label: 'Page 1 footer', text: '[Page 1]', hex: '5B 50 61 67 65 20 31 5D' },
+  lf,
+  { label: 'Form feed', text: 'FF', hex: '0C' },
+  lf,
+  { label: 'Page 2 header', text: 'RFC 2223', hex: '52 46 43 20 32 32 32 33' },
 ];
 ---
-<figure class="example">
+<figure class="example page-break">
   <figcaption>Across the first page break in RFC 2223</figcaption>
-  <button class="switch" hidden id="encoding" aria-pressed="false">Hexadecimal</button>
-  <div class="octets" aria-live="polite" aria-atomic="true">
-    {segments.map(({hex, text}) =>
-      <code data-hex={hex} data-text={text} class:list={{control: text === 'FF'}}>{text}</code>
+  <button type="button" class="switch" hidden id="encoding"
+    aria-pressed="false" aria-controls="sequence">Hexadecimal</button>
+  <dl id="sequence" class="octets" aria-live="polite" aria-atomic="true">
+    {segments.map(({ label, hex, text }) =>
+      <div class:list={{ feed: text === 'FF' }}>
+        <dt>{label}
+          {hex.length === 2 && <span> ({text})</span>}
+        </dt>
+        <dd>
+          <code data-hex={hex} data-text={text}
+            class:list={{ control: text === 'FF' }}>{text}</code>
+        </dd>
+      </div>
     )}
-  </div>
-  <p>LF ends a line. <strong>FF</strong> advances the page. The boxes mark
-    groups of bytes, with no spaces inserted into the file.</p>
+  </dl>
+  <p>LF ends a line. <strong>FF</strong> advances the page.
+    Read down the rows. The bytes follow one another in the file.</p>
 </figure>
 <script>
   const toggle = document.querySelector<HTMLButtonElement>('#encoding')!;
-  toggle.hidden = false;
   toggle.onclick = () => {
     const hex = toggle.getAttribute('aria-pressed') !== 'true';
     toggle.setAttribute('aria-pressed', String(hex));
-    for (const group of document.querySelectorAll<HTMLElement>('[data-hex]')) {
+    for (const group of document.querySelectorAll<HTMLElement>(
+      '#sequence [data-hex]'
+    )) {
       group.textContent = (hex ? group.dataset.hex : group.dataset.text)!;
     }
   };
+  toggle.hidden = false;
 </script>
+<style>
+  .page-break { container-type: inline-size; }
+  .switch:hover { text-decoration: underline; }
+  .octets { margin: 1rem 0; }
+  .octets div {
+    display: grid;
+    grid-template-columns: 10rem 1fr;
+    align-items: baseline;
+    column-gap: .75rem;
+    padding: .35rem .65rem .35rem .9rem;
+  }
+  .octets .feed {
+    color: var(--change);
+    border-inline-start: .25rem solid;
+    padding-inline-start: .65rem;
+    font-weight: 700;
+  }
+  dd { margin: 0; }
+  code { font-size: 1rem; }
+  .control { font-weight: 700; }
+  [aria-pressed="false"] + .octets dt span { display: none; }
+  @container (width < 28rem) {
+    .octets div { grid-template-columns: 1fr 1fr; }
+    .octets div:is(:first-child, :last-child) { display: block; }
+  }
+</style>

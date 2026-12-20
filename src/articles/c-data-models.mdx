@@ -19,12 +19,13 @@ keywords: [
 
 import { url as siteUrl } from '../publication';
 import Comparison from '../components/Comparison.astro';
+import Widths from '../components/models/Widths.astro';
 import Bitmap from '../components/models/Bitmap.astro';
 import Layout from '../components/models/Layout.astro';
 import Product from '../components/models/Product.astro';
 
-<div class="columns">
-<div>
+<div class="pair opening">
+<div class="explain">
 
 I want to know the size of an image before I read it. The distance
 from the start of one row to the start of the next, the **stride**,
@@ -36,9 +37,6 @@ unsigned long rows = 65536UL;
 unsigned long long bytes = stride * rows;
 ```
 
-</div>
-<div>
-
 On paper I get $2^{16} \times 2^{16} = 2^{32}$ bytes, exactly
 <a href={siteUrl('articles/drive-capacity/')}>4 GiB</a>. Compile this
 for a typical 64-bit Linux desktop and `bytes` holds 4,294,967,296.
@@ -47,12 +45,15 @@ Compile it for 64-bit Windows on the same machine and `bytes` holds **zero**.
 I even allowed 64 bits for the answer. Where did the one set bit go?
 
 </div>
+
+<Widths />
+
 </div>
 
 ## Reading the initials
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 A **data model** describes the sizes an implementation assigns to
 fundamental types. Read the letters as a list of types that share
@@ -64,34 +65,38 @@ In **LP64**, the `long` grows alongside the pointer. Read **LLP64**
 as *long long and pointer*. The single `long` stays at 32 bits.
 
 </div>
-<div>
+<div class="exhibit">
 
 <Comparison
-  columns={['Type in C', 'ILP32', 'LP64', 'LLP64']}
+  columns={[
+    ['Type in C', 'start', 'code'],
+    ['ILP32', 'end'],
+    ['LP64', 'end'],
+    ['LLP64', 'end'],
+  ]}
   rows={[
     ['int', '32', '32', '32'],
     ['long', '32', '64', '32'],
     ['long long', '64', '64', '64'],
     ['void *', '32', '64', '64'],
   ]}
-  binaryColumns={1}
 />
 
 Widths here are in bits. The examples use eight-bit bytes, 64-bit
 `long long` and integers without padding bits. An unsigned type
 occupies the same space as its signed counterpart.
 
+</div>
+</div>
+
 The extra `L` in LLP64 can be misleading. Even the ILP32
 compiler targeting an Arm Cortex-M microcontroller gives
 `long long` 64 bits here.
 
-</div>
-</div>
-
 ## Who decides?
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 The data model is a design choice for a **target execution
 environment**. The C language gives implementers room to choose.
@@ -113,16 +118,22 @@ they exchange those values. Even bare-metal firmware needs an ABI
 to call a function in a precompiled library.
 
 </div>
-<div>
+<div class="exhibit">
 
 <Comparison
-  columns={['Model', 'Common targets']}
+  columns={[
+    ['Model', 'start'],
+    ['Common targets', 'start'],
+  ]}
   rows={[
     ['ILP32', 'Arm Cortex-M with AAPCS32, 32-bit x86 Linux, 32-bit Windows'],
     ['LP64', '64-bit Linux on x86-64 and AArch64, macOS on Apple silicon'],
     ['LLP64', '64-bit Windows on x64 and Arm64'],
   ]}
 />
+
+</div>
+</div>
 
 GCC on x86-64 Linux lets us change the data model while
 keeping the instruction set. With `-m64` the usual ABI
@@ -137,13 +148,10 @@ The target ABI controls the choice. Even a pointer’s storage
 width is distinct from the number of address bits the hardware
 actually implements.
 
-</div>
-</div>
-
 ## Why Windows kept long short
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 Imagine opening a bitmap written by a 32-bit Windows application.
 Somewhere near the beginning of the file is a header describing
@@ -169,7 +177,7 @@ while fetching the width.
 
 <Bitmap />
 
-<div>
+</div>
 
 Raymond Chen cites this very header when explaining the Win64
 team’s decision. Existing programs had put `long` values in files,
@@ -183,13 +191,10 @@ Win32 happened to give both 32 bits. Win64 gives the pointer
 twice as many. The Windows API provides `LONG_PTR` for a signed
 integer that follows pointer width.
 
-</div>
-</div>
-
 ## The missing bit
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 The suffix `UL` makes each of our two constants an `unsigned long`.
 Both variables in `stride * rows` also have that type,
@@ -213,19 +218,31 @@ representation of zero. On LP64 the multiplication itself has
 
 <Product />
 
-<div>
+</div>
 
 Try 65,537 rows. The narrow multiplication gives a much more
 plausible answer than zero. It leaves exactly one row, 65,536 bytes.
+
+<div class="pair">
+<div class="explain">
 
 To keep the whole product, convert one operand **before** the
 multiplication. The usual arithmetic conversions then bring the
 other operand to the same type.
 
+</div>
+<div class="exhibit">
+
 ```c
 unsigned long long bytes =
     (unsigned long long)stride * rows;
 ```
+
+</div>
+</div>
+
+<div class="pair">
+<div class="explain">
 
 Putting the cast around `(stride * rows)` would be too late.
 This fix works for the values here. For arbitrary dimensions,
@@ -233,26 +250,32 @@ a wider type can still run out of room. Before multiplying,
 divide the largest possible result by the stride to find the
 maximum safe row count. `ULLONG_MAX` comes from `<limits.h>`.
 
+</div>
+<div class="exhibit">
+
 ```c
 if (stride != 0 && rows > ULLONG_MAX / stride)
     return SIZE_ERROR;
 ```
+
+</div>
+</div>
 
 Here `SIZE_ERROR` stands for the function’s error code. The
 short circuit in `&&` guards against division by zero.
 This reasoning about wraparound applies to unsigned arithmetic.
 Signed overflow in C has undefined behaviour.
 
-</div>
-</div>
-
 ## A comparison can change too
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 Here the values fit comfortably on all three targets.
 Predict whether the last line assigns 0 or 1.
+
+</div>
+<div class="exhibit">
 
 ```c
 long delta = -1;
@@ -260,13 +283,13 @@ unsigned int count = 1;
 int less = delta < count;
 ```
 
+</div>
+</div>
+
 C first finds a common type for the comparison. A `long` has
 higher **conversion rank** than an `int`, even when their
 widths match. The deciding question is whether `long` can
 represent **every** value of `unsigned int`.
-
-</div>
-<div>
 
 On LP64 it can. The compiler converts `count` to `long`,
 so the comparison is $-1 < 1$. The result is **1**.
@@ -275,9 +298,15 @@ On ILP32 and LLP64 it cannot. Both operands convert to
 `unsigned long`. Now the comparison is $4\,294\,967\,295 < 1$.
 The result is **0**.
 
+<div class="pair">
+<div class="explain">
+
 If the intended order is the mathematical one, handle negative
 values first. The conversion below only runs when `delta` is
 nonnegative.
+
+</div>
+<div class="exhibit">
 
 ```c
 int less = delta < 0 ||
@@ -289,8 +318,8 @@ int less = delta < 0 ||
 
 ## Three layouts for one structure
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 Suppose I give each image block an identifier, a length and
 a pointer to its pixels.
@@ -316,7 +345,7 @@ separate it from `id`.
 
 <Layout />
 
-<div>
+</div>
 
 Move `id` to the end. On LP64 the gap disappears between
 members and reappears at the end. Why keep four unused bytes
@@ -330,13 +359,7 @@ needs padding after `id`. These are alignment rules of the
 specific ABIs in the illustration. The initials alone cannot
 predict the layout.
 
-</div>
-</div>
-
 ## Ask the compiler
-
-<div class="columns">
-<div>
 
 Here is a small C11 program to run with the same compiler
 options as the code you are studying. `sizeof` counts C bytes.
@@ -370,9 +393,6 @@ int main(void)
 }
 ```
 
-</div>
-<div>
-
 I choose a type by asking what has to stay the same when
 the program moves.
 
@@ -397,23 +417,29 @@ write its padding and leave the byte order up to the machine.
 is necessary, `uintptr_t`, where provided, lets a `void *`
 value survive conversion to an unsigned integer and back.
 
+<div class="pair">
+<div class="explain">
+
 **A calculation.** Choose a type that can hold the intermediate
 values. When printing a `uint64_t`, use the `PRIu64` macro
 from `<inttypes.h>`. The type behind `uint64_t` might be
 `unsigned long` on one system and `unsigned long long` on another.
+
+</div>
+<div class="exhibit">
 
 ```c
 uint64_t total = bytes;
 printf("%" PRIu64 "\n", total);
 ```
 
+</div>
+</div>
+
 For our image, a 64-bit counter can describe a 4 GiB file even
 on a machine with 32-bit pointers. A 32-bit `size_t` cannot
 describe a single object that large. I can still read the file
 one row at a time.
-
-</div>
-</div>
 
 ## Sources
 

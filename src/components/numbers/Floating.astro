@@ -1,19 +1,22 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
-import { decode, samples } from '../../logic/numbers';
+import { bitRuns, decode, samples } from '../../logic/numbers';
 const first = decode(0xc1540000n, 32);
 const labels = ['Sign', 'Exponent field E', 'Fraction field F'];
 const starts = [31, 30, 22];
 // Astro treats the contents of a literal math element as raw text.
-// Only these two numeric fields change when the reader edits a bit.
-const equation = `<math>
+const equation = `<math><semantics><mrow>
   <msub><mn data-significand>${first.significand}</mn><mn>2</mn></msub>
   <mo>×</mo><msup><mn>2</mn><mn data-power>${first.power}</mn></msup>
-</math>`;
+</mrow><annotation encoding="text/plain">${first.equation}</annotation>
+</semantics></math>`;
 ---
-<figure id="word-inspector" class="lab floating" aria-label="IEEE 754 word inspector">
-  <figcaption><span class="fig-id">03</span> Read the fields of a floating-point word</figcaption>
+<figure id="word-inspector" class="lab floating"
+  aria-label="IEEE 754 word inspector">
+  <figcaption>
+    <span class="fig-id">03</span> Read the fields of a floating-point word
+  </figcaption>
   <div class="input-bar" hidden>
     <label>Format
       <select data-width>
@@ -36,20 +39,31 @@ const equation = `<math>
     <button type="submit">Decode</button>
   </form>
   <p role="alert" id="word-error" hidden></p>
-  <p data-help hidden>Flip a bit or enter a hexadecimal word. Use the left and right arrows
-    within each field. Changing format reloads the example, or −13.25 for a custom word.</p>
-  {labels.map((label, j) => <div class="field">
-    <strong>{label} <span data-range>
-      {j ? '· bits ' + starts[j] + '–' + (starts[j] - first.fields[j].length + 1) : '· bit 31'}
-    </span></strong>
-    <div class="pattern" role="group" aria-label={label}>
-      {first.fields[j].split('').map(v => <span>{v}</span>)}
-    </div>
-  </div>)}
+  <p data-help hidden>
+    Tab to a field. Use the arrow keys, Home or End to find a bit, then
+    Space to flip it. Switching format reloads the example or resets a
+    custom word to −13.25.
+  </p>
+  <div class="fields">
+    {labels.map((label, j) => <div class="field">
+      <strong>{label}</strong>
+      <div class="pattern" role="group" aria-label={label}>
+        {bitRuns(first.fields[j], starts[j]).map(run => <div>
+          <span>{j ? 'Bits ' : 'Bit '}{run.range}</span>
+          <div>{run.digits.split('').map(v => <span>{v}</span>)}</div>
+        </div>)}
+      </div>
+    </div>)}
+  </div>
   <div class="explanation" role="status" aria-atomic="true">
+    <span data-word>binary32 · 0x{first.hex}</span>
     <strong data-result>{first.headline}</strong>
     <span data-info>{first.detail}</span>
     <div data-equation set:html={equation} />
+    <div data-factors hidden>
+      Binary significand <code data-binary></code>
+      Exponent <code data-scale></code>
+    </div>
   </div>
   <details>
     <summary>Exact decimal value</summary>
@@ -57,7 +71,7 @@ const equation = `<math>
   </details>
 </figure>
 <script>
-  import { decode, samples, type Width } from '../../logic/numbers';
+  import { bitRuns, decode, samples, type Width } from '../../logic/numbers';
   const root = document.querySelector<HTMLElement>('.floating');
   if (root) {
     const select = root.querySelector<HTMLSelectElement>('[data-width]')!;
@@ -66,36 +80,65 @@ const equation = `<math>
     const form = root.querySelector('form')!;
     const error = root.querySelector<HTMLElement>('[role=alert]')!;
     const groups = root.querySelectorAll<HTMLElement>('.pattern');
-    const ranges = root.querySelectorAll('[data-range]');
+    const equation = root.querySelector<HTMLElement>('[data-equation]')!;
+    const factors = root.querySelector<HTMLElement>('[data-factors]')!;
     let width: Width = 32;
     let word = 0n;
 
-    // One tab stop per field, with arrow keys to move between its bits.
-    const makeBit = (group: HTMLElement, i: number, bit: number) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.tabIndex = i === 0 ? 0 : -1;
-      btn.setAttribute('aria-label', 'Bit ' + bit);
-      btn.onclick = () => {
-        word ^= 1n << BigInt(bit);
-        sample.value = 'custom';
-        show();
-      };
-      btn.onfocus = () => {
-        group.querySelectorAll('button').forEach(b => b.tabIndex = b === btn ? 0 : -1);
-      };
-      btn.onkeydown = e => {
-        const last = group.childElementCount - 1;
-        const to: Record<string, number> = {
-          ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: last,
-        };
-        if (!Object.hasOwn(to, e.key)) return;
-        e.preventDefault();
-        (group.children[to[e.key]] as HTMLButtonElement | undefined)?.focus();
-      };
-      return btn;
+    // Keep one tab stop per field. The vertical arrows follow the actual
+    // rows after reflow, including a short first or last row.
+    const bind = (group: HTMLElement, digits: string, left: number) => {
+      const buttons: HTMLButtonElement[] = [];
+      const runs = bitRuns(digits, left).map(run => {
+        const block = document.createElement('div');
+        const range = document.createElement('span');
+        const row = document.createElement('div');
+        const unit = digits.length === 1 ? 'Bit ' : 'Bits ';
+        range.textContent = unit + run.range;
+        block.append(range, row);
+        for (let j = 0; j < run.digits.length; j++) {
+          const bit = run.high - j;
+          const i = buttons.length;
+          const btn = document.createElement('button');
+          buttons.push(btn);
+          row.append(btn);
+          btn.type = 'button';
+          btn.tabIndex = i === 0 ? 0 : -1;
+          btn.setAttribute('aria-label', 'Bit ' + bit);
+          btn.onclick = () => {
+            word ^= 1n << BigInt(bit);
+            sample.value = 'custom';
+            show(bit);
+          };
+          btn.onfocus = () => {
+            for (const b of buttons) b.tabIndex = b === btn ? 0 : -1;
+          };
+          btn.onkeydown = event => {
+            const to: Record<string, number> = {
+              ArrowLeft: i - 1, ArrowRight: i + 1,
+              Home: 0, End: buttons.length - 1,
+            };
+            if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+              const down = event.key === 'ArrowDown';
+              const row = buttons.filter(b => down
+                ? b.offsetTop > btn.offsetTop : b.offsetTop < btn.offsetTop);
+              const y = row.at(down ? 0 : -1)?.offsetTop;
+              const next = row.filter(b => b.offsetTop === y);
+              const distance = (b: HTMLElement) =>
+                Math.abs(b.offsetLeft - btn.offsetLeft);
+              next.sort((a, b) => distance(a) - distance(b))[0]?.focus();
+            } else if (Object.hasOwn(to, event.key)) {
+              buttons[to[event.key]]?.focus();
+            } else return;
+            event.preventDefault();
+          };
+        }
+        return block;
+      });
+      group.replaceChildren(...runs);
     };
-    const show = () => {
+
+    const show = (changed?: number) => {
       const value = decode(word, width);
       field.value = value.hex;
       error.hidden = true;
@@ -103,35 +146,54 @@ const equation = `<math>
       let left = width - 1;
       groups.forEach((group, j) => {
         const digits = value.fields[j];
-        const right = left - digits.length + 1;
-        ranges[j].textContent = j ? '· bits ' + left + '–' + right : '· bit ' + left;
-        if (group.childElementCount !== digits.length || group.firstElementChild?.tagName !== 'BUTTON'
-            || group.dataset.left !== String(left)) {
-          group.replaceChildren(...Array.from(digits, (_,i) => makeBit(group,i,left-i)));
-          group.dataset.left = String(left);
+        // Only a change of format replaces controls. A bit flip leaves
+        // the same button in the document and preserves keyboard focus.
+        if (group.dataset.boundWidth !== String(width)) {
+          bind(group, digits, left);
+          group.dataset.boundWidth = String(width);
         }
-        group.querySelectorAll('button').forEach((btn,i) => {
+        group.querySelectorAll('button').forEach((btn, i) => {
           btn.textContent = digits[i];
           btn.setAttribute('aria-pressed', String(digits[i] === '1'));
+          btn.classList.toggle('changed', changed === left - i);
         });
-        left = right - 1;
+        left -= digits.length;
       });
+      const action = changed === undefined ? '' : 'Bit ' + changed
+        + ' changed to ' + value.fields.join('')[width - changed - 1] + '. ';
+      root.querySelector('[data-word]')!.textContent =
+        'binary' + width + ' · 0x' + value.hex;
       root.querySelector('[data-result]')!.textContent = value.headline;
-      root.querySelector('[data-info]')!.textContent = value.detail;
-      root.querySelector<HTMLElement>('[data-equation]')!.hidden = !value.power;
-      root.querySelector('[data-significand]')!.textContent = value.significand;
-      root.querySelector('[data-power]')!.textContent = value.power;
+      root.querySelector('[data-info]')!.textContent = action + value.detail;
+      equation.querySelector('[data-significand]')!.textContent =
+        value.significand;
+      equation.querySelector('[data-power]')!.textContent = value.power;
+      equation.querySelector('annotation')!.textContent = value.equation;
+      equation.hidden = !value.power;
+      root.querySelector('[data-binary]')!.textContent = value.significand;
+      root.querySelector('[data-scale]')!.textContent = value.power;
+      fitEquation();
       root.querySelector('[data-exact]')!.textContent = value.exact;
-      root.querySelector('details')!.hidden = ['NaN','Infinity'].includes(value.kind);
+      root.querySelector('details')!.hidden = !value.power;
     };
+    // MathML cannot break a long <mn> at a line end. Give the same
+    // factors separately where the full product would require panning.
+    function fitEquation() {
+      const separate = !equation.hidden
+        && equation.scrollWidth > equation.clientWidth + 1;
+      equation.classList.toggle('separate', separate);
+      factors.hidden = !separate;
+    }
+    new ResizeObserver(fitEquation).observe(equation);
+
     const load = () => {
       width = select.value === '64' ? 64 : 32;
       if (sample.value === 'custom') sample.value = '0';
       word = BigInt('0x' + samples[Number(sample.value)][width === 32 ? 1 : 2]);
       show();
     };
-    form.onsubmit = e => {
-      e.preventDefault();
+    form.onsubmit = event => {
+      event.preventDefault();
       const text = field.value.trim().replace(/^0x/i, '');
       if (text.length !== width / 4 || !/^[0-9a-f]+$/i.test(text)) {
         field.setAttribute('aria-invalid','true');
@@ -145,49 +207,77 @@ const equation = `<math>
       show();
     };
     sample.onchange = select.onchange = load;
-    root.querySelectorAll<HTMLElement>('.input-bar,[data-help]').forEach(el => el.hidden = false);
+    root.querySelectorAll<HTMLElement>('.input-bar,[data-help]')
+      .forEach(el => el.hidden = false);
     load();
   }
 </script>
 <style>
-  .field { margin-block: 1.15rem; }
-  .field strong { font-size: 1.03rem; }
-  .field strong span { font-weight: 450; }
   .floating form input {
-    width: min(20ch, 100%);
+    width: 20ch;
+    max-width: 100%;
     min-width: 0;
     border: 1px solid;
-    min-height: 2.7rem;
-    font: 500 1rem var(--mono);
-    padding-inline: .45rem;
+    min-height: 44px;
+    font: 500 1rem/1.5 var(--mono);
+    padding: .45rem;
     color: var(--ink);
     background: var(--paper);
   }
+  .floating [role=alert] { font-weight: 700; }
+  .floating [data-help] { max-inline-size: 65ch; }
+  .fields {
+    --button: max(44px, min(2.5rem, 21cqi));
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    margin-block: 1.25rem;
+  }
+  .field:last-child { flex-basis: 100%; }
   .pattern {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+    font-variant-numeric: tabular-nums;
+    margin-top: .25rem;
+  }
+  .field:not(:first-child) .pattern > :global(div) {
+    width: min(100%, calc(4 * var(--button) + 18px));
+  }
+  .pattern :global(div > div) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: .25rem;
+  }
+  .pattern :global(button), .pattern :global(div > div > span) {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(2.2rem, 1fr));
-    margin-top: .4rem;
-    gap: .36rem;
+    place-content: center;
+    font: 500 1.12rem/1.5 var(--mono);
+    padding: 0;
+    width: var(--button);
+    min-inline-size: 44px;
+    min-height: var(--button);
   }
-  .pattern :global(button), .pattern span {
-    font: 500 1.1rem var(--mono);
-    padding: .2rem 0;
-    min-width: 0;
-    min-height: 2.35rem;
-    text-align: center;
-  }
-  .pattern span { border: 1px solid; display: grid; align-items: center; }
-  .pattern :global(button:focus-visible) { outline-offset: .1rem; }
+  .pattern :global(div > div > span) { border: 1px solid; }
   .floating code {
     display: block;
     font-size: 1rem;
     margin-block: .4rem;
     overflow-wrap: anywhere;
   }
-  [data-equation] { color: var(--accent); margin-block: .4rem; }
-  .floating [role=alert] { font-weight: 650; }
+  [data-word] { font: 500 1rem/1.5 var(--mono); }
+  [data-equation], [data-factors] { margin-top: .4rem; }
+  [data-equation].separate {
+    height: 0;
+    visibility: hidden;
+    overflow: hidden;
+    margin: 0;
+  }
   @media print {
-    .floating [data-help] { display: none; }
-    .field { break-inside: avoid; }
+    .floating [data-help], .floating [role=alert] { display: none; }
+    .fields { --button: 1.75rem; }
+    .pattern :global(button), .pattern :global(span) { min-inline-size: 0; }
+    .pattern :global(div) { break-inside: avoid; }
   }
 </style>

@@ -10,6 +10,7 @@ drawing: disk
 ---
 
 import Capacity from '../components/Capacity.astro';
+import Comparison from '../components/Comparison.astro';
 
 The first thing I want to see when I plug in a new disk is a very large
 integer. On an 8 TB drive I expect something close to **8,000,000,000,000
@@ -18,17 +19,33 @@ loss of 720 gigabytes without even looking at the partition table.
 
 ## Two ways to count the same bytes
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 Take a drive with exactly that many addressable bytes. The manufacturer
 divides by a trillion. A utility that repeatedly divides by 1,024 takes
 four steps to get to its largest unit here.
 
-| Unit | Bytes per unit | Reading |
-| --- | ---: | ---: |
-| Terabyte (TB) | $10^{12}$ | 8 TB |
-| Tebibyte (TiB) | $2^{40}$ | $\approx 7.28$ TiB |
+</div>
+<div class="exhibit">
+
+<Comparison
+  columns={[
+    ['Unit', 'start'],
+    ['Bytes per unit', 'end'],
+    ['Reading', 'end'],
+  ]}
+  rows={[
+    ['Terabyte (TB)', '$10^{12}$', '8 TB'],
+    ['Tebibyte (TiB)', '$2^{40}$', '$\\approx 7.28$ TiB'],
+  ]}
+/>
+
+</div>
+</div>
+
+<div class="pair">
+<div class="explain">
 
 A tebibyte is almost 10% larger than a terabyte. It takes fewer of them to
 describe the same disk. Subtracting 7.28 from 8 is like taking a distance
@@ -36,9 +53,10 @@ in miles away from a distance in kilometres, then wondering where the road
 went.
 
 </div>
-<div>
 
 <Capacity />
+
+</div>
 
 The part I object to is the label. A program can do the binary calculation
 and still print **TB**. Windows Explorer has a long history of using
@@ -47,19 +65,12 @@ using TB for a trillion bytes is using the decimal prefix correctly.
 Once the two numbers appear under the same symbol, the reader has to
 reverse-engineer the display.
 
-</div>
-</div>
-
 ## How 1,024 came to mean a thousand
-
-<div class="columns">
 
 Ten address lines can select 1,024 locations. Put one byte at each
 location and you have a particularly convenient amount of memory to call
 “one K”. It is only 24 bytes away from a thousand. Repeat that shortcut
 four times and the discrepancy compounds.
-
-<div>
 
 JEDEC recorded binary meanings of kilo, mega and giga for **semiconductor
 storage capacity**. Its dictionary even contrasts that usage with decimal
@@ -71,17 +82,17 @@ In December 1998 the IEC approved a separate family of binary prefixes.
 One kibibyte (KiB) is 1,024 bytes. One kilobyte (kB) is 1,000. The little
 “i” carries a surprising amount of information.
 
-</div>
-</div>
-
 ## A file you can check
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 Take a file exactly 1,048,576 bytes long. That is **1 MiB** or
 **1.048576 MB**. On a GNU system, compare these three views of any regular
 file, substituting its name for `sample.bin`.
+
+</div>
+<div class="exhibit">
 
 ```sh
 ls -l --block-size=1 -- sample.bin
@@ -90,7 +101,7 @@ ls -l --si -- sample.bin
 ```
 
 </div>
-<div>
+</div>
 
 The first prints the logical size in bytes. The second scales in powers
 of 1,024 and the third in powers of 1,000. For the file above, GNU ls prints `1048576`,
@@ -103,9 +114,6 @@ the filesystem allocates whole blocks, or less if it has holes.
 Likewise, free space on a formatted volume excludes space used by
 metadata and existing files. First check that both readings describe
 the same thing. Then check the divisor.
-
-</div>
-</div>
 
 ## Sources
 

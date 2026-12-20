@@ -4,7 +4,20 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { layout, product, profiles, widths } from '../src/logic/models.ts';
+import {
+  bitmapFields, layout, octets, product, productEquation, profiles, widths,
+} from '../src/logic/models.ts';
+
+test('bitmap fields occupy consecutive little-endian bytes', () => {
+  let offset = 0;
+  for (const [, start, size, value] of bitmapFields) {
+    assert.equal(start, offset);
+    const bytes = Buffer.from(octets(value, size).join(''), 'hex');
+    assert.equal(bytes.readUIntLE(0, size), value);
+    offset += size;
+  }
+  assert.equal(offset, 16);
+});
 
 test('representative ABIs agree with the type width table in bits', () => {
   assert.deepEqual(profiles.map(p => [p.model, ...widths(p).map(([, n]) => n * 8)]), [
@@ -38,13 +51,16 @@ test('an unsigned long product wraps before assignment on ILP32 and LLP64', () =
     [65536n, 4294967296n, 0n, '00000000'],
     [65537n, 4295032832n, 65536n, '00010000'],
   ]) {
+    const equation = productEquation(rows);
+    assert.ok(equation.includes('= ' + exact.toLocaleString('en-US') + ' B'));
     for (const profile of profiles) {
       for (const widen of [false, true]) {
         const bits = widen || profile.model === 'LP64' ? 64 : 32;
         const stored = bits === 64 ? exact : narrow;
         const high = stored >= 4294967296n ? '00000001' : '00000000';
+        const lostHigh = stored === exact ? null : '00000001';
         assert.deepEqual(product(rows, profile.long, widen), {
-          bits, exact, stored, high, low,
+          bits, exact, stored, high, low, lostHigh,
         });
       }
     }
@@ -58,6 +74,7 @@ test('the initial examples and bitmap bytes are present before JavaScript runs',
   assert.equal(digits, '28000000800700003804000001001800');
   const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   assert.match(text, /ILP32 and LLP64 32-bit product .*?Stored 0 bytes/);
+  assert.match(text, /High half lost before assignment 00000001/);
   assert.match(text, /LP64 64-bit product .*?Stored 4,294,967,296 bytes/);
   assert.match(text, /ILP32 12 bytes .*?LP64 24 bytes .*?LLP64 16 bytes/);
 });

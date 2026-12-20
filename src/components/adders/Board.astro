@@ -48,12 +48,12 @@ if (full) {
 }
 ---
 <svg class="board" aria-hidden="true"
-  viewBox={full ? '0 0 790 354' : or ? '0 0 450 155' : '0 0 438 248'}>
+  viewBox={full ? '0 0 798 365' : or ? '0 -3 458 165' : '0 0 423 240'}>
   {wires.map(([key, d, x, y]) =>
     <g class="net" data-key={key} data-bit={values[key]}>
       <path d={d} />
       <path class="pulse" pathLength="100" d={d} />
-      {x && <circle cx={x} cy={y} r="5" />}
+      {x && <circle cx={x} cy={y} r="6" />}
     </g>
   )}
   {or ? <Gate x={154} y={77} kind="OR" level={3} /> :
@@ -73,7 +73,7 @@ if (full) {
       <rect class="post" x="-20" y="-14" width="40" height="28"
         data-key={key} data-bit={values[key]} />
       <text data-value={key} y="1">{values[key]}</text>
-      <text x={x === 26 ? 0 : key === 'Cout' ? 54 : 46}
+      <text x={x === 26 ? 0 : key === 'Cout' ? 58 : 46}
         y={x === 26 ? (y <= 50 ? -29 : 30) : 1}>{key}</text>
     </g>
   )}

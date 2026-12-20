@@ -60,3 +60,16 @@ export function timing(a: number, b: number) {
     carry: cells.at(-1)!.carry,
   }));
 }
+
+/** Each sample starts at its tick, centred in a ten-unit column. */
+export function tracePath(frames: ReturnType<typeof timing>, signal: number) {
+  let path = '';
+  frames.forEach(({ signals }, index) => {
+    const level = signals[signal] ? 4 : 26;
+    if (index === 0) path = 'M5 ' + level;
+    else if (signals[signal] !== frames[index - 1].signals[signal]) {
+      path += ' H' + (index * 10 + 5) + ' V' + level;
+    }
+  });
+  return path + ' H' + frames.length * 10;
+}

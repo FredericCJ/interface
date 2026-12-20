@@ -44,7 +44,7 @@ const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
 </script>
 <style>
   .cases { display: grid; gap: 1.4rem; grid-template-columns: repeat(3,1fr); margin-block: 1.45rem; }
-  .case > span { font: 500 .95rem var(--mono); }
+  .case > span { font: 500 1rem var(--mono); }
   .route { display: flex; align-items: center; margin-block: .6rem; }
   .route b { font: 500 1.1rem var(--mono); }
   .route i { flex: 1; border-top: 2px solid; min-width: 1em; position: relative; margin-inline: .35em; }
@@ -56,8 +56,12 @@ const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
     transform: rotate(45deg);
     border-top: 2px solid; border-right: 2px solid;
   }
-  .route strong { font-size: 1rem; border: 2px solid; padding: .5em; }
-  .case:nth-child(2) .route { color: var(--accent); }
+  .route strong { font-size: 1rem; border: 1px solid; padding: .5em; }
+  .touched .case:nth-child(2) [data-out] {
+    color: var(--change);
+    text-decoration: underline;
+    text-underline-offset: .14em;
+  }
   @media (prefers-reduced-motion: no-preference) {
     .modes.touched:not(.low) .case:nth-child(2) [data-out] { animation: high .5s ease-out; }
     .modes.low .case:nth-child(2) [data-out] { animation: low .5s ease-out; }

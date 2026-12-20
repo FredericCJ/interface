@@ -5,11 +5,7 @@ import { render } from 'astro:content';
 import type { Article } from '../../publication';
 import { author, latest, permalink, repository, url } from '../../publication';
 import Contents from '../../components/Contents.astro';
-import Fields from '../../components/mail/Fields.astro';
-import Widths from '../../components/models/Widths.astro';
-import Word from '../../components/numbers/Word.astro';
 import Drawing from '../../components/Drawing.astro';
-import Opening from '../../components/adders/Opening.astro';
 import '../../styles/feature.css';
 import Shell from '../../components/Shell.astro';
 import Metadata from '../../components/Metadata.astro';
@@ -30,19 +26,19 @@ const corrections = repository + '/issues/new?title=' + encodeURIComponent('Corr
 ---
 <Shell {title} {description} {published} section="Articles">
   <article class:list={['reading', 'feature', { brief: !inDepth }]}>
-    <a class="back" href={url('#articles')}><Icon name="back" size={18} /> All articles</a>
+    <div class="article-nav">
+      <a class="back" href={url('#articles')}>
+        <Icon name="back" size={18} /> All articles
+      </a>
+      <Metadata item={item} />
+    </div>
     <div class="feature-head">
       <header class="article-heading">
-        <Metadata item={item} />
         <h1>{title}</h1>
         <p class="standfirst">{description}</p>
-        <p class="byline">by <a href={url('about/')}>{author}</a></p>
+        <p class="byline">By <a href={url('about/')}>{author}</a></p>
       </header>
-      {!inDepth && drawing && <Drawing kind={drawing} />}
-      {drawing === 'mail' && <Fields />}
-      {drawing === 'models' && <Widths />}
-      {drawing === 'word' && <Word />}
-      {drawing === 'adder' && <Opening />}
+      {drawing && <Drawing kind={drawing} />}
     </div>
     <div class="feature-grid">
       <Contents {headings} />

@@ -48,7 +48,7 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
         {keys.map(k => <th scope="col">{name(k)}</th>)}
         <th scope="col">{fullAdder ? 'C out' : 'C'}</th>
         <th scope="col">S</th>
-        <th scope="col" hidden>Set</th>
+        <th scope="col" hidden>Row</th>
       </tr>
     </thead>
     <tbody>
@@ -59,7 +59,7 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
           <td hidden>
             <button type="button" aria-pressed={i === initial}
               aria-label={`Use A ${a}, B ${b}` + (fullAdder ? ', carry in ' + cin : '')}>
-              {i === initial ? '✓' : '→'}
+              Use
             </button>
           </td>
         </tr>
@@ -109,7 +109,6 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
         const btn = row.querySelector('button')!;
         row.classList.toggle('chosen', i === selected);
         btn.setAttribute('aria-pressed', String(i === selected));
-        btn.textContent = i === selected ? '✓' : '→';
       });
       run.finish();
       // Restart the signal pulse after all the new values are in place.

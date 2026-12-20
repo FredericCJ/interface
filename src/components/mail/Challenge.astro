@@ -9,40 +9,81 @@ interface Props {
   answer: number;
 }
 const { title, options, answer } = Astro.props;
+const technical = options.every(([name]) => name.endsWith('.example'));
+// Prefer wrapping at DNS label boundaries without altering copied text.
+const parts = (name: string) => name.split(/(?<=\.)/);
 ---
-<figure class="mail-lab challenge">
+<figure class:list={['mail-lab challenge', { technical }]}>
   <figcaption>{title}</figcaption>
   <slot />
   <div class="options" role="group" aria-label={title} hidden>
     {options.map(([label]) =>
-      <button type="button" aria-pressed="false">{label}</button>
+      <button type="button" aria-pressed="false">
+        <span>{parts(label).map(part => <>{part}<wbr /></>)}</span>
+      </button>
     )}
   </div>
+  <ol>
+    {options.map(([label]) =>
+      <li>{parts(label).map(part => <>{part}<wbr /></>)}</li>
+    )}
+  </ol>
   <div role="status" aria-atomic="true">
-    {options.map(([,reason], i) =>
-      <p class="finding" hidden><b>{i === answer ? 'Correct' : 'Try again'}</b>{reason}</p>
+    {options.map(([label, reason], i) =>
+      <p class="finding" data-correct={i === answer || undefined} hidden>
+        <span class="print-choice">Your choice · {label}</span>
+        <b>{i === answer ? 'Correct' : 'Try again'}</b>
+        {reason}
+      </p>
     )}
   </div>
   <details>
     <summary>Show the answer</summary>
-    <p><strong>{options[answer][0]}</strong> {options[answer][1]}</p>
+    <p>
+      <span class="print-choice">Answer</span>
+      <strong>
+        {parts(options[answer][0]).map(part => <>{part}<wbr /></>)}
+      </strong>
+      {options[answer][1]}
+    </p>
   </details>
 </figure>
 <script>
-  for (const question of document.querySelectorAll('.challenge')) {
+  for (const question of document.querySelectorAll('.mail-lab.challenge')) {
     const controls = question.querySelector<HTMLElement>('.options')!;
     const buttons = controls.querySelectorAll('button');
     const explanations = question.querySelectorAll<HTMLElement>('.finding');
     buttons.forEach((button, i) => button.onclick = () => {
-      buttons.forEach((option, j) => option.setAttribute('aria-pressed', String(i === j)));
+      buttons.forEach((option, j) =>
+        option.setAttribute('aria-pressed', String(i === j)));
       explanations.forEach((answer, j) => answer.hidden = i !== j);
     });
     controls.hidden = false;
-    question.querySelector('details')!.hidden = true;
   }
 </script>
 <style>
-  .challenge .options { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .challenge button { text-align: left; justify-content: start; }
-  details p { margin-top: .75rem; }
+  .mail-lab.challenge { max-inline-size: 36rem; }
+  .challenge .options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-block: .9rem 0;
+  }
+  .challenge button { text-align: start; justify-content: start; }
+  .technical :is(button, li, details strong) {
+    font: 500 1rem/1.5 var(--mono);
+    font-variant-ligatures: none;
+  }
+  ol { padding-inline-start: 1.6em; margin-block: .7rem; }
+  details strong { display: block; }
+  @media screen {
+    .options:not([hidden]) ~ :is(ol, details) { display: none; }
+  }
+  @media print {
+    .challenge .options, summary,
+    .challenge:has([data-correct]:not([hidden])) details {
+      display: none;
+    }
+    details { margin-block-start: .8rem; }
+    .challenge:has([aria-pressed="true"]) ol { display: none; }
+  }
 </style>
