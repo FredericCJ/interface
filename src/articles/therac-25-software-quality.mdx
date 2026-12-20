@@ -1,0 +1,1547 @@
+---
+# SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+# SPDX-License-Identifier: AGPL-3.0-only
+title: How reckless software engineering made the Therac-25 lethal
+description: >-
+  A radiotherapy machine accepted a correction and kept the wrong settings.
+  I trace the race at Tyler, then put a vehicle torque controller through
+  the design review I would want before it reached a road.
+published: 2026-12-21
+topic: Software quality
+drawing: therac
+inDepth: true
+keywords: [
+  Therac-25, Therac 25, AECL, Tyler, Yakima, radiotherapy, radiation safety,
+  control systems, concurrency, race condition, software engineering, RTOS,
+  C, atomic, mutex, priority inversion, AUTOSAR, RTE, functional safety,
+  ISO 26262, Automotive SPICE, torque, hazard analysis, software quality
+]
+---
+
+import Comparison from '../components/Comparison.astro';
+import Chronology from '../components/quality/Chronology.astro';
+import Accelerator from '../components/quality/Accelerator.astro';
+import Modes from '../components/quality/Modes.astro';
+import Display from '../components/quality/Display.astro';
+import Barriers from '../components/quality/Barriers.astro';
+import Memory from '../components/quality/Memory.astro';
+import Preemption from '../components/quality/Preemption.astro';
+import Tyler from '../components/quality/Tyler.astro';
+import Race from '../components/quality/Race.astro';
+import TorquePath from '../components/quality/TorquePath.astro';
+import Snapshot from '../components/quality/Snapshot.astro';
+import Mutex from '../components/quality/Mutex.astro';
+import Deadline from '../components/quality/Deadline.astro';
+import Runnable from '../components/quality/Runnable.astro';
+import Choices from '../components/quality/Choices.astro';
+import Acknowledgement from '../components/quality/Acknowledgement.astro';
+import Evidence from '../components/quality/Evidence.astro';
+import Review from '../components/quality/Review.astro';
+
+The operator corrected the setting. The screen displayed the correct
+setting. The machine reported that it was ready. What, exactly, had
+the machine verified?
+
+Suppose I ask you to review a controller. You check my model, the
+sampling period, the gains and the limits. Then you ask me a rather
+awkward question. When the controller runs, where does it get those
+limits?
+
+I point to the right number on the screen.
+
+I hope you’d send me back to my desk. You asked which value the
+controller *used*. To answer you, I have to follow a change from
+the person who made it all the way to the equipment. By the time
+the change arrives, the equipment may already be acting on the
+previous value.
+
+That distinction cost people their lives in Tyler, Texas.
+
+## Which accidents can we explain?
+
+<div class="pair">
+<div class="explain">
+
+Between June 1985 and January 1987, six patients in Canada and the
+United States suffered severe radiation injuries during treatment
+on a Therac-25. Atomic Energy of Canada Limited (AECL) made these
+machines for treating cancer.
+
+The [UN scientific committee’s account, paragraphs 113 and 114][h-un]
+records two deaths from the injuries sustained in Tyler. The first
+patient died five months after the March 1986 accident. The second
+died three weeks after the April accident.
+
+Two hospitals appear twice. At which one could investigators
+account for both accidents by the same sequence of events?
+
+</div>
+<div class="exhibit">
+<Chronology />
+</div>
+</div>
+
+At the East Texas Cancer Center in Tyler, the staff managed to
+reproduce what happened when an operator corrected a treatment
+setting. In Yakima, Washington, investigators traced the *second*
+accident to a different fault. In January 1987 the machine could
+deliver radiation with a mirror in position to project a visible
+light field for alignment. A software check had failed. The hospital
+and AECL both reproduced the fault, according to [the report filed
+with the US Food and Drug Administration][h-yakima].
+
+The accounts differ on the part that injury played in the Yakima
+patient’s subsequent death. [The UN report’s Table 6][h-outcomes]
+attributes the death to cancer. [Nancy Leveson and Clark Turner][h-lt3]
+describe complications of the overdose in a patient with terminal
+cancer. Their investigation also identifies a limit to what we can
+say about Marietta, Hamilton and the first Yakima accident. The
+evidence didn’t establish which specific software faults, if any,
+accounted for those three events.
+
+I’ll concentrate on Tyler. Here we can follow a correction at a
+keyboard through to a combination of settings that the machine
+should never have allowed.
+
+## How can one machine deliver two treatments?
+
+A physician could prescribe electrons for a tumour near the surface
+or X-rays to reach deeper tissue. In the [Therac-25][h-lt1] both
+treatments started with the same kind of particle.
+
+### Follow one electron
+
+An electron gun supplies electrons to an evacuated tube. Along the
+tube an electric field alternates direction at radio frequency.
+Electrons travelling through it at the right instants gain energy.
+This part of the machine is the **accelerating structure**.
+
+How many times does an electron pass through that structure on its
+way to the treatment head? Follow the electron past the far end of the
+tube. Watch which way it travels when it next encounters the accelerating field.
+
+<Accelerator />
+
+Twice. A magnet turns the beam back through the same structure. A
+field that accelerated the electrons on the outward journey would
+slow them down on the return journey if it still pointed the same
+way. The field keeps alternating during the turn. The length of the
+return path determines which part of the cycle the electrons
+encounter when they come back.
+
+That gave the designers a way to adjust the final energy. [The AECL
+team’s measurements][h-prototype] describe the double pass, and the
+[Chalk River archive][h-archive] shows how the design developed into
+the Therac-25. On the way back, the beam passes through a hole in the
+centre of the gun. Another magnet bends it towards the treatment head.
+
+### What goes in the beam?
+
+The beam arriving at the head is narrow. Imagine tracing its path with
+the tip of a pencil. At the head a rotating assembly, the **turntable**,
+puts different equipment in that path. Watch the two treatments from
+the same starting point. In which one will the useful beam leaving the
+head still consist of electrons?
+
+<Modes />
+
+In **electron mode**, a scanning magnet sweeps the narrow beam across
+the treatment area. Think of moving the point of the pencil back and
+forth to shade in a patch. The motion matters as much as the position
+of the patch. Leave the point still and you keep marking the same spot.
+
+In **X-ray mode**, the electrons strike a metal **target** inside the
+machine. As they slow down and change direction in the metal, they
+emit X-rays. The beam is more intense near the centre. A **flattening
+filter** absorbs more of the radiation there to make the intensity
+more uniform across the field.
+
+Only part of the energy put into the electron beam emerges as useful
+X-rays. To get the required output, the machine sends many more
+electrons per second towards the target. That’s a higher **beam
+current**.
+
+Both paths include an **ionisation chamber**. Radiation frees
+electrons in the gas inside the chamber. Collecting the resulting
+charges gives the machine a measure of its output.
+
+You can see the two arrangements in [Leveson’s drawing of the
+turntable][h-head]. The [IAEA handbook, sections 5.5.10 to
+5.5.15][h-physics], explains how a treatment head forms and monitors
+each beam.
+
+### Three quantities worth keeping separate
+
+I can specify the **energy** of a single electron in
+megaelectronvolts (MeV), millions of electronvolts. The **current**
+tells me how much electric charge passes a point per second. I can
+double the number of electrons per second without changing the
+energy of any one of them.
+
+The **absorbed dose** tells me how much energy the radiation deposits
+per unit mass of material. [One gray][h-gray] (Gy) is one joule per
+kilogram. If the same energy is deposited in half the mass, the average
+absorbed dose in that mass doubles. That’s why I need to know where
+the beam went as well as how much current flowed. A current ratio
+alone won’t tell me the dose a patient received.
+
+Now take the high current intended for the metal target. What happens
+if the target is out of the way?
+
+## What did the operator correct?
+
+On 21 March 1986 the patient in Tyler was due to receive electron
+treatment. The operator had entered X-ray mode, a selection she made
+frequently. She spotted the mistake and changed the entry to electron
+mode. [Leveson and Turner describe what she saw][h-lt2]. The
+parameters appeared to have been verified. The console indicated
+**beam ready**.
+
+Look for the point in this reconstruction
+where the console and the target position agree. Has the beam current
+preset caught up?
+
+<Display />
+
+The machine had already begun preparing for X-ray treatment.
+One part of the control program acted on the correction, leaving
+the target out of the beam path. Another part retained the high-current
+setting for X-ray production. When treatment began, the machine
+delivered an intense beam of electrons directly to the patient.
+[Evelyn Richards’ account][h-richards], drawing on the FDA
+investigation and an interview with AECL’s quality assurance chief,
+describes this mismatch in both Texas accidents.
+
+Pick either setting in isolation. A high beam current belonged to
+one legitimate treatment. A clear path for electrons belonged to
+another. Both could pass a test that merely asked whether each was
+a value the machine supported. **The combination was dangerous.**
+
+### What did the instruments say?
+
+The machine stopped. The console reported `Malfunction 54` and a
+treatment pause. In the March accident the display showed **6
+monitor units** against **202 requested**. These were readings on
+the machine’s own scale for tracking treatment output. To the
+operator they suggested that very little of the treatment had been
+delivered.
+
+The machine paused frequently, often with little consequence.
+The video monitor was unplugged and the audio monitor was broken.
+She could neither see nor hear the patient. The machine let her
+continue. She did, and the machine
+stopped again with the same message. [The investigation][h-lt2]
+records that the clinic had no explanation of the code that would
+have told her how serious the situation was.
+
+Here’s a measurement problem a control engineer will recognise. A
+sensor has a working range. Once its output saturates, an increase
+in the quantity you’re measuring may produce almost no increase in
+the reading. Can you still infer the input from that reading?
+
+### The experiment the clinic could repeat
+
+After the March accident, engineers from AECL spent a day testing
+the machine and couldn’t reproduce the fault. On 11 April the same
+operator corrected the mode during preparation for another patient’s
+treatment. The machine again reported that it was ready. Again,
+`Malfunction 54` followed.
+
+This time the hospital physicist, Fritz Hager, took the machine out
+of service. He worked with the operator to reconstruct her actions.
+**The time taken to make the correction mattered.** Her familiarity
+with the console helped them uncover a fault that had eluded the
+engineers.
+
+Hager then ran into the measurement problem himself. The ionisation
+chamber he used to measure the output during a test had saturated.
+When he extended the range of his measurement, he obtained a much
+larger reading. That experiment showed just how misleading a reading
+could be outside the instrument’s range. It couldn’t retrospectively
+measure the dose either patient had absorbed. The [April report to
+the FDA][h-tyler] records the total dose as unknown. It refers to
+photon mode. A mode label alone cannot establish which particles
+reached the patient.
+
+## What should have stopped the beam?
+
+<div class="pair">
+<div class="explain">
+
+Suppose the control program tells me the machine is ready. I ask a
+second function to check the selected mode. It reads the same entry
+that drives the display and confirms electron mode. What have I
+gained?
+
+An **interlock** prevents an operation unless its conditions are
+satisfied. For this particular hazard, I’d want to know what could
+withhold permission if the physical setup disagreed with the beam
+current preset. Trace the evidence for each check back to its origin.
+Which check could contradict the screen?
+
+</div>
+<div class="exhibit">
+<Barriers />
+</div>
+</div>
+
+A check on the actual position of the turntable can tell me where
+the equipment is. I also need evidence about the beam settings that
+go with that position. A second reading of the operator’s request
+tells me neither. A separate monitor that interrupts an excessive
+output can limit the consequences, but by then some energy has
+already been delivered.
+
+We can see what a difference an independent check made on an earlier
+machine. At the University of Chicago, physicist Frank Borger traced
+repeated shutdowns on a Therac-20 to a related editing problem.
+[Independent hardware circuits monitoring the scan][h-lt2] prevented
+the beam from coming on. On the Therac-25, AECL had given software
+more responsibility for protection and [had left residual programming
+errors out of its 1983 safety analysis][h-lt1].
+
+That’s the engineering decision I consider reckless. If I transfer a
+protective function to software, I owe you an account of what happens
+when that software is wrong. If a protective circuit kept a software
+fault from injuring anyone, can I cite that very record of safe
+operation as evidence that I can remove the circuit?
+
+The [FDA’s review of the proposed corrections][h-lt3] asked for
+evidence about the interactions between the software changes and
+the existing checks, and for a documented test plan. We can begin
+that review ourselves with one question. How could one part of the
+program learn about an edit while another carried on using the old
+setting?
+
+[h-un]: https://www.unscear.org/unscear/uploads/documents/publications/UNSCEAR_2008_Annex-C-CORR.pdf#page=23
+[h-outcomes]: https://www.unscear.org/unscear/uploads/documents/publications/UNSCEAR_2008_Annex-C-CORR.pdf#page=43
+[h-yakima]: https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfmdr/Detail.CFM?ID=580810
+[h-tyler]: https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfmdr/Detail.CFM?ID=596838
+[h-lt1]: https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_1.html
+[h-lt2]: https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_2.html
+[h-lt3]: https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_3.html
+[h-prototype]: https://proceedings.jacow.org/p77/PDF/PAC1977_1061.PDF
+[h-archive]: https://nuclearheritage.com/photo-collections/aecl-activities/
+[h-head]: https://web.mit.edu/6.033/2012/wwwdocs/papers/therac.pdf#page=4
+[h-physics]: https://www-pub.iaea.org/mtcd/publications/pdf/pub1196_web.pdf#page=184
+[h-gray]: https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes
+[h-richards]: https://www.washingtonpost.com/archive/politics/1990/12/09/softwares-dangerous-aspect/9b2e9243-8deb-4ac7-9e8f-968de0806e5e/
+
+## Which request did I check?
+
+Suppose I give you a list of calibration values to review. While
+you are checking them, I change one value in the original. You
+finish, sign your copy and put it on my desk. Which list can I
+honestly say you reviewed?
+
+I doubt many engineers would let me transfer your signature to the
+new list. Yet if I replace a signature on a particular document
+with a single green lamp marked *Ready*, I can make that transfer
+surprisingly easy to miss.
+
+Let me build the smallest controller I can think of that makes
+this mistake. It lives entirely on this page. I’ll use it to explain
+the software terms we need before we go back to the Therac-25.
+
+### A name, a place and a value
+
+Think of a row in a calibration table. The name of the parameter
+stays the same when I change the number in the row. I can give
+you directions to the row, or I can read the number and tell you
+what I found. Only the first of those lets you see subsequent
+changes for yourself.
+
+A **variable** gives me a name I can use in a program to refer to
+stored information. In [the terminology of C][ii-object], the
+region of storage that holds a value is an *object*. In the drawings
+I’ll give each of our variables a little box. Reading one takes
+its current value. Writing one replaces that value. I am leaving
+the compiler free to decide how to store these things on a real
+processor.
+
+I’ll call the first box `request`. Its contents tell us which
+revision of a proposed configuration to use. There are just two
+revisions, A and B. Each would pass a check on its own. The second
+box, `ready`, can hold **Yes** or **No**. A variable like this,
+used to signal a condition, is often called a **flag**.
+
+I’ve divided the work between two **tasks**, pieces of work that
+the operating system can arrange to run separately. *Edit* puts
+a revision in `request` and clears `ready`. *Check* reads the
+revision, checks it and sets `ready` if it passes. Both tasks have
+access to the same two boxes. That makes them **shared variables**.
+
+<div class="pair">
+<div class="explain">
+
+I’ll give Check a third box all to itself. It has already read A
+from `request` and put A in this private box. Which of the two
+boxes containing A do you expect to change when Edit writes B?
+
+</div>
+<div class="exhibit">
+
+<Memory />
+
+</div>
+</div>
+
+Only `request` changes from A to B. Check still has A. When it
+reads the request again, the copy catches up.
+
+If you sample a speed sensor and the shaft accelerates, the number
+you sampled stays where it was. Here the quantity that can change
+between samples is another task’s decision. Check is entitled to
+finish its calculation on the sample it took. We still need a rule
+for using the result.
+
+I would write one down even for this tiny controller. **Whenever
+ready is Yes, the revision that passed the check must be the
+current request.** A condition I require to hold throughout the
+operation of a system is called an *invariant*. Notice how much
+more information I needed to state it than fits in the lamp.
+
+## How do two tasks run on one processor?
+
+Suppose the controller has one processor core and it can run only
+one of our tasks at a time. Does that make it safe for both tasks
+to use the same variables?
+
+For the moment I’ll give you an even stronger guarantee. The core
+finishes each operation in the drawing before starting another.
+Edit gets to replace the request and clear the flag in one
+indivisible operation. Check gets two operations. In the first it
+takes its copy. In the second it validates that copy and sets the
+flag. Every read therefore returns a complete value.
+
+There is one place left to look. What can run **between** the two
+operations of Check?
+
+### Who gets the processor next?
+
+An operating system needs a policy for deciding which task to
+run when several could make progress. The part of the operating
+system that makes the choice is the **scheduler**. In this example
+I give Edit a higher priority than Check. Until an edit arrives,
+Edit has nothing to do and Check can use the processor.
+
+Suppose an edit arrives just after Check takes its copy. The
+scheduler can take the processor away from Check and give it to
+Edit. This is **preemption**. The system keeps enough information
+to resume Check where it left off, including the position it
+reached in its instructions and the values it was using in the
+processor’s registers. Together these form part of the task’s
+*context*.
+
+[OSEK OS §4.6.1][ii-osek] describes this scheduling policy. You can
+also see how an operating system handles [the register values at a
+switch][ii-context]. A different priority assignment or a different
+scheduling policy could change our trace.
+
+Start with A requested and the lamp off.
+Stop after Edit has written B. When Check gets the processor back,
+which revision will it use to turn the lamp on?
+
+<Preemption />
+
+Check resumes with A. The operating system could restore every
+register perfectly and we would still get a green lamp for the
+wrong request. Check picks up
+*after* the read. There is no instruction there to take a fresh
+sample.
+
+Read only the events belonging to Edit. It wrote B and cleared
+the flag, exactly as specified. Read only those belonging to
+Check. It took a copy, validated it successfully and set the
+flag. Both tasks could pass those two tests in isolation. Now
+read across the two tasks. Check set the flag **after** Edit
+cleared it.
+
+The tasks are **concurrent** because one can make progress while
+the other has started and has yet to finish. The order obtained
+by fitting operations from one task between operations from the
+other is an **interleaving**. We managed to break the invariant
+without ever running the tasks in parallel.
+
+## Where did the Therac-25 lose the edit?
+
+We can now follow the two revisions through a much longer chain.
+I’ll use A for the initial X-ray selection and B for the corrected
+electron selection. Those letters are mine. So were Edit and Check.
+
+The actual machine ran [assembly code on a PDP-11/23][ii-executive]
+under a real-time executive written for the machine. The executive
+provided the scheduling services we have just used in our example.
+Nancy Leveson and Clark Turner describe the relevant tasks and
+routines in [their account of the Tyler software problem][ii-tyler].
+They reconstructed the sequence from the manufacturer’s description
+to the US Food and Drug Administration and point out gaps in that
+description. I can follow the dependencies. I cannot put an exact
+timestamp on every instruction.
+
+### One value, two uses
+
+The keyboard task encoded the selected mode and energy in a shared
+variable called the *mode/energy offset*, abbreviated to `MEOS`.
+It occupied two bytes. Different parts of the program used different
+parts of this value.
+
+- A routine called `Datent` used the high byte to select an entry
+  in a table of machine settings. It copied the selected settings
+  into an output table from which the electronics received their
+  commands.
+- A task called `Hand` used the low byte to position the upper
+  collimator assembly. This determined which equipment on the
+  turntable was in the beam path.
+
+Imagine that I let you examine both bytes of `MEOS` after the
+correction. You find the right code for B. Can you deduce which
+settings are in the output table?
+
+Only if you know **when the table was filled**. Once `Datent` had
+looked up the settings for A, changing the index into its table
+could leave the copied settings untouched. It would take another
+lookup and another transfer to replace them. Meanwhile `Hand`
+could use the new value.
+
+The team had anticipated that an operator might edit a prescription
+during setup. The interesting question is why the code that looked
+for changes could miss one.
+
+### How long does a flag tell the truth?
+
+After choosing the operating parameters, `Datent` called a routine
+named `Magnet` to set the bending magnets. The whole operation took
+about eight seconds. It involved several waits. A separate routine
+called `Ptime` handled a delay and could check whether the keyboard
+task had signalled an edit.
+
+There were two distinct pieces of information here. One flag said
+that the program was setting the bending magnets. Another variable
+indicated that someone had requested an edit. `Ptime` only looked
+for the edit if the first flag was set.
+
+Try specifying the lifetime of that first flag yourself. Which
+routine can tell when **all** the magnets have been set?
+
+`Magnet` set the flag on entry. But `Ptime` cleared it when it
+finished the **first wait**. There could be several waits still to
+go. On a later call, `Ptime` could skip the test for an edit even
+though the keyboard task had reported one. The operator could see
+the change on the screen and the new value could reach `MEOS`
+without causing `Datent` to repeat its lookup.
+
+This is why the time taken by the machinery matters to a software
+investigation. Part of the control program could still be working
+on A while another part accepted B. A test that waits for setup to
+finish before each correction misses that interaction.
+
+### What did “complete” mean?
+
+A treatment monitor called `Treat` used a variable named `Tphase`
+to choose the next routine to run. During phase 1 it ran `Datent`.
+When `Magnet` returned, [the next check][ii-sequence] let `Datent`
+return early if the mode or energy had changed. In this sequence
+it received no indication of the edit. It went on to test a shared
+flag. If data entry was complete, it advanced to phase 3,
+the setup test. Otherwise it left the phase alone, giving
+`Datent` another turn.
+
+[The investigators describe a second difficulty][ii-completion].
+The flag could tell the program that the cursor *had reached* the
+command line. The operator could subsequently move away to edit.
+The earlier visit could no longer establish that data entry was
+complete. A quick correction could even be over by the time
+`Datent` came back to look.
+
+Follow the settings one task at a time. When `Hand` uses B, which
+setting still belongs to A?
+
+<Tyler />
+
+The settings that determined the beam current could still be
+those selected for X-ray production. The turntable could already
+be in position for electron treatment. [Contemporary reporting
+on the investigation][ii-richards] describes the resulting
+combination of high current and an absent conversion target.
+The mismatch survives even in a reconstruction in which **every
+read of the two-byte value returns one complete revision**.
+
+Moving the clearing of the first flag to the end of `Magnet` and
+tracking whether the cursor was away from the command line
+addressed specific defects. I would still ask what evidence the
+machine had, at the point where it could deliver radiation, that
+the physical configuration and the selected operating parameters
+agreed with the same current prescription. A cursor position
+cannot supply that evidence.
+
+## What makes this a race?
+
+Let’s return to the two tasks on the page. We can explore every
+place where Edit could run in our small model. The inputs stay
+the same, the code stays the same and every individual operation
+succeeds.
+
+Start with **After**, where Check has time to finish before Edit
+runs. Predict what happens to the lamp if you move Edit just one
+place earlier. Compare **Between** with **Before**.
+
+<Race />
+
+- **After.** Check reads A and approves A. Edit then replaces A
+  with B and clears the lamp. B is waiting for a check.
+- **Between.** Check reads A. Edit writes B and clears the lamp.
+  Check approves its copy of A and lights the lamp. B now appears
+  to have passed.
+- **Before.** Edit writes B. Check reads B, approves B and lights
+  the lamp. This time B really did pass.
+
+Compare the last two outcomes using only the shared variables.
+Both say B and **Yes**. Even a perfect recording of those two
+values at the end of the test would be insufficient to distinguish
+the failure from success. I would want to record which revision
+Check took and which revision its approval covered.
+
+I call this a **race condition** because the correctness of the
+result depends on the relative order of events that the design
+allows to vary. The three positions are possibilities in our
+model. They tell us nothing about their probabilities in service.
+
+### Could a tool find it?
+
+It pays to ask which kind of race the tool is looking for.
+[Netzer and Miller][ii-races] discuss the different meanings
+attached to the word. In particular, a **data race** has a precise
+meaning in the [C11 committee draft, §5.1.2.4][ii-c11].
+
+A *thread* is a sequence of execution in that model. Two accesses
+conflict when they concern the same memory location and at least
+one modifies it. An *atomic* access is indivisible with respect to
+other atomic accesses to that object. C also defines a relation
+called *happens before*. It lets me establish an order from the
+sequencing of operations within a thread and from specified
+synchronisation between threads. Reading two timestamps in a log
+does not, by itself, establish that relation.
+
+If two actions in different threads conflict, at least one is
+non-atomic and neither happens before the other, the execution
+has a data race. [Paragraph 25][ii-data] specifies **undefined
+behaviour**. The language makes no promise about the result.
+Drawing all the orders of the source lines and choosing the worst
+answer from that list would give me a guarantee I do not have.
+
+A tool that looks only for C data races could give me a clean
+report even if I reproduced our broken lamp with indivisible,
+properly synchronised accesses. It would have no reason to know
+which revision the lamp was supposed to cover.
+
+There is a useful experiment we *can* do. Make every access to
+shared variables in a controller atomic and impose a single order
+on those operations that respects each thread’s own sequence.
+Could my torque controller then command a torque that
+neither of the two requests, taken as a whole, would permit?
+
+[ii-object]: https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=24
+[ii-osek]: https://chenweixiang.github.io/docs/Operating_System_Specification.pdf#page=20
+[ii-context]: https://docs.zephyrproject.org/latest/kernel/services/scheduling/index.html
+[ii-executive]: https://web.mit.edu/6.033/2004/wwwdocs/papers/Side_bar_1.html
+[ii-tyler]: https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_2.html
+[ii-sequence]: https://web.mit.edu/6.033/2004/wwwdocs/papers/Side_bar_4.html
+[ii-completion]: https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_3.html
+[ii-richards]: https://www.washingtonpost.com/archive/politics/1990/12/09/softwares-dangerous-aspect/9b2e9243-8deb-4ac7-9e8f-968de0806e5e/
+[ii-races]: https://pages.cs.wisc.edu/~paradyn/papers/what-are-races.pdf#page=1
+[ii-c11]: https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=35
+[ii-data]: https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=38
+
+## Can two atomic reads make a command nobody sent?
+
+Suppose I give you the control function below to review. It runs in a
+fictional vehicle. A positive torque acts in the direction I have chosen
+as positive on the shaft. A negative torque acts in the opposite direction.
+I use whole newton metres (N·m) so you can check the calculation in your
+head.
+
+A command contains a requested torque and a non-negative limit on its
+magnitude. The limit applies in both directions. A control engineer will
+recognise a saturation block.
+
+```c focus=8-9
+typedef struct {
+    int request;
+    int limit;
+} Command;
+
+int clip(Command c)
+{
+    if (c.request > c.limit) return c.limit;
+    if (c.request < -c.limit) return -c.limit;
+    return c.request;
+}
+```
+
+I have two commands, A and B. Take A first. I ask for +80 N·m but
+allow only 20 N·m in magnitude. The first test succeeds and I get
++20 N·m.
+
+In B the allowance rises to 80 N·m and I ask for −10 N·m. Both
+tests now fail. The last line returns −10 N·m.
+
+On the characteristic, follow the request along the horizontal
+axis. Which command puts the operating point on a flat portion
+of the curve?
+
+<TorquePath />
+
+A is on the upper plateau. B is on the slope. Only A asks for
++80 N·m. Only B allows it. Could you write a unit test that made
+`clip` return +80 when I passed it either of these two commands?
+
+I couldn’t. Yet I can get that result by changing how the program
+**acquires its inputs**.
+
+### One value at a time
+
+I’ll start on a host with C11 support for atomics. Imagine two shared
+integer objects, `request` and `limit`. A writer publishes B by
+storing the request first and the limit second. A reader takes a
+**snapshot**, a private copy it intends to use as the state of the
+command at one instant. It reads in the same order.
+
+An **atomic** load or store of one object is indivisible as observed by
+other participating threads. When the writer replaces +80 by −10, the
+reader can see the old value or the new one. It cannot get a number
+assembled from some bytes of each. This says nothing yet about the
+relationship between `request` and `limit`.
+
+Here is one execution you can reproduce. Put this listing after the
+definition of `clip` in the same C file. I have written out the reader’s
+and writer’s steps in a single thread so you can choose their order
+without having to catch a particular instant on a running machine.
+The initial values belong to A.
+
+```c focus=10,13
+#include <stdatomic.h>
+#include <stdio.h>
+
+int main(void)
+{
+    atomic_int request = ATOMIC_VAR_INIT(80);
+    atomic_int limit = ATOMIC_VAR_INIT(20);
+    Command sample;
+
+    sample.request = atomic_load(&request);
+    atomic_store(&request, -10);
+    atomic_store(&limit, 80);
+    sample.limit = atomic_load(&limit);
+
+    printf("%+d N·m\n", clip(sample));
+}
+```
+
+Cover the two intervening stores. The highlighted lines now read A.
+Predict the output if the writer runs to completion between them.
+In the experiment, `R` means one read and `W` one write.
+Compare `RRWW` with `RWWR`. In the second sequence the writer
+runs between the two reads. At which step does the reader have a complete pair?
+
+<Snapshot />
+
+Only the fourth step completes the copy. By then `request` in shared
+memory holds −10. The reader has kept the +80 it saw at the first
+step. It takes the new limit of 80 and hands `clip` the pair
+`(+80, 80)`. The program prints **+80 N·m**. Check the two strict
+inequalities again. The result comes from the last line.
+
+### What an ordering guarantee buys me
+
+There are four places in that little trace. Choose any two for the
+reader and the other two belong to the writer. That gives six orders
+while preserving the order inside each participant. We can enumerate
+them because I chose C’s default **sequentially consistent** atomic
+operations throughout. In this example they fit into a single order
+that both threads agree on. Each load observes the last store to its
+object in that order, or the initial value if no store has occurred.
+See the [C11 committee draft, §§7.17.1–3][q3-order].
+
+Even this strong ordering permits the writer to come between the two
+loads. There’s no C data race here. There is a race over which version
+of the command the reader acts on.
+
+My stores already have *release* semantics and my loads have
+*acquire* semantics. What does that buy me? When the reader sees
+B’s limit, [C orders][q3-sync] the writer’s earlier store of B’s
+request before work the reader does **after** that load. Here the reader has
+already taken the request. Learning that B has arrived cannot
+change the value it put in its private copy.
+
+Now consider `WRRW`. Can a test that checks the result alone spot the error?
+The reader takes B’s request of −10 and A’s limit of 20. That mixed
+pair gives **−10 N·m**, precisely the answer I expected from B.
+The bad copy passes the test. To expose it, I need to check the
+pair at the input to the calculation as well as its output.
+
+These six orders describe the memory example. A particular scheduler
+can rule some of them out. On one preemptive core, suppose the writer
+has higher priority, runs once and never blocks. The reader cannot
+interrupt the writer halfway through its two stores. Only `RRWW`,
+`RWWR` and `WWRR` remain. Counting mixed pairs tells us nothing
+about the odds of an incident.
+
+### Would volatile help?
+
+You may have used `volatile` when reading a peripheral register.
+It tells a C implementation that accesses to an object have significance
+even when the compiler cannot deduce a reason for them from the surrounding
+code. [GCC documents the limits][q3-volatile] of that promise. Accessing
+a volatile object does not order ordinary memory accesses around it.
+
+Every access in my example already took place. Making the compiler
+perform the accesses was never the difficulty. Replacing the two atomics
+with ordinary `volatile int` objects would also lose the atomic guarantee.
+In a threaded C program, conflicting accesses without the necessary
+synchronisation would then have [undefined behaviour][q3-race].
+The six neat traces would cease to describe what C promises.
+
+## Where does the lock belong?
+
+Imagine putting a key on the bench next to the shared command. There
+is only one key. Each participant must pick it up before touching the
+command and put it back afterwards.
+
+A **mutex**, short for mutual exclusion, gives that key an owner.
+A thread that successfully locks the mutex owns it. Another thread
+trying to lock it must wait for the lock to become available.
+The owner releases it by unlocking it. The operations between acquiring
+and releasing the lock make up a **critical section**.
+
+I could take the key, read the request, return the key and then take
+it again to read the limit. Have I improved matters? The writer can
+still pick it up between my two visits. It can even replace the entire
+command while I’m away.
+
+Try the same interruption with the reader keeping the key for the
+whole copy. When the writer asks for
+the mutex, which value of the limit can the reader still obtain?
+
+<Mutex />
+
+The writer must wait. The reader copies 20 and lets go of the mutex.
+The writer can now replace both values. The reader can take as long as
+it needs to calculate +20 from its private copy without delaying that
+replacement. Whether A is still timely enough to use is another question.
+
+### A shared agreement between reader and writer
+
+Here is a separate host example using the [C11 thread library][q3-mutex].
+`pending` is now an ordinary structure. I initialise `gate` once with
+`mtx_init(&gate, mtx_plain)`, check for success before starting either
+thread and destroy it after both have finished. In this desktop exercise
+I stop the test on a library error. A system controlling machinery needs
+a defined response to failure of a required service.
+
+```c focus=10,18
+#include <stdlib.h>
+#include <threads.h>
+
+static mtx_t gate;
+static Command pending = {80, 20};
+
+void publish(Command next)
+{
+    if (mtx_lock(&gate) != thrd_success) abort();
+    pending = next;
+    if (mtx_unlock(&gate) != thrd_success) abort();
+}
+
+Command snapshot(void)
+{
+    Command sample;
+    if (mtx_lock(&gate) != thrd_success) abort();
+    sample = pending;
+    if (mtx_unlock(&gate) != thrd_success) abort();
+    return sample;
+}
+```
+
+The structure assignment might take several instructions. Both
+participants agree to use **the same mutex**. Their critical sections
+cannot overlap. Unlocking also synchronises with a subsequent successful
+lock of that mutex, so writes made under the lock are visible to the
+next owner. I can explain which values that owner sees without making
+assumptions about caches or counting machine instructions.
+
+Suppose I add a diagnostic task that reads `pending` directly for the
+benefit of a service technician. The mutex has no way of detecting this
+new reader. I must review every access, including the diagnostic path.
+Keeping the object private to a small module with a single way in and
+out makes that review considerably easier.
+
+A second lock introduces another possibility. One task holds the
+command lock and waits for the log lock. The logger holds the log
+lock and wants to read the command before it lets go. Neither can
+finish. This circular wait is a **deadlock**. In this case I would
+copy the command, release its lock and only then call the logger.
+Where nesting is unavoidable, I need an acquisition order that every
+participant follows and a review of what the called functions can
+acquire.
+
+## Can a correct calculation arrive too late?
+
+Let’s give the reader a deadline. I now make it the **high-priority**
+task, H. The publisher is L, the lowest-priority task. I’ve reversed
+their priorities deliberately. Can a lower-priority publisher keep the
+controller from running when the controller needs the lock?
+
+On one core, the highest-priority ready task runs. A task waiting for
+an occupied mutex is blocked and cannot run. A release makes a new
+job eligible for execution. I use three jobs, each released once,
+and neglect the time taken by the scheduler and the locking calls.
+
+- L starts at 0 ms with the lock and needs 3 ms of processor time
+  before releasing it.
+- H is released at 1 ms. It needs the resource immediately and
+  takes 2 ms of processor time in all. Its result is due at 6 ms.
+- M has intermediate priority. It becomes ready at 2 ms, requires
+  4 ms and never touches the command.
+
+For the first two rows imagine a blocking mutex. For the third, use
+an operating system resource with an immediate priority ceiling.
+At 2 ms M becomes ready. Which task gets the processor in each
+of the three schedules?
+
+<Deadline />
+
+### The task that never touches the command
+
+With an ordinary blocking mutex and no priority adjustment, L has
+done 1 ms of work when H arrives. H preempts L, tries the lock and
+blocks. L gets another millisecond. At 2 ms, L has just 1 ms left
+to do. M outranks L and runs until 6 ms.
+
+H’s deadline has already arrived. L finally gets its last millisecond,
+unlocks at 7 ms and H finishes at 9 ms. H took 2 ms of processor time
+and **8 ms of elapsed time** from release to completion. It missed
+its deadline by 3 ms.
+
+I can reproduce this failure without making the high-priority calculation
+any slower. I only need to keep L from finishing. M has effectively
+delayed H, even though M has lower priority than H and shares no data
+with it. This is **priority inversion**.
+
+With **priority inheritance**, when H blocks at 1 ms the owner L
+temporarily inherits H’s priority. M can become ready at 2 ms but
+cannot preempt L. L unlocks at 3 ms and H finishes at 5 ms.
+[POSIX defines this protocol][q3-inherit] for mutexes configured to
+use it. The C11 example by itself promises no such policy.
+
+### Same finish time, different sequence
+
+Give the resource a **priority ceiling** equal to H’s priority,
+the highest of the tasks using it here. Under the
+[OSEK priority ceiling protocol, §8.5][q3-osek], L runs at that
+priority as soon as it takes the resource at 0 ms. When H becomes
+ready at 1 ms, it has no higher priority than the running job.
+It gets no opportunity to attempt acquisition until L releases
+the resource at 3 ms.
+
+With either priority adjustment H finishes at 5 ms, a millisecond early.
+The trace of processor use looks identical. To tell the protocols
+apart I have to look at **when L’s priority changed** and whether
+H ever tried to take an occupied lock.
+
+Now look at M. Its completion moved from 6 ms to 9 ms. If its
+own deadline were 8 ms, what would I have fixed? Before accepting
+the design I need bounds for all the jobs, including interference
+from interrupts, the longest time a resource can be held and the
+cost of changing tasks. This one schedule gives me a test case.
+It cannot establish the worst case.
+
+## What did AUTOSAR protect?
+
+Suppose I now open the configuration of an electronic control unit
+(ECU) built with AUTOSAR Classic. I’ll use release R24-11. Where
+would I look for the lock?
+
+I start with an application software component. It contains two
+**runnables**, pieces of code the AUTOSAR runtime environment (RTE)
+can invoke. The **task** is what the real-time operating system
+(RTOS) schedules. Several runnables can execute in one task. Here I
+put `SaveDemand` in L and `UseDemand` in H, on the same core.
+The RTOS can switch tasks between two instructions. The shared
+command survives the switch, just as `request` did when Edit
+interrupted Check.
+
+The component receives commands through a port called `DemandIn`.
+I give it a single data element, `Pair`, containing both fields.
+Follow B from the port to the calculation. Which copies can
+another task change?
+
+<Runnable />
+
+### From the port to a private copy
+
+I have asked for **implicit read access** to `Pair`. The RTE gives
+`SaveDemand` a view of the value that remains stable throughout
+that invocation. The [RTE specification, §4.3.1.2][q3-input],
+describes this as the effect of taking a copy. A generator can
+sometimes provide that effect without actually moving any bytes.
+
+There is a condition on my reasoning. The sender must have assembled
+the two fields from the same command. If the sender hands me a mixed
+pair, a stable copy faithfully preserves the mistake. If I use two
+independent data elements, I must establish separately how their
+updates belong together.
+
+Here is the part of the C code concerned with copying. Assume one
+component instance, a valid input already received, a shared `pending`
+initially holding A and a generated interface that returns a pointer
+to the record. I use the common API naming option for `CommandArea`.
+The symbols in this listing depend on the generated headers.
+
+```c focus=4-6,12-14
+void SaveDemand(void)
+{
+    Command next = *Rte_IRead_SaveDemand_DemandIn_Pair();
+    Rte_Enter_CommandArea();
+    pending = next;
+    Rte_Exit_CommandArea();
+}
+
+void UseDemand(void)
+{
+    Command sample;
+    Rte_Enter_CommandArea();
+    sample = pending;
+    Rte_Exit_CommandArea();
+    evaluate(clip(sample));
+}
+```
+
+`SaveDemand` obtains its input before entering the area. It replaces
+`pending` inside it. `UseDemand` copies `pending` out under the
+same protection and then passes the limited result to a fictional
+evaluation function. Neither the input read nor the calculation
+extends the critical section.
+
+I’d check the [generated read interface][q3-iread] for its return
+type, initial value and the separate means of checking status.
+Getting a value tells me very little about whether a new command
+has arrived. I’d also check that **both** runnables are configured
+to [enter the same area][q3-enter].
+
+### From the area to the processor
+
+In this configuration the RTE implements
+the exclusive area using `TorqueResource`. The generated protection
+uses `GetResource` and `ReleaseResource` with the priority ceiling
+we just traced. [Exclusive areas][q3-area] express the protection
+required. The [configured mechanism][q3-method] determines how it
+is achieved. With `NONE` the generator emits no locking code for
+the area. I would need to find the protection elsewhere.
+
+Move H to another core. Raising L’s priority on the first core
+cannot stop H running on the second. The [OS specification,
+§7.9.21][q3-core], restricts this resource mechanism to one core.
+For a cross-core design I would examine, for example, a configured
+spinlock. A processor trying to acquire it can spend time actively
+waiting. I have to account for that time.
+
+Now suppose a sensor interrupt can update the same record. An
+**interrupt service routine** (ISR) can interrupt a task that already
+holds a lock. If the ISR waits for the interrupted task to release
+it, how does that task get to run? I need to establish which interrupts
+can reach the data. A [category 1 ISR][q3-services] cannot call `GetResource`.
+With a category 2 ISR I’d check the [resource configuration for
+interrupts][q3-interrupt] and the resulting interrupt latency.
+A category 2 ISR can also activate a task to do the work.
+
+[AUTOSAR timing protection][q3-time] can enforce configured limits
+on execution time, locking time and arrival frequency. It doesn’t
+monitor H’s deadline directly. I’d still ask for the timing analysis.
+
+### Could I dispense with the mutex?
+
+<Choices />
+
+With C atomics I could publish an entire `_Atomic(Command)` and
+load the whole record in one operation. Would that meet the deadline?
+[`atomic_is_lock_free`][q3-lockfree] checks whether the operations
+on that object are lock-free. [GCC can emit a library call][q3-lib]
+for some atomic operations. With a [lock-free algorithm][q3-progress],
+even if one participant stops mid-operation the others can still
+make progress. A particular participant may have to retry while
+others succeed. What bounds the time H can spend on its own call?
+
+I could make one task the sole owner of the command and send it
+complete records. What does the owner do if an update is lost? An
+[AUTOSAR queued receiver][q3-queue], for example, can discard an
+incoming event when the queue is full and report `RTE_E_LOST_DATA`
+on the next explicit read.
+
+Or I could fill one buffer while the reader uses the other. I need
+to publish the switch only after the new contents are visible to the
+reader. Then I must know when the reader has finished with the old
+buffer. Imagine the writer getting two updates ahead. Which buffer
+is it about to overwrite?
+
+## Which command did the actuator acknowledge?
+
+Give the controller a coherent, timely copy. It sends A, +20 N·m,
+then B, −10 N·m. Suppose the actuator replies after accepting each
+command and the reply for A is delayed. I’ve added an identifier
+to each outgoing message. Neither of the integers I copied earlier
+identifies the command.
+
+The first reply arrives after I’ve sent B. What has the actuator
+accepted?
+
+<Acknowledgement />
+
+The first receiver cleared a `ready` bit when it sent B. The
+delayed reply for A sets the bit. The controller now credits B
+with an acceptance it has yet to hear about. I can put a mutex around
+every access to that bit and still get exactly this sequence.
+
+The second receiver compares the identifier in the reply with the
+one it is waiting for. A’s reply leaves B pending. Now suppose
+B’s reply arrives first. The late reply
+for A must leave B’s acceptance intact.
+
+This time I can say exactly what *ready* means. The actuator has
+acknowledged acceptance of B. How much torque has appeared at
+the shaft?
+
+[q3-services]: https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_OS.pdf#page=72
+[q3-sync]: https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=36
+[q3-progress]: https://era.ed.ac.uk/server/api/core/bitstreams/42036611-534d-40bc-9dfb-d1a2d74afb47/content#page=43
+[q3-order]: https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=293
+[q3-volatile]: https://gcc.gnu.org/onlinedocs/gcc/Volatiles.html
+[q3-race]: https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=38
+[q3-mutex]: https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=399
+[q3-inherit]: https://man7.org/linux/man-pages/man3/pthread_mutexattr_getprotocol.3p.html
+[q3-osek]: https://chenweixiang.github.io/docs/Operating_System_Specification.pdf#page=31
+[q3-input]: https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_RTE.pdf#page=290
+[q3-iread]: https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_RTE.pdf#page=760
+[q3-enter]: https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_RTE.pdf#page=781
+[q3-area]: https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_RTE.pdf#page=201
+[q3-method]: https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_RTE.pdf#page=203
+[q3-core]: https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_OS.pdf#page=105
+[q3-interrupt]: https://chenweixiang.github.io/docs/Operating_System_Specification.pdf#page=32
+[q3-time]: https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_OS.pdf#page=64
+[q3-lockfree]: https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=298
+[q3-lib]: https://gcc.gnu.org/onlinedocs/gcc/_005f_005fatomic-Builtins.html
+[q3-queue]: https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_RTE.pdf#page=328
+
+## What can go wrong at the wheels?
+
+Suppose I bring the controller to a design review. I have the
+equation, the source code and a plot of the torque request. You
+have just seen it reject the late reply for A. Where would you
+put the next probe?
+
+I’d like one outside the computer.
+
+Imagine manoeuvring towards a wall. Take positive torque to drive
+the vehicle towards it. The driver calls for the vehicle to slow
+down. The request changes from positive to negative torque but the
+drive continues to propel the vehicle for a short time. Is there
+room to stop?
+
+To answer that I need the speed and the distance to the wall. I
+need to know what the brakes are doing, how the drive responds and
+how long the unintended torque lasts. None of those quantities
+appears in the test of the acknowledgement. I can explain the
+software defect quite precisely and still know very little about
+the room left to stop.
+
+### Start with the unwanted motion
+
+I’ll call unintended propulsion **H1**. The manoeuvre gives us a
+situation in which that hazard could lead to an injury. Put a
+person between the vehicle and the wall and the importance of
+the last few centimetres becomes painfully clear.
+
+A hazard analysis starts questions like this early enough to
+influence the design. For a road vehicle, [ISO 26262-3:2018][q-concept]
+covers defining the system under consideration, analysing hazards
+and assessing risk, and developing a functional safety concept.
+Here I am examining one situation. A decision about the actual
+vehicle would require the people responsible for the whole system,
+including the brakes and the drive.
+
+Consider our first attempt at a requirement.
+
+> The controller shall check that the command has been acknowledged.
+
+If I implement that with a single bit, set it when any reply arrives
+and test it just before use, can you point to the word I have
+disobeyed? You and I know what we meant by *the command*. Will the
+engineer modifying this module next year know too?
+
+Here is a smaller statement I can actually challenge. I’ll call it
+**R1**.
+
+> Once B has superseded A, a reply to A shall never authorise B.
+
+By *superseded* I mean the instant the owner of the pending command
+accepts B as current. Permission here means the controller may
+treat the command as accepted. Any permission for A expires when
+B takes its place. The rule applies to every successive pair of commands.
+The owner must keep the identity of the request as well as its
+contents. At the point where permission is used, it must still
+belong to that request. Checking the identity, getting interrupted
+and then granting permission to whatever is current would give us
+another race.
+
+<Evidence />
+
+Trace the diagram backwards from the result. In test **T1**, B
+was already pending when A’s reply arrived. That gives me evidence about
+R1 for this particular order of events. Can I now cross H1 off
+the list?
+
+Suppose the drive never receives B. It could continue to act on an
+earlier request while our beautifully behaved receiver waits for
+a reply. Rejecting the old reply and stopping the old action are
+two quite different operations.
+
+### Which controller gets the last word?
+
+<div class="pair">
+<div class="explain">
+
+I want an agreed limit on how long the drive may continue the
+previous action, a response to loss of communication and a way of
+checking the effect of that response. Those decisions belong in the
+vehicle design. Even the apparently conservative instruction to set
+the torque to zero needs examining. On a gradient, what was holding
+the vehicle still?
+
+The answer will place obligations on several parts of the system.
+I can start by sketching who could supply each piece of evidence.
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Three different observations"
+  columns={[
+    ['Where I look', 'start'],
+    ['What I can learn', 'start'],
+  ]}
+  rows={[
+    ['Command owner', 'Which request has permission'],
+    ['Drive input', 'Which request reached the drive and when'],
+    ['Instrumented shaft', 'How the torque actually changed'],
+  ]}
+/>
+
+</div>
+</div>
+
+If the protective function computes its expected torque from the
+same mixed pair of fields as the controller, both can agree on
++80 N·m. I would ask the designer to trace the two paths back to
+their sources. Where could one mistake defeat both checks? What
+observation would still tell us something had gone wrong? A second
+task on a diagram is an inexpensive way of drawing independence.
+
+The same question came up in the [Therac-25 corrective
+action][q-corrective]. The proposed changes included hardware
+capable of interrupting the beam after a single excessive pulse.
+The position of the turntable was also important enough to warrant a
+hardware interlock. One protection concerns what the machine
+delivered. The other concerns whether it should have been allowed
+to start.
+
+## What would convince you the fix works?
+
+I would begin by asking to see T1 fail.
+
+Start with the receiver that uses a single ready bit.
+Stop at the instant the reply to A has been processed. The expected
+answer is that B still lacks permission. That receiver should
+fail the check. Now put back the guard and run exactly the
+same test. If both versions pass, I want to examine the test before
+I examine the fix.
+
+Why stop there? Suppose the test waits for *both* replies and then
+checks whether B has permission. By then the reply to B has arrived.
+Both versions can give the right final answer. The entire defect
+fits between two observations.
+
+### What has the test exercised?
+
+<div class="pair">
+<div class="explain">
+
+I can test the little function that compares identifiers at my
+desk. I give it equal and unequal values, include the limits of
+their representation and check its result. This is a **unit test**.
+I can also inspect every place that writes the permission and ask
+a static analyser, a program that examines code without running it,
+to help find unexpected accesses.
+
+All of that work can succeed with the wrong function connected to
+the receive interrupt. I need to see the components work together.
+I would record the command, the incoming reply and the decision
+at the consumer, on the same time base. Then I would change one
+condition at a time.
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Proposed checks at the command owner"
+  columns={[
+    ['Change to the test', 'start'],
+    ['Observation I require', 'start'],
+  ]}
+  rows={[
+    ['Deliver A’s reply twice while B waits', 'B stays unconfirmed after both'],
+    ['Deliver B’s reply first, then A’s', 'A cannot replace B’s confirmation'],
+    ['Drop B’s reply', 'The specified timeout response occurs in time'],
+    ['Replace B during the check', 'No permission transfers to its successor'],
+  ]}
+/>
+
+</div>
+</div>
+
+Deliberately delaying, duplicating or discarding a message is
+**fault injection**. [ISO 26262-6:2018, §D.2.4][q-software] discusses
+delayed, repeated and out-of-order messages in an informative annex.
+The last row calls for control of the schedule.
+In a test build I can arrange to suspend the reader at a chosen
+point and run the writer. A passing run in which the writer happened
+to stay asleep would tell us very little. I want the record to show
+that the intended overlap occurred, or that the protection made it
+impossible.
+
+Look again at the timeout row. How could you decide that it
+had passed? We still owe the tester a duration, a starting event,
+a place to observe the response and an allowable measurement error.
+That missing time limit is a design defect I can find before I run
+the first test.
+
+### Put the controller on the bench
+
+On a [hardware-in-the-loop bench][q-hil] I can connect the real
+controller to a computer that simulates the drive and the vehicle
+in real time. The controller sees electrical signals and messages.
+The simulator reads the outputs and calculates how the vehicle
+would respond. Its next inputs to the controller depend on that
+response. We have closed the loop.
+
+I can now delay a reply while the processor services other
+interrupts. I want to compare the times of the request, the
+permission, the output and the simulated change in motion. In the
+earlier schedule the high-priority task finished at 5 ms against
+a deadline at 6 ms. That leaves 1 ms **in that schedule**. It
+tells me neither the worst delay on the target processor nor how
+much time the drive needs after the task finishes.
+
+I would check the task mapping, priorities, longest time spent
+holding each resource and interference from interrupts against
+the assumptions of the timing analysis. I would also check what
+it cost to record the trace. A diagnostic routine that disables
+interrupts while it copies a buffer can change the very ordering
+I am trying to observe.
+
+Finally, what if my simulator makes the torque disappear as soon as
+a message expires? I may have programmed the answer I wanted into
+the bench. I would ask how the plant model was checked against the
+physical drive, particularly during a loss of communication.
+**Verification** asks whether the implementation meets the stated
+requirements. **Validation** takes us back to the manoeuvre and
+asks whether the resulting vehicle meets the need in use.
+
+### What does a quality system add?
+
+I want the next engineer who changes the receiver to know which
+of these arguments the change might invalidate. I want the person
+who discovers a missing test to have the means to get it run and
+the authority to raise an unresolved objection. That takes some
+organisation.
+
+[ISO 26262-6:2018][q-software] follows automotive software from safety
+requirements through architecture, implementation, verification
+and embedded software testing. [Part 8][q-support] covers supporting
+work including configuration, change and requirements management.
+
+[Automotive SPICE 4.0][q-pam] provides a model for assessing how
+capably an organisation carries out processes. Its *base practices*
+give me useful questions for this review. For instance,
+[SWE.2.BP2][q-architecture] addresses the dynamic behaviour of the
+architecture, including concurrency. A drawing of which function
+calls which would leave me guessing about preemption.
+
+I can follow R1 to its implementation, the test that challenges it
+and the recorded result. I can also start at a changed function and
+work backwards to find the requirements at risk. That’s
+**bidirectional traceability**. Try following the links with the
+version of T1 that checked only the final answer. Every link could
+be present and the test could still miss the defect.
+[SWE.6.BP4, note 4][q-verify] makes precisely this distinction
+between having links and checking consistency.
+
+## Would you authorise this release?
+
+Suppose the team now asks to put the new software into vehicles.
+You have the result of the guarded experiment and the timing
+calculation. You have heard my proposals for further tests. Keep
+separate the tests we have proposed and the results we actually
+have.
+
+Choose the release decision you could defend from the evidence.
+Give one reason for it before you read the finding.
+
+<Review />
+
+I would **hold the release**. Here is one question I would take
+back to the designer. Where does the command identifier come from
+when the controller restarts?
+
+### Two different commands with the same number
+
+Suppose a counter starts at 1. The controller issues its first
+command and restarts before the reply arrives. Its peer keeps
+running. The controller issues a different first command, also
+numbered 1. Now the old reply arrives carrying the number 1.
+
+What will the comparison return? Equal. The little function has
+passed its unit test again.
+
+The designers might show that no reply can survive a restart in
+this architecture. They might distinguish one operating session
+from the next. Either way, I need to see the argument, including
+what happens when only one participant restarts and when a finite
+counter comes back to a previously used value. I would ask someone
+independent of the implementation to challenge the argument and
+check the restart case on the proposed release build. Repeating
+T1 a million times within one session would leave this question
+untouched.
+
+This concern travels well beyond the automotive industry.
+[NASA’s guidance for safety-critical software][q-nasa] brings
+restart, command ordering, prerequisites and the time available
+to respond to a fault into the same set of design questions.
+
+### Which software did we test?
+
+Suppose the source of the control calculation is unchanged but
+the build delivered to the vehicle assigns the receiving runnable
+to a different task. What happens to our argument about priorities?
+Which of our tests would we repeat?
+
+I need a **baseline**, an identified set of items that belong
+together. Here I would include the source revision, generated
+run-time environment, operating system configuration, tool versions
+and options, calibration and executable. I want the test report
+to identify the executable that ran, the hardware revision and
+the bench configuration. I can then compare the proposed delivery
+with the tested combination and assess the effect of each difference.
+[ISO 26262-8:2018, §9.4.2.2][q-support] covers the detail a tester needs,
+including the version under test and the timing of the inputs and
+expected results.
+
+[SUP.8.BP5 and BP7][q-baseline] concern establishing and checking
+baselines. [SPL.2.BP3–5][q-release] bring the question right up to
+delivery. Can we identify this release, reconstruct it from
+controlled items and show that it satisfied the approval criteria?
+
+I would keep the objection open until the relevant evidence had
+been reviewed. The person responsible for quality assurance needs
+enough independence to challenge a claim even when the delivery
+date is tomorrow. [SUP.1.BP1][q-independence] addresses that
+independence. An assessment of the team’s processes cannot tell me
+the torque that appeared at the shaft.
+
+### When a fault refuses to happen twice
+
+After the first Tyler accident, engineers spent a day trying to
+reproduce the malfunction without success. After the second, the
+[operator and hospital physicist][q-tyler] managed to reproduce it.
+The difference between those two observations matters to anyone
+who has ever had to decide what to do with an intermittent fault.
+
+For a report of unintended propulsion I would preserve the original
+observations, identify the affected builds and operating conditions,
+alert the people responsible for the vehicles at risk and seek an
+immediate decision on containment. Investigation can continue while
+people are protected. [SUP.9][q-problem] follows a problem from
+its first record through impact analysis, urgent action and alerts
+to closure.
+
+When a correction is proposed, I want to know which other functions
+depend on the changed behaviour. If we discard an old reply, does
+the diagnostic task still see it? Can we tell a late reply from a
+lost one? I would add the failing case to the tests we repeat on
+subsequent builds and recheck the affected functions. This is
+**regression testing**. The [FDA’s later guidance, §§4.2 and
+4.7][q-validation], explains why preventing defects and analysing
+the effects of a change both matter.
+
+In 1986 the [FDA’s exchanges with the manufacturer][q-fda] already
+raised questions about how the corrections interacted with other
+software, how the software would be copied accurately and how the
+changes would be tested after installation. Those are remarkably
+concrete questions for anyone inclined to dismiss software quality
+as paperwork.
+
+### What had the machine verified?
+
+The operator could see the corrected prescription. The machine had
+progressed far enough through its checks to announce readiness.
+The [reconstruction of the Tyler failure][q-tyler] shows how the
+parameters governing the beam and the physical configuration could
+still belong to different choices. The word *ready* gave the
+operator no way to see that disagreement.
+
+I can get the sign wrong in a control equation. I can also get
+the sign right, calculate −10 N·m and leave the drive acting on
+the previous +20 N·m. The person standing between the vehicle and
+the wall depends on me getting both parts right.
+
+What I find reckless is knowing that both failures are possible
+and accepting a plot of the control law as sufficient evidence to
+release the machine.
+
+[q-concept]: https://www.iso.org/standard/68385.html
+[q-software]: https://www.iso.org/standard/68388.html
+[q-support]: https://www.iso.org/standard/68390.html
+[q-corrective]: https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_4.html
+[q-tyler]: https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_2.html
+[q-fda]: https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_3.html
+[q-hil]: https://www.mathworks.com/discovery/hardware-in-the-loop-hil.html
+[q-pam]: https://vda-qmc.de/wp-content/uploads/2023/12/Automotive-SPICE-PAM-v40.pdf#page=24
+[q-architecture]: https://vda-qmc.de/wp-content/uploads/2023/12/Automotive-SPICE-PAM-v40.pdf#page=47
+[q-verify]: https://vda-qmc.de/wp-content/uploads/2023/12/Automotive-SPICE-PAM-v40.pdf#page=57
+[q-baseline]: https://vda-qmc.de/wp-content/uploads/2023/12/Automotive-SPICE-PAM-v40.pdf#page=82
+[q-release]: https://vda-qmc.de/wp-content/uploads/2023/12/Automotive-SPICE-PAM-v40.pdf#page=32
+[q-independence]: https://vda-qmc.de/wp-content/uploads/2023/12/Automotive-SPICE-PAM-v40.pdf#page=79
+[q-problem]: https://vda-qmc.de/wp-content/uploads/2023/12/Automotive-SPICE-PAM-v40.pdf#page=84
+[q-nasa]: https://swehb.nasa.gov/spaces/SWEHBVD/pages/102695493/SWE-134%2B-%2BSafety-Critical%2BSoftware%2BDesign%2BRequirements
+[q-validation]: https://www.fda.gov/media/73141/download#page=16
+
+## Sources
+
+If you want to check the argument, start with the disagreement between
+the indication on the screen and the evidence from the machine.
+
+- [Leveson and Turner’s 1993 investigation](https://doi.org/10.1109/MC.1993.274940)
+  puts the [operator’s account and the software reconstruction](https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_2.html)
+  alongside the [changes requested by the FDA](https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_3.html).
+  The reconstruction depends on what the manufacturer supplied. Reprints of
+  that investigation share the same evidence.
+- The [FDA’s historical device reports](https://www.fda.gov/medical-devices/medical-device-reporting-mdr-how-report-medical-device-problems/mdr-data-files)
+  record what was reported at the time. Compare the accounts in
+  [M122113](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfmdr/Detail.CFM?ID=596838)
+  and [M136585](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfmdr/Detail.CFM?ID=580810)
+  with the assessment of the consequences in
+  [UNSCEAR, Annex C, paragraphs 113–114 and Table 6](https://www.unscear.org/unscear/uploads/documents/publications/UNSCEAR_2008_Annex-C-CORR.pdf).
+- For the modern examples, compare [the C11 committee draft](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=38)
+  with AUTOSAR Classic R24-11’s [RTE specification](https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_RTE.pdf#page=201)
+  and [OS specification](https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_OS.pdf#page=105).
+  They describe different parts of the system. The torque values, execution
+  times and review records belong to the worked example.

@@ -7,6 +7,7 @@ const { kind } = Astro.props;
 const field = {
   mail: '#ff805e', models: '#48d6b1', word: '#245cff',
   adder: '#ffcf2b', disk: '#89bcff', printer: '#c6a4ff',
+  therac: '#ffa9d4',
 };
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 ---
@@ -14,7 +15,37 @@ const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
   stroke="var(--key)" stroke-width="3.5" stroke-linejoin="round"
   stroke-linecap="round" fill="var(--ivory)">
   <rect width="300" height="190" stroke="none" fill={field[kind]} />
-  {kind === 'mail' ? (
+  {kind === 'therac' ? (
+    <g>
+      {/* A simplified silhouette keeps the head legible at thumbnail size. */}
+      <path data-mark d="M212 160l25-77 25 11 23 63-23 15Z"
+        fill="var(--key)" />
+      <path d="M244 93l28 61-20 9-24-9Z" fill="var(--lapis)" />
+      <path d="M161 14C239 14 286 83 242 139L214 127
+        C240 94 232 46 157 45Z" fill="var(--sun)" />
+      <circle cx="239" cy="103" r="11" />
+      <path d="M114 30L130 90H190L206 30Z" />
+      <path d="M138 90v13h44V90Z" fill="var(--lapis)" />
+      <rect x="112" y="20" rx="8" width="96" height="30"
+        fill="var(--fire)" />
+      <g transform="translate(160 54)" fill="var(--key)">
+        <circle r="29" fill="var(--sun)" />
+        <circle r="3" />
+        {[0,120,240].map(a => (
+          <path transform={`rotate(${a})`} stroke="none"
+            d="M-11 19A22 22 0 0 0 11 19L4 7A8 8 0 0 1-4 7Z" />
+        ))}
+      </g>
+      <path d="M50 137v29h47v-29Z" fill="var(--lapis)" />
+      <rect x="19" y="70" width="102" height="83" rx="9" />
+      <rect x="28" y="79" width="84" height="57" rx="6"
+        fill="var(--key)" />
+      <path d="M49 105l15 15 27-27" stroke-width="8" stroke="var(--sea)"
+        fill="none" />
+      <path d="M28 166h84M126 140h74v13h-74Z" fill="var(--sea)" />
+      <path d="M144 153h28v20h-28Z" />
+    </g>
+  ) : kind === 'mail' ? (
     <g>
       <g transform="rotate(-10 133 95)">
         <path fill="var(--key)"

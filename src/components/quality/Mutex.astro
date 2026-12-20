@@ -1,0 +1,204 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+import Transport from '../adders/Transport.astro';
+import {
+  conclusion, fieldValue, lockComparison,
+} from '../../logic/quality/torque';
+
+const lanes = lockComparison();
+const strategies = ['Lock each field', 'Lock the pair'];
+---
+<Panel id="whole-command" number={12} kind="trace"
+  example="One mutex, two scopes"
+  title="When can the writer take the mutex?"
+  hint="The writer tries after the first read. Predict where it waits,
+    then choose Trace from start.">
+  <p>R reads, W writes. 1 means request, 2 means limit. Each position
+    marks an event, with no time scale. Torque is in N·m.</p>
+  <Transport label="Compare two uses of the same mutex" />
+  <p role="status" aria-atomic="true" data-live hidden></p>
+  <div class="lanes">
+    {lanes.map((frames, i) => {
+      const final = frames.at(-1)!;
+      return <div class="lane" data-lane>
+        <strong class="strategy">{strategies[i]}</strong>
+        <ol class="sequence" aria-label={strategies[i]}>
+          {frames.slice(1).map(frame =>
+            <li class:list={['mark', {
+              writer: frame.label.startsWith('W') && frame.label !== 'Wait',
+              wait: frame.label === 'Wait', done: frame.label === 'Done',
+            }]}>{frame.label}</li>)}
+        </ol>
+        <div class="status" data-live hidden>
+          <svg viewBox="0 0 40 44" aria-hidden="true">
+            <path class="shackle" d="M11 20V14A9 9 0 0 1 29 14V20"/>
+            <rect x="6" y="18" width="28" height="22" rx="3"/>
+            <path class="keyhole" d="M20 25V33"/>
+          </svg>
+          <div><strong data-action>{final.action}</strong><br />
+            Mutex after event · <b data-owner>{final.owner}</b>
+          </div>
+        </div>
+        <div class="copy">
+          {(['request', 'limit'] as const).map(field =>
+            <div>
+              {field === 'request' ? 'Request' : 'Limit'}
+              <strong data-copy={field}>{final.copy[field]}
+                {' '}{fieldValue(field, final.copy[field])}</strong>
+            </div>)}
+        </div>
+        <p class="q-result" data-result>{conclusion(final.copy)}</p>
+      </div>;
+    })}
+  </div>
+  <p class="q-fallback">With a release after R1 the writer changes both
+    fields before R2. With one lock across R1 and R2 the writer waits for
+    both reads to finish. Both runs leave B in shared memory.</p>
+</Panel>
+<script>
+  import { player } from '../adders/player';
+  import {
+    conclusion, fieldValue, lockComparison, signed,
+  } from '../../logic/quality/torque';
+
+  const root = document.querySelector<HTMLElement>('#whole-command');
+  if (root) {
+    const lanes = lockComparison();
+    const [separate, pair] = lanes.map(lane =>
+      signed(lane.at(-1)!.output!.value));
+    const remarks = [
+      'Memory holds A. Both runs start with an empty copy.',
+      'Both readers copy A’s request. Only one releases the mutex.',
+      'The writer stores B’s request in one run and waits in the other.',
+      'With a lock around both reads, the reader finishes copying A.',
+      'With a lock per field the reader now picks up B’s limit.',
+      `Locking each field gives ${separate} N·m. ` +
+        `Locking the pair gives ${pair} N·m.`,
+    ];
+    const traces = root.querySelectorAll<HTMLElement>('[data-lane]');
+    const status = root.querySelector('[role=status]')!;
+    player(root, lanes[0].length - 1, step => {
+      traces.forEach((trace, i) => {
+        const frame = lanes[i][step];
+        trace.querySelectorAll('.mark').forEach((el, index) => {
+          el.toggleAttribute('data-pending', index >= step);
+          if (index + 1 === step) el.setAttribute('aria-current', 'step');
+          else el.removeAttribute('aria-current');
+        });
+        trace.toggleAttribute('data-held', frame.owner !== 'Free');
+        trace.querySelector('[data-owner]')!.textContent = frame.owner;
+        trace.querySelector('[data-action]')!.textContent = frame.action;
+        for (const field of ['request', 'limit'] as const) {
+          const origin = frame.copy[field];
+          trace.querySelector(`[data-copy="${field}"]`)!.textContent =
+            origin ? origin + ' ' + fieldValue(field, origin) : '—';
+        }
+        trace.querySelector('[data-result]')!.textContent =
+          conclusion(frame.copy);
+      });
+      status.textContent = remarks[step];
+    }, 2300);
+    root.querySelectorAll<HTMLElement>('[data-live]').forEach(el =>
+      el.hidden = false);
+    root.dataset.enhanced = '';
+  }
+</script>
+<style>
+  [role=status] { min-block-size: 2lh; }
+  .lanes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 1.25rem;
+    margin-block: .75rem 1rem;
+  }
+  .lane {
+    container-type: inline-size;
+    break-inside: avoid;
+    --outcome: var(--change);
+  }
+  .lane + .lane { --outcome: var(--result); }
+  .strategy { display: block; font-size: 1.1rem; }
+  .sequence {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .25rem;
+    padding: 0;
+    margin: 1rem 0;
+    list-style: none;
+    text-align: center;
+  }
+  .sequence li.mark {
+    padding-block: .3rem;
+    border-block: 3px solid;
+    color: var(--accent);
+    font-weight: 700;
+    margin: 0;
+  }
+  .sequence li.writer { color: var(--change); border-block-style: dashed; }
+  .sequence li.wait { color: var(--math); border-block-style: double; }
+  .sequence li.done { color: var(--secondary); border-block-style: dotted; }
+  .sequence li[data-pending] {
+    color: var(--secondary);
+    border-color: transparent;
+  }
+  .sequence li[aria-current] {
+    background: var(--ink);
+    color: var(--surface);
+    border-color: var(--ink);
+  }
+  .status {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-block: .5rem;
+  }
+  .status svg {
+    width: 2.5rem;
+    fill: var(--surface);
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+  .shackle {
+    fill: none;
+    transform-origin: 11px 20px;
+    transform: rotate(-23deg);
+  }
+  .keyhole { stroke-width: 4; stroke-linecap: round; }
+  .lane[data-held] .shackle { transform: none; }
+  .lane[data-held] rect { fill: var(--ink); }
+  .lane[data-held] .keyhole { stroke: var(--surface); }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .shackle { transition: transform .18s ease-in-out; }
+  }
+  .copy {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding-block: .6rem;
+    border-block: var(--rule);
+  }
+  .copy strong { margin-inline-start: .35rem; font-family: var(--mono); }
+  .lane .q-result {
+    margin-block-start: .75rem;
+    color: var(--outcome);
+    border-color: var(--outcome);
+    font-weight: 700;
+  }
+  @container (width < 17rem) {
+    .sequence {
+      grid-template-columns: repeat(auto-fit, minmax(3.4rem, 1fr));
+    }
+    .status { flex-wrap: wrap; }
+  }
+  @media (forced-colors: active) {
+    .sequence li[aria-current] {
+      color: CanvasText;
+      background: Canvas;
+      outline: 3px solid CanvasText;
+      outline-offset: -3px;
+    }
+  }
+</style>

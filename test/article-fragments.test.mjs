@@ -67,6 +67,15 @@ const published = {
     ],
     controls: ['encoding', 'sequence'],
   },
+  'therac-25-software-quality': {
+    headings: ['sources'],
+    examples: [
+      'accelerator-path', 'treatment-modes', 'ready-display',
+      'shared-memory', 'one-processor', 'tyler-race', 'event-order',
+      'torque-snapshot', 'whole-command', 'deadline-test', 'runnable-path',
+      'late-reply', 'release-review',
+    ],
+  },
   'verify-email-senders': {
     headings: [
       'start-at-the-receiving-end', 'read-a-dns-answer',

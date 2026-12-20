@@ -63,7 +63,9 @@ package Authoring {
         :>> dimension = "topic";
         :>> choices = "digital-logic computer-arithmetic computer-systems
             storage internet-history email-security networks programming
-            algorithms machine-learning embedded-systems mathematics";
+            algorithms machine-learning embedded-systems mathematics
+            software-quality accident-analysis concurrency real-time
+            software-assurance";
     }
 
     metadata <V02> entryV02 : Facet
@@ -107,7 +109,7 @@ package Authoring {
         :>> dimension = "family";
         :>> choices = "circuit bit-grid truth-table timing register number-line
             derivation conversion byte-map byte-scale message evidence record
-            lookup plot flow map network matrix schematic";
+            lookup plot flow map network matrix schematic sequence schedule";
     }
 
     metadata <V09> entryV09 : Facet
@@ -180,6 +182,15 @@ package Authoring {
         :>> subjects = "email-security networks";
         :>> forms = "tutorial";
         :>> features = "prose figure listing navigation";
+    }
+
+    metadata <A07> entryA07 : ArticleProfile
+        about InterfaceBaseline::mandatory::softwareQuality {
+        :>> slug = "therac-25-software-quality";
+        :>> subjects = "software-quality embedded-systems programming
+            computer-systems";
+        :>> forms = "tutorial history";
+        :>> features = "prose figure listing table navigation";
     }
 
     metadata <F01> entryF01 : Focus

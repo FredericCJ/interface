@@ -62,7 +62,7 @@ test('all internal links and fragments resolve under the Pages base', () => {
 test('each story appears in the index, topics and RSS with a stable URL', () => {
   const feed = read('dist/rss.xml');
   const entries = pages.filter(page => page.startsWith('articles/'));
-  assert.ok(entries.length >= 2);
+  assert.ok(entries.length >= 7);
   assert.equal(feed.match(/<item>/g)?.length, entries.length);
   for (const page of entries) {
     const url = new URL(page.replace(/index\.html$/, ''), base);
@@ -70,8 +70,19 @@ test('each story appears in the index, topics and RSS with a stable URL', () => 
     assert.ok(read('dist/index.html').includes(href), page);
     assert.ok(read('dist/topics/index.html').includes(href), page);
     assert.ok(feed.includes('<link>' + url.href + '</link>'), page);
+    assert.ok(feed.includes('<guid isPermaLink="true">' + url.href
+      + '</guid>'), page);
     assert.ok(read('dist/' + page).includes('rel="canonical" href="' + url.href + '"'));
   }
+});
+
+test('the software quality investigation has a categorised feed item', () => {
+  const link = new URL('articles/therac-25-software-quality/', base);
+  const items = read('dist/rss.xml').match(/<item>.*?<\/item>/gs);
+  const item = items.find(item => item.includes('<link>' + link + '</link>'));
+  assert.ok(item);
+  assert.match(item, /<title>[^<]*Therac-25[^<]*<\/title>/);
+  assert.ok(item.includes('<category>Software quality</category>'));
 });
 
 test('each drive size preserves bytes and rounds only its TiB value', () => {

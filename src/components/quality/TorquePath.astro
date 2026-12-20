@@ -1,0 +1,144 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+import { commands, limited, signed } from '../../logic/quality/torque';
+const examples = Object.entries(commands).map(([name, pair]) => {
+  const { request, limit } = pair;
+  const output = limited(pair);
+  const curve = [
+    'M-100', limit, 'H', -limit, 'L', limit, -limit, 'H100',
+  ].join(' ');
+  return { name, request, limit, output, curve };
+});
+---
+<Panel id="torque-path" number={10} kind="static"
+  title="What does the limiter pass on?">
+  <p>All torques in N·m. On each curve the dot marks the requested
+    input and the resulting output.</p>
+  <div class="responses">
+    {examples.map(({ name, request, limit, output, curve }) =>
+      <div class="response">
+        <b class="origin">Command {name}</b>
+        <div class="flow">
+          <div>
+            Request <b>{signed(request)}</b>{' '}<br />
+            Limit <b>{limit}</b>
+          </div>
+          <svg viewBox="0 0 24 16" aria-hidden="true">
+            <path d="M0 8H21M15 2L21 8L15 14"/>
+          </svg>
+          <strong>Limiter</strong>
+          <svg viewBox="0 0 24 16" aria-hidden="true">
+            <path d="M0 8H21M15 2L21 8L15 14"/>
+          </svg>
+          <div>Output{' '}<br /><b class="torque">{signed(output)}</b></div>
+        </div>
+        <div class="graph" aria-hidden="true">
+          <div class="axis output">Output</div>
+          <div class="scale vertical">
+            <span>+80</span><span>0</span><span>−80</span>
+          </div>
+          <svg class="curve" viewBox="-100 -100 200 200">
+            <path class="grid" d="M-80 -100V100M80 -100V100
+              M-100 -80H100M-100 80H100"/>
+            <path d="M-100 0H100M0 100V-100"/>
+            <path class="projection"
+              d={`M${request} 100V${-output}H-100`}/>
+            <path class="line" d={curve}/>
+            <circle class="point" cx={request} cy={-output} r="5"/>
+          </svg>
+          <div class="scale horizontal">
+            <span>−80</span><span>0</span><span>+80</span>
+          </div>
+          <div class="axis input">Request</div>
+        </div>
+        <p>Between −{limit} and +{limit}, the output follows the request.
+          Outside that range, the output stays at the nearer limit.</p>
+      </div>
+    )}
+  </div>
+</Panel>
+<style>
+  .responses {
+    margin-block-start: 1rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--gap);
+  }
+  .response {
+    container-type: inline-size;
+    break-inside: avoid;
+    --command: var(--accent);
+  }
+  .response + .response { --command: var(--change); }
+  .origin {
+    display: block;
+    font-weight: 900;
+    color: var(--command);
+    border-block-end: .15rem solid;
+    padding-block-end: .25rem;
+  }
+  .flow {
+    margin-block: .65rem;
+    display: grid;
+    grid-template-columns: auto minmax(1rem, 2rem) auto minmax(1rem, 2rem) auto;
+    gap: .4rem;
+    align-items: center;
+    justify-content: center;
+  }
+  .flow svg { width: 100%; stroke: currentColor; fill: none; stroke-width: 2; }
+  .flow strong {
+    border: .13rem solid;
+    padding: .5rem;
+    text-align: center;
+  }
+  .flow > div { text-align: center; }
+  .flow b { color: var(--command); }
+  .flow .torque { color: var(--result); font-size: 1.25rem; }
+  .graph {
+    max-width: 18rem;
+    margin: .5rem auto 1rem;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: .2rem .5rem;
+  }
+  .axis { font-weight: 700; }
+  .output { grid-column: 1 / -1; }
+  .horizontal, .input { grid-column: 2; text-align: center; }
+  .scale { display: grid; align-items: center; line-height: 1.25; }
+  .vertical {
+    text-align: end;
+    grid-template-rows: 1fr 3fr 1fr;
+  }
+  .horizontal { grid-template-columns: 1fr 3fr 1fr; }
+  .curve {
+    width: 100%;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .grid { stroke: var(--rule-ink); stroke-width: .8; }
+  .projection { stroke-width: 1.8; stroke-dasharray: 5 3; }
+  .line { stroke: var(--command); stroke-width: 3; }
+  .point { fill: var(--command); stroke: var(--paper); }
+  @container (width < 22rem) {
+    .flow {
+      display: flex;
+      flex-flow: column;
+      gap: .25rem;
+    }
+    .flow svg { width: 1.3rem; height: 1.3rem; transform: rotate(90deg); }
+    .flow strong { padding: .2rem .5rem; }
+    .flow br { display: none; }
+    .flow b { margin-inline-end: .3rem; }
+    .flow .torque { margin-inline-start: .3rem; }
+  }
+  @container (width < 14rem) {
+    .graph { display: none; }
+  }
+  @media print {
+    .responses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .graph { max-width: 14rem; }
+  }
+</style>

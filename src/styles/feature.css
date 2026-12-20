@@ -219,7 +219,8 @@
   [data-figure=inspection] .figure-label .fallback { display: none; }
   [data-figure=inspection] .figure-label .inspection { display: inline; }
   .feature figure:is([data-ready],
-    :has(> button:not([hidden]), .transport:not([hidden]))) {
+    :has(> button:not([hidden]), .transport:not([hidden]),
+      [data-live]:not([hidden]))) {
     --inset: calc(var(--task-gap) + 1px);
     background: var(--surface);
     border: var(--rule);
@@ -241,7 +242,8 @@
     /* Put the task marker in the gutter. Keep every pixel of the text
        column for controls, long words and mathematical notation. */
     .feature figure:is([data-ready],
-      :has(> button:not([hidden]), .transport:not([hidden]))) {
+      :has(> button:not([hidden]), .transport:not([hidden]),
+        [data-live]:not([hidden]))) {
       position: relative;
       &::before {
         content: '';

@@ -10,6 +10,7 @@ import { chromium } from 'playwright-core';
 import { checkAdders } from './check-adders.mjs';
 import { checkMail } from './check-mail.mjs';
 import { checkNumbers } from './check-numbers.mjs';
+import { checkQuality, checkQualityFallback } from './check-quality.mjs';
 import { checkNavigation } from './check-navigation.mjs';
 import { measurePlates } from './check-plates.mjs';
 import { measureFigures } from './check-figure-briefs.mjs';
@@ -102,6 +103,7 @@ function compare(display, state, sizes, worst) {
   }
 }
 
+const quality = 'therac-25-software-quality';
 const examples = {
   // The narrow reading uses the wrapping plain-text annotation.
   'drive-capacity': ['#equivalent [data-unit=size] :is(mn, annotation):visible',
@@ -116,6 +118,8 @@ const examples = {
     '.widths button:text-is("LP64")'],
   'verify-email-senders': ['.proof [data-signature]', /^Valid$/, /^Invalid$/,
     '.proof button:text-is("Change the subject")'],
+  [quality]: ['#shared-memory [data-register=request]', /^A$/, /^B$/,
+    '#shared-memory button:text-is("Write B")'],
 };
 for (const id of Object.keys(examples)) {
   assert.ok(routes.includes('articles/' + id + '/'), id + ' not built');
@@ -136,8 +140,11 @@ async function search(page, check) {
   assert.deepEqual((await page.locator('#search li:visible a').evaluateAll(
     links => links.map(a => a.pathname.split('/').at(-2)))).sort(),
   ['a-number-in-bits', 'binary-adders']);
-  await page.locator('#query').fill('dkim');
   const hit = page.locator('#search li:visible a');
+  await page.locator('#query').fill('autosar');
+  assert.equal(await hit.getAttribute('href'),
+    '/interface/articles/' + quality + '/');
+  await page.locator('#query').fill('dkim');
   assert.match(await hit.innerText(), /Can I trust this email/);
   assert.ok(await hit.locator('.story-title svg').isVisible());
   await check('search');
@@ -150,11 +157,11 @@ async function search(page, check) {
 // Sample actual hit targets. A stretched pseudo-element would make the
 // whitespace between artwork and headline follow the link as well.
 async function storyTargets(page) {
-  const feature = page.locator('.hero a[href]');
+  const feature = page.locator('.hero[data-drawing=therac] a[href]');
   assert.equal(await feature.count(), 1);
   assert.equal(await feature.getAttribute('href'),
-    '/interface/articles/binary-adders/');
-  for (const selector of ['#question', '#action', '.carry-cover']) {
+    '/interface/articles/' + quality + '/');
+  for (const selector of ['#question', '#action', '.feature-cover']) {
     const target = feature.locator(selector);
     assert.ok(await target.isVisible());
     const events = await target.evaluate(el =>
@@ -175,7 +182,10 @@ async function storyTargets(page) {
       anchors,
     };
   }));
-  assert.ok(results.length);
+  const paths = results.map(result => result.href);
+  assert.deepEqual(paths.slice().sort(), routes
+    .filter(route => route.startsWith('articles/'))
+    .map(route => '/interface/' + route).sort());
   for (const result of results) {
     assert.match(result.href, /^\/interface\/articles\//);
     assert.deepEqual(result.anchors, [true, true, false, false]);
@@ -183,12 +193,15 @@ async function storyTargets(page) {
     assert.equal(result.stops, 1);
     assert.equal(result.cue, 'underline');
   }
-  const first = stories.first();
-  await first.scrollIntoViewIfNeeded();
-  const title = await first.locator('h3').innerText();
-  const named = first.getByRole('link', { name: title.trim() });
+  for (const story of await stories.all()) await checkStoryHits(story);
+}
+
+async function checkStoryHits(story) {
+  await story.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  const title = await story.locator('h3').innerText();
+  const named = story.getByRole('link', { name: title.trim() });
   assert.equal(await named.count(), 1);
-  const clickable = await first.evaluate(el => {
+  const clickable = await story.evaluate(el => {
     const link = el.querySelector('a');
     const hit = (x, y) =>
       document.elementFromPoint(x, y)?.closest('a') === link;
@@ -203,7 +216,7 @@ async function storyTargets(page) {
           image.top + image.height / 2);
     return [...targets, gap];
   });
-  assert.deepEqual(clickable, [true, true, false, false, false]);
+  assert.deepEqual(clickable, [true, true, false, false, false], title);
 }
 
 async function layouts(page, check) {
@@ -324,7 +337,8 @@ async function review(browser, base, display, theme) {
       });
       assert.equal(factor, 2, 'root text enlargement');
     }
-    const sample = examples[route.split('/')[1]];
+    const article = route.split('/')[1];
+    const sample = examples[article];
     const output = sample && page.locator(sample[0]);
     if (sample) {
       await output.filter({ hasText: sample[1] }).waitFor();
@@ -368,6 +382,7 @@ async function review(browser, base, display, theme) {
       }
     }
     await check('initial');
+    if (plain && article === quality) await checkQualityFallback(page);
     if (displays.includes(display)) {
       const reading = await page.evaluate(measureGeometry);
       frames.push({ id, theme, route, ...reading });
@@ -387,6 +402,14 @@ async function review(browser, base, display, theme) {
       await output.filter({ hasText: sample[2] }).waitFor();
       if (!forcedColors) await control.hover();
       await check('changed');
+      if (article === quality) {
+        const copy = page.locator('#shared-memory [data-register=copy]');
+        assert.equal(await copy.innerText(), 'A');
+        await page.locator('#shared-memory')
+          .getByRole('button', { name: 'Read again' }).press('Enter');
+        assert.equal(await copy.innerText(), 'B');
+        await check('refreshed copy');
+      }
       if (route === 'articles/plain-text-rfcs/') {
         assert.ok(await control.isChecked());
         const chars = page.getByRole('radio', { name: 'Characters' });
@@ -489,6 +512,7 @@ async function checkPrint(browser, base) {
   for (const route of routes) {
     await page.goto(base + route);
     await page.evaluate(() => document.fonts.ready);
+    if (route === 'articles/' + quality + '/') await checkQualityFallback(page);
     await checkBriefs(page, route, route + ' print');
     assert.deepEqual((await page.evaluate(measurePlates)).problems, [],
       route + ' print labels');
@@ -544,6 +568,7 @@ try {
     ['binary-adders', checkAdders],
     ['a-number-in-bits', checkNumbers],
     ['verify-email-senders', checkMail],
+    [quality, checkQuality],
   ]) {
     const page = await browser.newPage({ reducedMotion: 'reduce' });
     page.setDefaultTimeout(6000);

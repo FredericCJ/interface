@@ -1,0 +1,75 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+
+const cases = [
+  ['June 1985', 'Marietta', 'Unresolved'],
+  ['July 1985', 'Hamilton', 'Unresolved'],
+  ['Dec 1985 to Jan 1986', 'Yakima', 'Unresolved'],
+  ['March 1986', 'Tyler', 'Missed edit'],
+  ['April 1986', 'Tyler', 'Missed edit'],
+  ['Jan 1987', 'Yakima', 'Setup check'],
+];
+---
+<Panel id="accident-chronology" number={1} kind="static"
+  title="Which defect explains each exposure?">
+  <ol class="events">
+    {cases.map(([when, where, cause]) =>
+      <li data-cause={cause}>
+        <span>{when}</span>
+        <strong>{where}</strong>
+        <b>{cause}</b>
+      </li>
+    )}
+  </ol>
+  <p>The first Yakima date spans the treatment course. The precise
+    cause of each of the first three exposures remains uncertain.</p>
+</Panel>
+<style>
+  .events {
+    padding: 0;
+    margin: .75rem 0;
+    list-style: none;
+    line-height: 1.35;
+  }
+  .events li {
+    --mark: var(--secondary);
+    display: grid;
+    align-items: baseline;
+    grid-template-columns: 1.55fr 1fr 1.15fr;
+    gap: .25rem .65rem;
+    position: relative;
+    margin: 0;
+    padding: .55rem 0 .55rem 1.65rem;
+  }
+  .events li + li { border-top: var(--rule); }
+  .events li::before {
+    position: absolute;
+    content: '';
+    inset-inline-start: .2rem;
+    inset-block-start: .77rem;
+    width: .85rem;
+    aspect-ratio: 1;
+    border: .15rem solid var(--mark);
+    border-radius: 50%;
+  }
+  .events [data-cause="Missed edit"] { --mark: var(--math); }
+  .events [data-cause="Setup check"] { --mark: var(--change); }
+  .events [data-cause="Missed edit"]::before {
+    background: var(--mark);
+    border-radius: .08rem;
+  }
+  .events [data-cause="Setup check"]::before {
+    border-radius: 0;
+    transform: rotate(45deg);
+  }
+  .events b { color: var(--mark); }
+  @container (width < 28rem) {
+    .events li { grid-template-columns: 1fr 1.25fr; }
+    .events span { grid-column: 1 / -1; }
+  }
+  @container (width < 17rem) {
+    .events li { grid-template-columns: 1fr; }
+  }
+</style>

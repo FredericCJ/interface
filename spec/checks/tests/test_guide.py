@@ -38,7 +38,8 @@ class GuideTests(unittest.TestCase):
     def test_articles_keep_their_own_requirements(self):
         for slug, family in [('drive-capacity', 'CAP'), ('plain-text-rfcs', 'RFC'),
                              ('binary-adders', 'ADD'), ('a-number-in-bits', 'NUM'),
-                             ('c-data-models', 'ABI'), ('verify-email-senders', 'MAIL')]:
+                             ('c-data-models', 'ABI'), ('verify-email-senders', 'MAIL'),
+                             ('therac-25-software-quality', 'SWQ')]:
             report = self.book.resolve(slug)
             rules = {r['ID'] for r in report['requirements']}
             self.assertEqual({rule.split('-')[1] for rule in rules
@@ -48,6 +49,37 @@ class GuideTests(unittest.TestCase):
                 slug, feature=['navigation'])))
         panel = self.book.resolve('drive-capacity', 'drive-readings')
         self.assertIn('IF-TYP-05', {r['ID'] for r in panel['requirements']})
+
+    def test_software_quality_topics_stay_with_their_panels(self):
+        slug = 'therac-25-software-quality'
+        article = self.book.resolve(slug)
+        self.assertEqual(len(article['briefs']), 18)
+        self.assertEqual(len(article['sections']), 16)
+        self.assertEqual({r['ID'] for r in article['requirements']
+                          if r['Verification'] == 'IV-SWQ'},
+                         {f'IF-SWQ-{number:02}' for number in range(1, 11)})
+        self.assertTrue({f'D{i}' for i in range(75, 85)} <= ids(article, 'readings'))
+        for figure, practice, source, unrelated in [
+                ('tyler-race', 'P103', 'D75', 'P106'),
+                ('shared-memory', 'P104', 'D78', 'P058'),
+                ('torque-snapshot', 'P105', 'D78', 'P107'),
+                ('deadline-test', 'P106', 'D81', 'P103'),
+                ('runnable-path', 'P107', 'D79', 'P105'),
+                ('late-reply', 'P108', 'D84', 'P103')]:
+            with self.subTest(figure=figure):
+                report = self.book.resolve(slug, figure)
+                self.assertIn(practice, ids(report))
+                self.assertIn(source, ids(report, 'readings'))
+                self.assertNotIn(unrelated, ids(report))
+        # Event order and task schedules are independent of signal clocks.
+        for figure in ['one-processor', 'tyler-race', 'event-order',
+                       'whole-command', 'deadline-test']:
+            self.assertFalse({'P065', 'P066', 'P067', 'P099'} &
+                             ids(self.book.resolve(slug, figure)), figure)
+        proposal = self.book.resolve(topic=['software-quality'])
+        self.assertIn('P109', ids(proposal))
+        self.assertFalse(any(r['Verification'] == 'IV-SWQ'
+                             for r in proposal['requirements']))
 
     def test_comments_cannot_supply_a_reading(self):
         commented = '/*\n    metadata <D01> sample : Digest\n*/'

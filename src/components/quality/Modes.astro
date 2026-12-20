@@ -1,0 +1,186 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+import Transport from '../adders/Transport.astro';
+import { headFrame, heads } from '../../logic/quality/beam';
+
+const solved = headFrame(heads.length - 1);
+---
+<Panel id="treatment-modes" number={3} kind="trace"
+  title="Which treatment still uses electrons beyond the turntable?"
+  example="Two treatment modes"
+  hint="Choose Trace from start. Compare the paths at the target and magnets.">
+  <div class="modes">
+    {[false, true].map(xray =>
+      <div class="mode">
+        <b>{xray ? 'X-ray mode' : 'Electron mode'}</b>
+        <div>{xray ? 'Higher' : 'Lower'} electron current</div>
+        <div class="head">
+          <svg viewBox="0 0 200 232" role="img" aria-label={xray
+            ? 'Electrons meet a metal target. X-rays pass through a '
+              + 'flattening filter and an ion chamber.'
+            : 'Magnets steer an electron beam from side to side. The beam '
+              + 'passes through an ion chamber.'}>
+            <g stroke="var(--ink)" fill="var(--highlight)" stroke-width="2">
+              <!-- The same inlet and turntable height in both cutaways. -->
+              <path d="M58 12H88V45H66L58 37ZM142 12H112V45H134L142 37Z" />
+              <path d="M66 21H80M66 31H80M120 21H134M120 31H134" />
+              <path d="M22 58H70V71H35V122H27V71H22Z
+                M178 58H130V71H165V122H173V71H178Z" />
+              {xray ? <>
+                <rect x="62" y="73" width="76" height="14"
+                  rx="3" class="target" />
+                <path class="filter" d="M52 143Q82 139 100 102
+                  Q118 139 148 143V148H52Z" />
+              </> : [false, true].map(reflect =>
+                <g transform={reflect ? 'translate(200) scale(-1 1)' : ''}>
+                  <path class="magnet" d="M44 61H78L87 70V94L78 103H44Z" />
+                  <path d="M50 56V108H58V56ZM65 56V108H73V56Z" />
+                </g>
+              )}
+              <g>
+                <rect x="31" y="165" width="138" height="18" rx="3"
+                  fill="var(--paper)" />
+                <path stroke-width="1.5" d="M36 171H164M36 177H164" />
+              </g>
+              <path class="leaders" fill="none"
+                d={`M${xray ? 138 : 156} 80H200M169 174H200`} />
+              {xray && <path class="leaders" d="M120 133H200" />}
+            </g>
+            <path data-entry d={`M100 4V${solved.entry}`} />
+            <path class="entry-arrow" d="M92 32l8 14 8-14Z" />
+            {xray ? solved.photons.map(x =>
+              <path data-photon d={`M100 80L${x} ${solved.y}`} />
+            ) : <>
+              <path data-scan d={`M100 80L${solved.scan} ${solved.y}`} />
+              <path data-sweep fill="none" stroke="var(--accent)"
+                stroke-width="3" d="M26 222Q100 238 174 222m-10-5 10 5-8 8" />
+            </>}
+          </svg>
+          <div class="labels">
+            <span>{xray ? 'Metal target' : 'Scan magnets'}</span>
+            {xray && <span>Flattening filter</span>}
+            <span>Ion chamber</span>
+          </div>
+        </div>
+        <strong class:list={{ photons: xray }}>
+          {xray ? 'X-rays' : 'Electrons'}
+        </strong>
+      </div>
+    )}
+  </div>
+  <p>Solid lines trace electrons. Dashes trace X-rays. The curved arrow
+    marks the scan. The striped bars are ion chambers.</p>
+  <div class="q-controls" data-live hidden>
+    <Transport label="Compare both treatment paths" />
+    <button type="button" data-reset>Reset</button>
+  </div>
+  <p class="q-result" role="status" aria-atomic="true" data-live hidden>
+    {heads.at(-1)}
+  </p>
+  <ol class="q-steps q-fallback">
+    {heads.slice(1).map(note => <li>{note}</li>)}
+  </ol>
+</Panel>
+<script>
+  import { headFrame, heads } from '../../logic/quality/beam';
+  import { player } from '../adders/player';
+
+  const root = document.querySelector<HTMLElement>('#treatment-modes');
+  if (root) {
+    const input = root.querySelectorAll('[data-entry]');
+    const arrows = root.querySelectorAll<SVGPathElement>('.entry-arrow');
+    const scan = root.querySelector('[data-scan]')!;
+    const sweep = root.querySelector<SVGPathElement>('[data-sweep]')!;
+    const rays = root.querySelectorAll('[data-photon]');
+    const note = root.querySelector<HTMLElement>('[role=status]')!;
+    const playback = player(root, heads.length - 1, step => {
+      note.textContent = heads[step];
+    }, 2300, time => {
+      const state = headFrame(time);
+      input.forEach(line => line.setAttribute('d', `M100 4V${state.entry}`));
+      for (const arrow of arrows) {
+        arrow.style.visibility = state.entry >= 46 ? 'visible' : 'hidden';
+      }
+      const path = (x: number) => `M100 80L${x} ${state.y}`;
+      scan.setAttribute('d', path(state.scan));
+      rays.forEach((ray, i) => ray.setAttribute('d', path(state.photons[i])));
+      sweep.style.visibility = time === heads.length - 1 ? 'visible' : 'hidden';
+    });
+    root.querySelector<HTMLButtonElement>('[data-reset]')!.onclick =
+      () => playback.reset();
+    root.dataset.enhanced = '';
+    for (const el of root.querySelectorAll<HTMLElement>('[data-live]')) {
+      el.hidden = false;
+    }
+  }
+</script>
+<style>
+  .modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .25rem 1rem;
+    max-inline-size: 55rem;
+    margin: 1.25rem auto;
+    text-align: center;
+  }
+  .mode {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    align-items: center;
+    min-inline-size: 0;
+  }
+  .mode > b { font-size: 1.15rem; line-height: 1.25; }
+  .mode > strong { color: var(--accent); }
+  .mode > strong.photons { color: var(--change); }
+  .mode svg { display: block; width: 100%; }
+  .head { min-inline-size: 0; }
+  .target, .filter {
+    fill: light-dark(#ffe0bc, #452b1c);
+    stroke: var(--change);
+  }
+  .magnet { fill: light-dark(#bce6dc, #19413d); stroke: var(--result); }
+  [data-entry], [data-scan] {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 4;
+  }
+  .entry-arrow { fill: var(--accent); }
+  [data-photon] {
+    fill: none;
+    stroke: var(--change);
+    stroke-width: 3;
+    stroke-dasharray: 7 4;
+  }
+  .leaders { display: none; }
+  .labels { font-weight: 700; }
+  .labels span { display: block; }
+  @container (width >= 42rem) {
+    .head {
+      display: grid;
+      grid-template-columns: 1fr 8rem;
+      gap: .4rem;
+    }
+    .leaders { display: block; }
+    .labels { position: relative; text-align: start; line-height: 1.2; }
+    .labels span { position: absolute; transform: translateY(-50%); }
+    .labels span:first-child { top: calc(80 / 232 * 100%); }
+    .labels span:nth-child(2) { top: calc(133 / 232 * 100%); }
+    .labels span:last-child { top: calc(174 / 232 * 100%); }
+  }
+  @container (width < 42rem) {
+    .head { display: contents; }
+    .mode { grid-row: span 5; }
+    .mode svg { max-width: 13rem; justify-self: center; }
+    .labels { grid-row: 5; align-self: start; }
+  }
+  @container (width < 15rem) {
+    .modes { grid-template-columns: minmax(0, 1fr); row-gap: .5rem; }
+    .mode + .mode { margin-top: 1rem; }
+  }
+  @media print, (forced-colors: active) {
+    .target, .filter, .magnet { fill: var(--paper); }
+  }
+</style>

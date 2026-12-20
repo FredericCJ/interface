@@ -101,7 +101,7 @@ export function measureContrast() {
         el.matches('.skip:not(:focus), .sr-only')) continue;
     const style = getComputedStyle(el);
     if (el instanceof SVGElement) {
-      if (el.matches('.carry-cover, .chip')) {
+      if (el.matches('.feature-cover, .carry-cover, .chip')) {
         const swatch = name => {
           const hex = style.getPropertyValue('--' + name).trim();
           if (!/^#[0-9a-f]{6}$/i.test(hex)) throw Error('Missing ' + name);
@@ -126,8 +126,22 @@ export function measureContrast() {
           ? svgPaint(getComputedStyle(shape), 'fill') : clear;
         check(el, 'text', svgPaint(style, 'fill'), el, back);
       } else if (el instanceof SVGGeometryElement
-          && !el.closest('.drawing, .carry-cover')
-          && el.closest('button, a, .board, .trace')) {
+          && !el.closest('.drawing, .feature-cover, .carry-cover')
+          && el.closest('button, a, .board, .trace, .quality-panel')) {
+        // The two beam paths cross over a strip of paper. The visible
+        // mark there is the beam on that strip. Dots have a paper halo.
+        if (el.matches('#accelerator-path path[data-gap]')) {
+          const beam = el.parentElement.querySelector('[data-stage]');
+          check(beam, 'beam on gap', svgPaint(getComputedStyle(beam), 'stroke'),
+            beam, svgPaint(style, 'stroke'));
+          continue;
+        }
+        if (el.matches('#accelerator-path [data-marker], ' +
+            '#torque-path .point')) {
+          check(el, 'dot on halo', svgPaint(style, 'fill'), el,
+            svgPaint(style, 'stroke'));
+          continue;
+        }
         const mark = style.stroke === 'none' ? 'fill' : 'stroke';
         const paint = svgPaint(style, mark);
         check(el, mark, paint);

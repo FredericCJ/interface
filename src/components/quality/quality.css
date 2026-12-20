@@ -1,0 +1,84 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.prose .quality-panel {
+  display: block;
+  container-type: inline-size;
+  max-inline-size: 64rem;
+  font: 400 1rem/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.quality-panel > :where(p, figcaption) { max-inline-size: 40em; }
+.quality-panel table { max-inline-size: 56rem; margin-inline: auto; }
+.quality-panel > :where(.q-result, .q-fallback, .transport, .q-controls,
+  .q-steps, .q-grid, .q-legend) { margin-block: 1rem; }
+.quality-panel :where(code, samp, kbd) { font-size: 1em; }
+.quality-panel :where(.q-controls, .q-legend) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.quality-panel :where(.q-controls, .q-legend, .transport) > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.quality-panel :where(button, select):not(.transport *) {
+  padding: .4em .7em;
+  max-inline-size: 100%;
+  min-inline-size: var(--target);
+  font: 700 1rem/1.3 var(--sans);
+  color: var(--accent);
+  background: var(--paper);
+  border: 1px solid;
+  border-radius: var(--radius);
+}
+.quality-panel :where(button[aria-pressed=true], .primary):not(.transport *) {
+  color: var(--paper);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.quality-panel button:enabled:hover { text-decoration: underline; }
+.quality-panel .q-result {
+  border-inline-start: .22rem solid var(--result);
+  padding-inline-start: .8rem;
+  max-inline-size: 40em;
+}
+.quality-panel .q-grid, .quality-panel .q-steps {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.quality-panel .q-steps {
+  grid-template-columns: 1fr;
+  padding-inline-start: 1.6em;
+  column-gap: 2.6rem;
+}
+.quality-panel .q-steps li { margin: 0; }
+.quality-panel .q-steps li::marker { color: var(--subject); font-weight: 900; }
+@container (min-width: 36rem) {
+  .quality-panel .q-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (width < 15rem) {
+  .quality-panel .transport label { flex-wrap: wrap; }
+  .quality-panel .transport button { max-width: 100%; }
+}
+@media screen {
+  .quality-panel .q-print,
+  .quality-panel[data-enhanced] .q-fallback { display: none; }
+}
+@media (forced-colors: active) {
+  .quality-panel button[aria-pressed=true] {
+    color: ButtonText;
+    background: ButtonFace;
+    border: 4px double ButtonText;
+  }
+}
+@media print {
+  .quality-panel [data-live], .quality-panel .q-controls,
+  .quality-panel .transport { display: none !important; }
+  .quality-panel :is(li, tr, .q-result) { break-inside: avoid; }
+}

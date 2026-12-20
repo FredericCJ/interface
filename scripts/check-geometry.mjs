@@ -162,6 +162,7 @@ export function measureGeometry() {
     if (!rect.width && el.matches('table')) continue;
     const parent = box(el.parentElement);
     const cap = el.matches('.experiment, .timing') ? 84 :
+      el.matches('.quality-panel') ? 64 :
       el.matches('.column-demo') ? 30 :
       el.matches('.capacity, .page-break') ? 32 :
       el.matches('.mail-lab.challenge') ? 36 :
@@ -206,6 +207,7 @@ const drive = 'articles/drive-capacity/';
 const adders = 'articles/binary-adders/';
 const numbers = 'articles/a-number-in-bits/';
 const rfcs = 'articles/plain-text-rfcs/';
+const quality = 'articles/therac-25-software-quality/';
 
 async function settle() {
   await document.fonts.ready;
@@ -376,7 +378,7 @@ async function checkCompositionBoundaries(browser, base, ref, collect) {
     const [width, height] = sample.screen;
     const screen = { width, height };
     const reserve = id === '27-full';
-    const paths = [drive, adders, rfcs];
+    const paths = [drive, adders, rfcs, quality];
     let bar = sample.viewport[0] - sample.usable;
     if (reserve) {
       const viewport = { width: 1363, height: 936 };

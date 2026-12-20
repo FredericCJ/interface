@@ -1,0 +1,145 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { consoleReading, display } from '../../logic/quality/tyler';
+import Transport from '../adders/Transport.astro';
+import Panel from './Panel.astro';
+
+const last = consoleReading(display.length - 1);
+---
+<Panel id="ready-display" number={4} kind="trace"
+  title="What changed with the correction?"
+  example="The console and the machine"
+  hint="Trace from start. When the target catches up with the screen,
+    has the beam current preset changed?">
+  <div class="views-of-setup">
+    <div class="terminal">
+      <b>Console</b>
+      <div class="glass">
+        <span>Treatment</span>
+        <strong data-mode>{last.mode}</strong>
+        <span data-message>{last.status}</span>
+      </div>
+    </div>
+    <div class="mechanism">
+      <b>Machine</b>
+      <div class="head">
+        <svg viewBox="0 0 220 100" aria-hidden="true" fill="none"
+          stroke="currentColor" stroke-width="2">
+          <g stroke="var(--secondary)">
+            <path d="M81 6h58v15l-12 12H93L81 21z M81 21h58" />
+            <path d="M100 33v7h20v-7 M90 11h40v5H90z" />
+            <path d="M35 48H15v32h20 M185 48h20v32h-20" />
+          </g>
+          <path d="M110 40v60" stroke="var(--accent)" stroke-dasharray="5 4"/>
+          <g data-target={last.target} stroke="var(--change)">
+            <rect x="80" y="55" width="60" height="18" rx="2"
+              fill="var(--surface)" />
+            <path d="M81 64l8-8m-8 16 16-16m-8 16 16-16m-8 16 16-16
+              m-8 16 16-16m-8 16 16-16m-8 16 16-16m-8 16 10-10m-2 10 2-2" />
+          </g>
+        </svg>
+        <div class="settings">
+          <div>Beam current preset <strong>{last.preset}</strong></div>
+          <div>X-ray target <strong data-position>{last.target}</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="key">Reconstruction without recorded timings. The dashed line
+    marks the beam axis. The beam is off during setup.</p>
+  <Transport label="Trace the correction at Tyler" />
+  <p class="q-result" data-live hidden role="status" aria-atomic="true">
+    {last.note}
+  </p>
+  <ol class="q-steps q-fallback" start="0">
+    {display.map(state => <li>{state.note}</li>)}
+  </ol>
+</Panel>
+<script>
+  import { consoleReading, display } from '../../logic/quality/tyler';
+  import { player } from '../adders/player';
+
+  const panel = document.getElementById('ready-display')!;
+  const screen = panel.querySelector('[data-mode]')!;
+  const message = panel.querySelector('[data-message]')!;
+  const position = panel.querySelector('[data-position]')!;
+  const target = panel.querySelector<SVGGElement>('[data-target]')!;
+  const result = panel.querySelector<HTMLElement>('[role=status]')!;
+  player(panel, display.length - 1, (step, forward, printing) => {
+    const state = consoleReading(step);
+    screen.textContent = state.mode;
+    message.textContent = state.status;
+    position.textContent = state.target;
+    target.classList.toggle('moving', forward && !printing);
+    target.dataset.target = state.target;
+    result.textContent = state.note;
+  }, 2700);
+  result.hidden = false;
+  panel.dataset.enhanced = '';
+</script>
+<style>
+  .views-of-setup {
+    display: grid;
+    gap: 1rem;
+    margin-block: 1rem .5rem;
+    break-inside: avoid;
+  }
+  .terminal, .mechanism {
+    display: flex;
+    flex-direction: column;
+  }
+  .glass, .head {
+    margin-top: .35rem;
+    flex: 1;
+    min-block-size: 9rem;
+    padding: .65rem;
+    border: .12rem solid var(--secondary);
+    display: grid;
+    align-content: center;
+  }
+  .glass {
+    border: .45rem double var(--secondary);
+    border-radius: .9rem;
+    background: var(--highlight);
+    color: var(--result);
+    font: 600 1rem/1.45 var(--mono);
+    text-align: center;
+  }
+  .glass strong { font-size: 1.2rem; }
+  .glass [data-message] {
+    margin-block-start: .5rem;
+    border-top: 1px dashed currentColor;
+    padding-top: .5rem;
+  }
+  .head {
+    border-radius: var(--radius);
+    gap: .6rem;
+    align-items: center;
+  }
+  .head svg { width: min(100%, 14rem); justify-self: center; }
+  [data-target="Out"] { transform: translateX(59px); }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .moving { transition: transform .4s ease-in-out; }
+  }
+  .settings { display: grid; gap: .4rem 1rem; }
+  .settings strong { display: block; color: var(--change); }
+  .key { color: var(--secondary); }
+  @container (min-width: 15rem) {
+    .glass { padding: .75rem 1.5rem; }
+    .settings { grid-template-columns: 1fr 1fr; }
+  }
+  @container (min-width: 27rem) {
+    .views-of-setup { grid-template-columns: 2fr 3fr; }
+    .head { grid-template-columns: 1fr 1fr; }
+    .settings { grid-template-columns: 1fr; }
+  }
+  @container (min-width: 49rem) {
+    .head { grid-template-columns: 3fr 4fr; }
+    .settings { grid-template-columns: 1fr 1fr; }
+  }
+  @container (width < 14rem) {
+    .glass, .head { padding-inline: .25rem; }
+    .glass strong { font-size: 1rem; }
+  }
+</style>

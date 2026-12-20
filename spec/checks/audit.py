@@ -48,8 +48,8 @@ text = "\n".join(model.values())
 reqs = rows("Requirements.csv")
 plan = rows("Verification.csv")
 sources = read("Sources.md")
-check(len(model) == 19, "Unexpected model file count")
-check(len(reqs) == 171 and len(plan) == 24, "Review baseline counts")
+check(len(model) == 20, "Unexpected model file count")
+check(len(reqs) == 181 and len(plan) == 25, "Review baseline counts")
 ids = [r["ID"] for r in reqs]
 check(len(set(ids)) == len(ids), "Duplicate requirement ID")
 check(Counter(re.findall(r"requirement <'(IF-[A-Z]+-\d+)'>", text)) == Counter(ids),
@@ -58,7 +58,7 @@ check(Counter(re.findall(r"verify ([\w:.]+);", text)) ==
       Counter(r["Qualified usage"] for r in reqs), "Verification coverage")
 check(Counter(i for v in plan for i in v["Requirements"].split()) == Counter(ids),
       "Verification plan coverage")
-check(Counter(r["Level"] for r in reqs) == {"Mandatory": 165, "Advisory": 6}, "Levels")
+check(Counter(r["Level"] for r in reqs) == {"Mandatory": 175, "Advisory": 6}, "Levels")
 seen = set()
 for r in reqs:
     leaf = r["Qualified usage"].split(".")[-1]
@@ -96,7 +96,7 @@ check({"D-SCOPE", "D-OBJ", "D-MODE"} <= seen, "Visual design scope")
 references = re.findall(r"metadata <(R\d+)> \w+ : DesignReference", text)
 check(Counter(references) == Counter(f"R{i:02d}" for i in range(1, 31)),
       "Design reference coverage")
-check({f"U{i:02d}" for i in range(1, 13)} <= seen, "Author request coverage")
+check({f"U{i:02d}" for i in range(1, 15)} <= seen, "Author request coverage")
 
 check({"DAAS-" + key for key in "MCFLSV"} <= seen, "Course coverage")
 
@@ -140,22 +140,22 @@ for exp in ["informativeTextContrast >= 7.0", "essentialNonTextContrast >= 3.0",
             "reflowTestWidthCssPx == 320", "textResizeTestPercent == 200",
             "lineHeightFactor == 1.5", "paragraphFactor == 2.0", "letterEm == 0.12", "wordEm == 0.16"]:
     check(exp in text, exp)
-print("PASS | 171 leaf IDs | 24 verification cases | 26 directive rules | 10 profiles | 4 scale pairs")
+print("PASS | 181 leaf IDs | 25 verification cases | 26 directive rules | 10 profiles | 4 scale pairs")
 
 # Every annotation is read from the model, including its primary target.
 book = Catalogue()
-check(set(book.readings) == {f'D{i:02}' for i in range(1, 75)},
+check(set(book.readings) == {f'D{i:02}' for i in range(1, 85)},
       'Incomplete reading inventory')
-practices = {*range(1, 36), *range(41, 74), *range(81, 103)}
+practices = {*range(1, 36), *range(41, 74), *range(81, 110)}
 check(set(book.practices) == {f'P{i:03}' for i in practices},
       'Incomplete practice inventory')
 # Keep the baseline minimums. The HTML tests compare the exact article,
 # heading and figure inventories, including any additions, after each build.
-check(len(book.articles) == 6 and len(book.panels) >= 32
-      and len(book.sections) >= 47
+check(len(book.articles) == 7 and len(book.panels) >= 50
+      and len(book.sections) >= 63
       and {slug for slug, _ in book.sections} == book.articles.keys(),
       'Review article, section and figure coverage')
-check({r for r in ids if r.split('-')[1] in {'CAP','RFC','ADD','NUM','ABI','MAIL'}}
+check({r for r in ids if r.split('-')[1] in {'CAP','RFC','ADD','NUM','ABI','MAIL','SWQ'}}
       == set(book.owners), 'Incomplete article-specific coverage')
-print(f"PASS | 74 readings | {len(book.practices)} editorial practices | "
-      f"6 articles | {len(book.sections)} sections | {len(book.panels)} briefs")
+print(f"PASS | 84 readings | {len(book.practices)} editorial practices | "
+      f"7 articles | {len(book.sections)} sections | {len(book.panels)} briefs")

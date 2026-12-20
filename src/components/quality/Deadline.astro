@@ -1,0 +1,220 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import Panel from './Panel.astro';
+import Transport from '../adders/Transport.astro';
+import {
+  duration, jobs, reading, schedules,
+} from '../../logic/quality/schedule';
+
+const ticks = Array.from({ length: duration + 1 }, (_, i) => i);
+const deadline = jobs.H.deadline;
+const solved = reading(duration);
+---
+<Panel number={13} id="deadline-test" kind="trace"
+  title="Can an unrelated task make H miss its deadline?"
+  example="Three schedules on one core"
+  hint="M arrives at 2 ms. Who runs next? Move the slider to 2 ms and compare the three rows.">
+  <div class="q-legend">
+    <b>Base priorities</b>
+    <span data-job="L">L · low</span>
+    <span data-job="M">M · medium</span>
+    <span data-job="H">H · high</span>
+  </div>
+  <div class="schedules" style={`--due:${deadline / duration}`}>
+    <div class="axis">
+      <strong>Time (ms)</strong>
+      <span>H due at {deadline} ms</span>
+      <div class="ruler" aria-hidden="true">
+        {ticks.map(ms =>
+          <b class:list={{ due: ms === deadline, minor: ms % 3 !== 0 }}
+            style={`--start:${ms / duration}`}>{ms}</b>
+        )}
+      </div>
+    </div>
+    {schedules.map(({ policy, label, bars, intervals, result }) =>
+      <div class="schedule" data-policy={policy}>
+        <div class="row-label">
+          <strong>{label}</strong>
+          <span class="running" data-solved={result}>
+            <span data-running>{result}</span>
+          </span>
+        </div>
+        <div class="track" role="img"
+          aria-label={`Task intervals in milliseconds. ${intervals}.`}>
+          {bars.map(({ start, end, task }) =>
+            <b data-job={task}
+              style={`--start:${start / duration};--span:${(end - start) / duration}`}>
+              <span>{task}</span>
+            </b>
+          )}
+          <div class="needle" hidden data-live></div>
+        </div>
+        <span class="intervals" aria-hidden="true">{intervals} ms</span>
+      </div>
+    )}
+  </div>
+  <div class="q-controls" hidden data-live>
+    <label class="seek">
+      <b data-time>{duration} ms</b>
+      <input type="range" min="0" max={duration} value={duration}
+        step="1" aria-label="Time in milliseconds" />
+    </label>
+    <button type="button" data-reset>Reset time</button>
+  </div>
+  <Transport label="Compare the schedules in millisecond steps" />
+  <p class="q-result" role="status" aria-atomic="true">
+    <b data-event>{duration} ms.</b>{' '}
+    <span data-note>{solved.note}</span>
+  </p>
+  <p class="q-fallback">
+    At 1 ms H blocks on either mutex. With inheritance L now takes H’s
+    priority. Under the immediate ceiling L has run at that priority since
+    0 ms and H has yet to start. At 2 ms M can interrupt L only in the
+    first row. That costs H four milliseconds.
+  </p>
+</Panel>
+<script>
+  import { player } from '../adders/player';
+  import { duration, reading } from '../../logic/quality/schedule';
+
+  const root = document.getElementById('deadline-test');
+  if (root) {
+    const slider = root.querySelector('input')!;
+    const time = root.querySelector('[data-time]')!;
+    const event = root.querySelector('[data-event]')!;
+    const note = root.querySelector('[data-note]')!;
+    const runs = root.querySelectorAll('[data-running]');
+    const trace = player(root, duration, ms => {
+      const frame = reading(ms);
+      runs.forEach((span, i) => span.textContent = frame.running[i]);
+      slider.value = String(ms);
+      slider.setAttribute('aria-valuetext', ms + ' ms');
+      time.textContent = ms + ' ms';
+      event.textContent = ms + ' ms.';
+      note.textContent = frame.note;
+    }, 1700, position => {
+      root.style.setProperty('--instant', String(position / duration));
+    });
+    slider.oninput = () => trace.seek(Number(slider.value));
+    root.querySelector('button[data-reset]')!.addEventListener('click',
+      () => trace.reset());
+    root.querySelectorAll<HTMLElement>('[data-live]')
+      .forEach(el => el.hidden = false);
+    root.dataset.enhanced = '';
+  }
+</script>
+<style>
+  [data-job=L] { --task-ink: var(--accent); }
+  [data-job=M] { --task-ink: var(--math); }
+  [data-job=H] { --task-ink: var(--result); }
+  .q-legend span { color: var(--task-ink); font-weight: 700; }
+  .q-legend { column-gap: 1.4rem; }
+  /* Leave half a marker at either end of the shared scale. */
+  .schedules { --extent: calc(100% - 1.2rem); margin-block: 1rem; }
+  .ruler b, .track b { left: calc(.6rem + var(--start) * var(--extent)); }
+  .axis, .row-label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .15rem .8rem;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .axis span, .due { color: var(--change); font-weight: 900; }
+  .ruler {
+    position: relative;
+    width: 100%;
+    height: 2.35em;
+    border-bottom: var(--rule);
+  }
+  .ruler b {
+    position: absolute;
+    transform: translateX(-50%);
+    font-family: var(--mono);
+    text-align: center;
+  }
+  .ruler b::after {
+    content: '';
+    display: block;
+    width: 1px;
+    margin-inline: auto;
+    height: .8em;
+    background: currentColor;
+  }
+  .ruler .due::after { width: 4px; }
+  .schedule { margin-top: .6rem; break-inside: avoid; }
+  .running { display: grid; color: var(--secondary); }
+  .running::after {
+    /* Keep the time controls still while the labels change. */
+    content: attr(data-solved);
+    visibility: hidden;
+  }
+  .running span, .running::after { grid-area: 1 / 1; }
+  .track {
+    position: relative;
+    height: 3.4rem;
+    margin-block-start: .2rem;
+  }
+  .track b {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    width: calc(var(--span) * var(--extent));
+    height: 2.15rem;
+    font: 700 1rem/1.45 var(--mono);
+    color: var(--surface);
+    background: var(--task-ink);
+    border-inline: 1px solid var(--surface);
+  }
+  /* Separate time and deadline marks from the text on the bars. */
+  .track::after {
+    content: '';
+    position: absolute;
+    top: 2.15rem;
+    left: calc(.6rem + var(--due) * var(--extent));
+    border-left: 3px dashed var(--change);
+    height: 1rem;
+  }
+  .needle {
+    position: absolute;
+    left: calc(.6rem + var(--instant) * var(--extent));
+    top: 2.15rem;
+    transform: translateX(-50%);
+    border-inline: .45rem solid transparent;
+    border-bottom: .65rem solid var(--ink);
+    z-index: 1;
+  }
+  .seek {
+    display: flex;
+    gap: .65rem;
+    flex: 1 1 13rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .seek input {
+    min-width: 0;
+    flex: 1 1 6rem;
+    min-height: var(--target);
+    margin: 0;
+  }
+  .intervals { display: none; }
+  @container (width < 17rem) {
+    .ruler b.minor { display: none; }
+    .intervals { display: block; }
+  }
+  @container (width < 12rem) {
+    .track b span { display: none; }
+    .track b[data-job=M] { border-block: .3rem solid var(--surface); }
+    .track b[data-job=L] { border-block: .5rem solid var(--surface); }
+  }
+  @media print, (forced-colors: active) {
+    .track b {
+      color: var(--ink);
+      background: var(--surface);
+      border: 2px solid;
+    }
+    .track b[data-job=M] { border-style: dashed; }
+    .track b[data-job=H] { border-style: double; border-width: 4px; }
+    .needle { forced-color-adjust: none; }
+  }
+</style>
