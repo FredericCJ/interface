@@ -14,7 +14,7 @@ const equation = `<math><semantics><mrow>
 </semantics></math>`;
 ---
 <figure id="word-inspector" class="lab floating" data-figure="live"
-  aria-label="IEEE 754 word inspector">
+  data-example="IEEE 754 fields" aria-label="IEEE 754 word inspector">
   <figcaption>
     <FigureLabel /> <span class="fig-id">03</span> Floating-point fields
   </figcaption>
@@ -58,11 +58,13 @@ const equation = `<math><semantics><mrow>
       </div>
     </div>)}
   </div>
-  <div class="explanation" role="status" aria-atomic="true">
-    Decoded word{' '}
-    <span data-word>binary32 · 0x{first.hex}</span>
-    <strong data-result>{first.headline}</strong>
-    <span data-info>{first.detail}</span>
+  <div class="explanation">
+    <div role="status" aria-atomic="true">
+      Decoded word{' '}
+      <span data-word>binary32 · 0x{first.hex}</span>
+      <strong data-result>{first.headline}</strong>
+      <span data-info>{first.detail}</span>
+    </div>
     <div class="calculation-band" data-equation set:html={equation} />
     <div class="calculation-band" data-factors hidden>
       Binary significand <code data-binary></code>
@@ -148,6 +150,7 @@ const equation = `<math><semantics><mrow>
       error.hidden = true;
       field.removeAttribute('aria-invalid');
       let left = width - 1;
+      let action = '';
       groups.forEach((group, j) => {
         const digits = value.fields[j];
         // Only a change of format replaces controls. A bit flip leaves
@@ -157,14 +160,16 @@ const equation = `<math><semantics><mrow>
           group.dataset.boundWidth = String(width);
         }
         group.querySelectorAll('button').forEach((btn, i) => {
+          if (changed === left - i) {
+            action = 'Bit ' + changed + ' changed from ' + btn.textContent
+              + ' to ' + digits[i] + '. ';
+          }
           btn.textContent = digits[i];
           btn.setAttribute('aria-pressed', String(digits[i] === '1'));
           btn.classList.toggle('changed', changed === left - i);
         });
         left -= digits.length;
       });
-      const action = changed === undefined ? '' : 'Bit ' + changed
-        + ' changed to ' + value.fields.join('')[width - changed - 1] + '. ';
       root.querySelector('[data-word]')!.textContent =
         'binary' + width + ' · 0x' + value.hex;
       root.querySelector('[data-result]')!.textContent = value.headline;
@@ -245,10 +250,7 @@ const equation = `<math><semantics><mrow>
     margin-block: 1.25rem;
   }
   .field:last-child { flex-basis: 100%; }
-  .field strong {
-    color: var(--subject);
-    border-block-end: 2px solid;
-  }
+  .field strong { color: var(--subject); }
   .pattern {
     display: flex;
     flex-wrap: wrap;

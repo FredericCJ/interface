@@ -27,23 +27,29 @@
 }
 .lab button { border-color: var(--accent); }
 :is(.lab, .transport) button:enabled:not([aria-disabled=true]):hover {
-  text-decoration: underline;
-  text-underline-offset: .2em;
+  outline: 1px solid currentColor;
+  outline-offset: -3px;
 }
 .lab button[aria-pressed=true], .transport button.primary, .lab button.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--paper);
 }
-.lab :is([data-input], [data-cin])[aria-pressed=true] b {
-  text-decoration: underline;
-  text-underline-offset: .15em;
+.lab button.changed:is([data-input], [data-cin]) b,
+.lab button.changed[data-flip] {
+  text-decoration: underline double;
+  text-underline-offset: .14em;
+}
+.lab [data-change] {
+  display: block;
+  color: var(--change);
+  font-weight: 700;
+  margin-bottom: .375rem;
 }
 .transport button[aria-disabled=true] {
   border: 1px dashed var(--ink);
   color: var(--ink);
   cursor: default;
-  font-weight: 400;
 }
 .lab button b { font: 600 1.12rem var(--mono); }
 .transport, .input-bar, .key-line {
@@ -53,14 +59,26 @@
   flex-wrap: wrap;
   font: 400 1rem/1.5 var(--sans);
 }
-.transport button.primary { min-width: min(100%, 6.5em); }
+/* Reserve the widest label, including its line breaks at high zoom. */
+.transport button.primary {
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  width: max-content;
+}
+.transport [data-play] span, .transport [data-play]::after {
+  grid-area: 1 / 2;
+}
+.transport [data-play]::after {
+  content: 'Trace from start';
+  visibility: hidden;
+}
 .transport .steps {
   display: flex;
   flex-wrap: wrap;
   gap: inherit;
 }
 .transport button {
-  border-radius: .7rem;
+  border-radius: var(--radius);
   color: var(--accent);
   padding-inline: .6rem;
 }
@@ -138,15 +156,15 @@
   color: var(--result);
 }
 .lab .truth button {
-  min-width: max(44px, 3rem);
+  width: min(100%, 6rem);
+  min-width: 44px;
   padding: .1rem;
 }
-.lab .truth:has(td:not([hidden]) button) tr[data-row] { cursor: pointer; }
+.lab .truth td:first-child { border-inline-start: .24rem solid transparent; }
+.lab .truth .chosen td:first-child { border-inline-start-color: currentColor; }
 .lab .truth .chosen {
   color: var(--accent);
   font-weight: 750;
-  text-decoration: underline;
-  text-underline-offset: .22em;
 }
 .board {
   display: block;
@@ -212,7 +230,22 @@
 @container (max-width: 14rem) {
   .one-bit [data-result] math { font-size: 1rem; }
   .lab .truth th { font-size: .88rem; }
-  .lab .truth button { min-width: 44px; }
+  /* The action needs a line of its own at 200% text on a phone.
+     Keep inputs and outputs aligned with the column headings. */
+  .truth :is(caption, thead, tbody) { display: block; }
+  .one-bit .truth { display: block; }
+  .one-bit .truth tr {
+    display: grid;
+    align-items: stretch;
+    grid-template-columns: 1fr 1fr 1.7fr 1fr;
+  }
+  [data-kind=full] .truth tr {
+    grid-template-columns: 1fr 1fr 1.2fr 1.8fr 1fr;
+  }
+  .lab .truth [data-choice] { grid-column: 1 / -1; }
+  .lab .truth th[data-choice] { grid-row: 1; border-bottom: 0; }
+  .lab .truth td[data-choice] { padding-bottom: .6rem; }
+  .lab .truth tr + tr { border-top: 1px solid var(--ink); }
   /* Keep a text-size equivalent beside diagrams limited by the viewport. */
   .lab [data-circuit] {
     display: block;
@@ -229,8 +262,8 @@
     background: var(--paper);
     color: var(--ink);
     border-color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: .2em;
+    border-style: double;
+    border-width: 3px;
     fill: var(--paper);
   }
   .board .post[data-bit="1"] + text { fill: var(--ink); }
@@ -241,7 +274,7 @@
 }
 @media print {
   .transport, .lab .input-bar, .lab .truth tr > :last-child,
-  .lab .presets, .challenge .attempt, .modes > button,
+  .challenge .attempt, .modes > button,
   .lab .scrub { display: none; }
   .board, .truth, .waves, .strip, .lab .explanation { break-inside: avoid; }
 }

@@ -8,7 +8,9 @@ import Transport from './Transport.astro';
 import FigureLabel from '../FigureLabel.astro';
 const { stages } = ripple(7, 1, 0, 8);
 ---
-<figure class="lab chain" data-figure="trace"
+<figure id="carry-chain"
+  data-example="Carry chain"
+  class="lab chain" data-figure="trace"
   aria-label="Ripple-carry adder simulator">
   <figcaption>
     <FigureLabel /> <span class="fig-id">04</span> Follow the carry chain
@@ -39,6 +41,7 @@ const { stages } = ripple(7, 1, 0, 8);
     <button type="button" data-preset="none">2 + 5</button>
   </div>
   <div class="chain-legend">G generates · P propagates · K kills</div>
+  <a class="skip-bits" href="#carry-playback" hidden>Skip to playback</a>
   <div class="strip">
     <div class="names" aria-hidden="true">
       <span>Bit</span><span>A</span><span>B</span><span>Stage</span>
@@ -73,8 +76,9 @@ const { stages } = ripple(7, 1, 0, 8);
       )}
     </div>
   </div>
-  <Transport label="Ripple one column at a time" />
+  <Transport label="Ripple one column at a time" playId="carry-playback" />
   <div class="explanation" role="status">
+    <span data-change hidden></span>
     <strong>Binary sum</strong>
     <strong data-result>0111 + 0001 + 0 = 0 | 1000</strong>
     <span data-explain>Bit 0 generates a carry. Bits 1 and 2 pass it on. Bit 3 absorbs it.</span>
@@ -190,16 +194,31 @@ const { stages } = ripple(7, 1, 0, 8);
     });
 
     function set(x: number, y: number, input: number, index = width - 1) {
+      const changes: string[] = [];
+      if (a !== x) changes.push(`A changed from ${a} to ${x}.`);
+      if (b !== y) changes.push(`B changed from ${b} to ${y}.`);
+      if (c !== input) changes.push(`Carry in changed from ${c} to ${input}.`);
+      const note = find('[data-change]');
+      note.hidden = !changes.length;
+      note.textContent = changes.join(' ');
+      cin.classList.toggle('changed', c !== input);
+      slices.forEach((slice, i) => {
+        slice.querySelector('[data-flip=a]')!.classList
+          .toggle('changed', !!((a ^ x) & (1 << i)));
+        slice.querySelector('[data-flip=b]')!.classList
+          .toggle('changed', !!((b ^ y) & (1 << i)));
+      });
       a = x; b = y; c = input; inspect = index;
       left.value = String(x);
       right.value = String(y);
       warning.hidden = true;
       cin.setAttribute('aria-pressed', String(!!c));
       cin.querySelector('b')!.textContent = String(c);
-      run.seek(width,width,false);
+      run.reset(width);
     }
     function changeWidth() {
       width = widthSelect.value === '8' ? 8 : 4;
+      find('.skip-bits').hidden = width !== 8;
       const max = 2 ** width - 1;
       left.max = right.max = String(max);
       find('[data-preset=sign]').textContent = (max >> 1) + ' + 1';
@@ -246,6 +265,12 @@ const { stages } = ripple(7, 1, 0, 8);
   }
   .input-bar input { width: 6rem; }
   .chain-legend { font-weight: 700; margin-top: 1.25rem; }
+  .skip-bits {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    font-weight: 700;
+  }
   .totals [data-overflow].exception, [data-invalid] {
     color: var(--change);
     font-weight: 700;
@@ -273,8 +298,7 @@ const { stages } = ripple(7, 1, 0, 8);
     margin-block: .3rem;
   }
   .slice.inspected button[data-inspect] {
-    text-decoration: underline;
-    text-underline-offset: .14em;
+    border-radius: 0;
   }
   .outgoing {
     width: 100%;
@@ -300,7 +324,10 @@ const { stages } = ripple(7, 1, 0, 8);
   }
   .outgoing[data-bit="1"], .sum-bit { color: var(--result); }
   .slice.inspected :is(.outgoing, .sum-bit) { color: var(--change); }
-  .inspected .sum-bit { text-decoration: underline; }
+  .inspected .sum-bit {
+    border-inline: 2px solid;
+    padding-inline: .18em;
+  }
   .outgoing[data-bit="1"] i, .outgoing[data-bit="1"]::after { border-top: 3px solid; }
   .outgoing[data-bit="?"] i, .outgoing[data-bit="?"]::after {
     border-top: 3px dotted;
@@ -369,6 +396,7 @@ const { stages } = ripple(7, 1, 0, 8);
     .sum-bit::before { content: 'Sum '; white-space: pre; }
   }
   @media print {
+    .skip-bits, .presets { display: none; }
     .chain .slice button {
       border: none;
       background: none;

@@ -11,6 +11,7 @@ const names = ['Unsigned', 'Sign and magnitude', 'Two’s complement'];
 const read = integers(initial, 4);
 ---
 <figure class="lab integers" data-figure="live"
+  id="four-bit-integers" data-example="Four-bit integers"
   aria-label="Four-bit integer explorer">
   <figcaption>
     <FigureLabel /> <span class="fig-id">01</span> Three readings of four bits
@@ -32,8 +33,8 @@ const read = integers(initial, 4);
     </span>)}
   </div>
   <div class="input-bar" hidden>
-    <button type="button" data-dec>− 1</button>
-    <button type="button" data-inc>+ 1</button>
+    <button type="button" data-dec aria-label="− 1 (subtract one)">− 1</button>
+    <button type="button" data-inc aria-label="+ 1 (add one)">+ 1</button>
     <button type="button" data-flip>Flip MSB</button>
     <button type="button" data-reset>Reset</button>
   </div>
@@ -64,8 +65,10 @@ const read = integers(initial, 4);
       const changed = places.filter(i => bit(previous ^ word, i));
       const note = changed.length === 1
         ? 'Bit ' + changed[0] + (changed[0] === 3 ? ' (MSB)' : '')
-          + ' changed to ' + bit(word, changed[0]) + '.'
-        : changed.length ? 'Bits ' + changed.join(', ') + ' changed.'
+          + ' changed from ' + bit(previous, changed[0]) + ' to '
+          + bit(word, changed[0]) + '.'
+        : changed.length ? 'Bits ' + changed.join(', ') + ' changed. '
+          + binary(previous, 4) + ' became ' + binary(word, 4) + '.'
         : 'Bit 3 is the MSB. Bit 0 is the LSB.';
       root.querySelector('[data-action]')!.textContent = note;
       const outputs = integers(word, 4);
@@ -123,7 +126,7 @@ const read = integers(initial, 4);
     max-width: 100%;
     padding: 0;
   }
-  .used { color: var(--result); font-weight: 700; text-decoration: underline; }
+  .used { color: var(--result); font-weight: 900; }
   .integers dl { margin-block: 1rem 0; }
   @container (width < 18rem) or (width < 285px) {
     .weights { grid-template-columns: repeat(4, minmax(0,1fr)); }

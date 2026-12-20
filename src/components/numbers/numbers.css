@@ -13,6 +13,8 @@
   min-width: 0;
 }
 .lab .input-bar select { max-width: 100%; }
+.word-view dl { max-inline-size: 30rem; }
+.integers dl { max-inline-size: 26rem; }
 :is(.word-view, .integers) dl div {
   display: flex;
   align-items: baseline;
@@ -32,18 +34,22 @@
   z-index: 1;
 }
 
-/* A double underline marks the bits that just changed. The digits and
-   the accompanying text carry the same information without colour. */
+/* A filled bit is set, a double edge marks a change, and focus sits
+   outside both. The digits and change text also work without colour. */
+.lab :is(.pattern, .weights) button[aria-pressed=true] {
+  font-weight: 800;
+  text-decoration: none;
+}
 .lab :is(.pattern, .weights) button.changed,
 .lab :is(.pattern, .weights) button.changed:hover {
   color: var(--change);
-  border-color: var(--change);
-  text-decoration: underline double;
-  text-underline-offset: .16em;
+  border: 4px double var(--change);
+  text-decoration: none;
 }
 .lab :is(.pattern, .weights) button.changed[aria-pressed=true] {
   color: var(--paper);
   background: var(--change);
+  background-clip: padding-box;
 }
 @media (forced-colors: active), print {
   .lab :is(.pattern, .weights) button.changed[aria-pressed=true] {

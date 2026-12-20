@@ -10,7 +10,9 @@ const labels = ['C0','S0','C1','S1','C2','S2','C3','S3','C4'];
 const ticks = traces[0].map(frame => frame.time);
 const end = traces[0].at(-1)!;
 ---
-<figure class="lab timing" data-figure="trace" aria-label="Timing diagram">
+<figure id="timing-diagram"
+  data-example="Timing diagram"
+  class="lab timing" data-figure="trace" aria-label="Timing diagram">
   <figcaption>
     <FigureLabel /> <span class="fig-id">05</span>
     A rising edge at the carry input
@@ -141,7 +143,7 @@ const end = traces[0].at(-1)!;
         line.setAttribute('d', stop ? line.dataset.alt! : initial[i]));
       root.querySelector('[data-stimulus]')!.textContent =
         'A = ' + (stop ? '1011' : '1111') + ', B = 0000. C0 rises at t = 0.';
-      run.seek(0);
+      run.reset(frames.length - 1);
     };
     slider.oninput = () => run.seek(Number(slider.value) + 1);
     root.querySelectorAll<HTMLElement>('.input-bar,.scrub')

@@ -21,7 +21,8 @@ const peer = '192.0.2.44';
     </li>
     <li>
       <b>A · host to addresses</b>
-      <code>192.0.2.41 / <strong>{peer}</strong></code>
+      <code>192.0.2.41</code>
+      <p class="match"><code><strong>{peer}</strong></code> Same IP</p>
       <p>The second address matches the original peer.</p>
     </li>
   </ol>
@@ -35,5 +36,16 @@ const peer = '192.0.2.44';
   .route li + li { margin-block-start: 1rem; }
   li::marker { font-weight: 900; color: var(--subject); }
   li > code { display: block; margin-block: .15rem; }
-  li strong { color: var(--result); }
+  li strong, .match { color: var(--result); }
+  .match {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 .5rem;
+    font-weight: 700;
+  }
+  @container (width < 15rem) {
+    ol { list-style-position: inside; padding-inline-start: 0; }
+    .route li { padding-inline-start: 0; }
+  }
 </style>

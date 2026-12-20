@@ -277,11 +277,17 @@ package InterfaceVerification {
 
     verification def CheckViewportCoverage {
         doc /*
-         * Run every supported page and layout at the specified CSS viewport, scale and screen or
-         * split allocation. Check the outer layout span, text, figures, interactive states,
-         * controls and reflow. Verify that each page uses the available width without hidden
-         * overflow. Keep intentional internal gutters and controlled line lengths distinct from
-         * a capped outer canvas.
+         * Run every supported page and layout at the specified CSS viewport,
+         * scale and screen or split allocation. Check text, figures,
+         * interactions, controls and reflow. Measure full outer coverage and
+         * equal inner margins across header, main and footer. Verify frame
+         * limits of 100rem on articles and 88rem elsewhere. In smaller layouts
+         * the rail collapses below 52rem of usable page width. Otherwise
+         * reserve 14rem and a 2rem gap. Pair explanations and exhibits at 64rem
+         * of remaining body width with a 2rem gap. Check stacked edges,
+         * component caps and the 30em prose limit. Probe both sides of each
+         * transition. Only margins grow beyond the wide limit. Reject hidden
+         * overflow.
          */
         subject candidate : Interface;
         objective {

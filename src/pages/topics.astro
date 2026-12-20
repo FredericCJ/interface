@@ -2,24 +2,81 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import Shell from '../components/Shell.astro';
-import Story from '../components/Story.astro';
-import { latest } from '../publication';
-const groups = Object.groupBy(await latest(), item => item.data.topic);
-const topics = Object.keys(groups).sort();
+import Drawing from '../components/Drawing.astro';
+import StoryTitle from '../components/StoryTitle.astro';
+import { latest, permalink, topicDirectory } from '../publication';
+
+const topics = topicDirectory(await latest());
 ---
-<Shell title="Topics" section="Topics" description="Browse Interface articles by subject.">
+<Shell title="Topics" section="Topics"
+  description="Browse Interface articles by subject.">
   <div class="page-heading">
     <h1>Topics</h1>
     <nav aria-label="Jump to topic" class="jump">
-      {topics.map((topic, i) => <a href={'#topic-' + i}>{topic}</a>)}
+      {topics.map(({ name, slug }) => <a href={'#' + slug}>{name}</a>)}
     </nav>
   </div>
   <div class="topics">
-    {topics.map((topic, i) => (
-      <section class="topic" data-drawing={groups[topic]?.[0].data.drawing}>
-        <h2 id={'topic-' + i}>{topic}</h2>
-        {groups[topic]?.map(item => <Story item={item} />)}
-      </section>
-    ))}
+    {topics.map(({ name, slug, alias, items }) => {
+      const kind = items[0].data.drawing;
+      return (
+        <section class="topic" id={slug} data-drawing={kind}>
+          <header>
+            {kind && <Drawing kind={kind} />}
+            <div>
+              <h2 id={alias}>{name}</h2>
+              <span class="topic-count">
+                {items.length} {items.length === 1 ? 'article' : 'articles'}
+              </span>
+            </div>
+          </header>
+          <ul>
+            {items.map(item => <li>
+              <a href={permalink(item)}>
+                <StoryTitle title={item.data.title} />
+              </a>
+            </li>)}
+          </ul>
+        </section>
+      );
+    })}
   </div>
 </Shell>
+<style>
+  .topic {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: .5rem;
+    border-block-start: 2px solid var(--subject);
+    padding-block-start: .85rem;
+  }
+  header {
+    display: flex;
+    align-items: start;
+    gap: .85rem;
+  }
+  header :global(.drawing) { width: 4rem; }
+  h2 { font-size: 1.35rem; color: var(--subject); }
+  .topic-count {
+    display: block;
+    margin-block-start: .25rem;
+    font-variant-numeric: tabular-nums;
+  }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li a {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  @container page (width < 16rem) {
+    header { flex-direction: column; }
+  }
+  @media print {
+    .topic { display: block; break-inside: avoid; margin-block-end: 1rem; }
+  }
+</style>

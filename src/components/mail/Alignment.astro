@@ -7,12 +7,17 @@ import FigureLabel from '../FigureLabel.astro';
 import { cases, evaluate } from '../../logic/mail-alignment';
 const original = evaluate(cases[0], false);
 ---
-<figure class="mail-lab alignment" data-figure="live">
+<figure class="mail-lab alignment" data-figure="exercise" id="exercise-3"
+  tabindex="-1" data-example="Exercise 3 · Compare DMARC alignment">
   <figcaption>
-    <FigureLabel /> Which identity carries the DMARC pass?
+    <FigureLabel /> 3 · Compare DMARC alignment
   </figcaption>
   <p class="task-hint">
-    Choose a delivery scenario and see which checks count towards DMARC.
+    Choose <strong>Vendor only</strong>. SPF and DKIM both pass.
+    Does either domain match the author’s?
+    Next try <strong>Subdomain</strong> with strict alignment off and on.
+    Finally, compare <strong>Similar name</strong> with the domain on the
+    reservation.
   </p>
   <div class="settings" hidden>
     <div class="options segments long" role="group"
@@ -25,7 +30,7 @@ const original = evaluate(cases[0], false);
   </div>
   <div>
     <p class="scenario">{cases[0].label} · Relaxed alignment</p>
-    <p class="author">From domain <code>{cases[0].from}</code></p>
+    <p class="author">Author’s From domain <code>{cases[0].from}</code></p>
     <div class="branches">
       {(['spf', 'dkim'] as const).map(name => (
         <dl class="branch" data-path={name}
@@ -60,6 +65,7 @@ const original = evaluate(cases[0], false);
           <dt>{sample.label}</dt>
           <dd>{evaluate(sample, false).passes ? 'Pass' : 'Fail'} relaxed
             {' · '}{evaluate(sample, true).passes ? 'Pass' : 'Fail'} strict</dd>
+          <dd class="lesson">{sample.lesson}</dd>
         </div>
       )}
     </dl>
@@ -160,8 +166,10 @@ const original = evaluate(cases[0], false);
     padding-block: .25rem;
   }
   .fallback dt { flex: 0 0 7rem; font-weight: 700; }
+  .fallback .lesson { flex-basis: 100%; }
   @media screen {
     .settings:not([hidden]) + div .scenario { display: none; }
+    .alignment[data-ready] .lesson { display: none; }
   }
   @container (width < 33rem) {
     .branches { grid-template-columns: 1fr; }

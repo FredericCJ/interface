@@ -1,63 +1,86 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Each figure owns its timeline. Pausing one never changes another figure.
+const labels = {
+  ready: 'Trace from start',
+  running: 'Pause',
+  paused: 'Resume',
+  completed: 'Replay',
+};
+
+// Each figure owns its timeline. The initial solved view and the final
+// animation frame have the same index, but only the latter offers Replay.
 export function player(root: HTMLElement, total: number,
   render: (index: number, forward: boolean) => void, duration = 1450) {
   const bar = root.querySelector<HTMLElement>('.transport')!;
   const play = bar.querySelector<HTMLButtonElement>('[data-play]')!;
-  const prev = bar.querySelector<HTMLButtonElement>('[data-prev]')!;
-  const next = bar.querySelector<HTMLButtonElement>('[data-next]')!;
+  const prev = bar.querySelector<HTMLButtonElement>('[data-prev]');
+  const next = bar.querySelector<HTMLButtonElement>('[data-next]');
+  const count = bar.querySelector<HTMLElement>('[data-count]');
   const speed = bar.querySelector('select');
+  let state: keyof typeof labels = 'ready';
   let index = total;
-  let running = false;
   let timer: number | undefined;
 
-  // Observe only during playback so a fast scroll gets a fresh visibility check.
+  function pause() {
+    if (state === 'running') {
+      state = 'paused';
+      paint();
+    }
+  }
   const visibility = new IntersectionObserver(entries => {
-    if (running && !entries.at(-1)!.isIntersecting) seek(index);
+    if (!entries.at(-1)!.isIntersecting) pause();
   });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause();
+  });
+
   function paint(forward = false) {
-    if (running) visibility.observe(root);
-    else visibility.disconnect();
-    render(index, forward);
-    play.textContent = running ? 'Pause' :
-      index === total ? 'Replay' : 'Play';
-    play.dataset.play = play.textContent;
-    bar.querySelector('[data-count]')!.textContent = `Step ${index} of ${total}`;
-    // Keep focus on the button that reached the end of the sequence.
-    prev.setAttribute('aria-disabled', String(index === 0));
-    next.setAttribute('aria-disabled', String(index === total));
-  }
-  function schedule() {
     window.clearTimeout(timer);
-    if (running) timer = window.setTimeout(() => {
-      index++;
-      if (index === total) running = false;
-      paint(true);
-      schedule();
-    }, duration / Number(speed?.value ?? 1));
+    if (state === 'running') {
+      visibility.observe(root);
+      timer = window.setTimeout(() => {
+        index++;
+        if (index === total) state = 'completed';
+        paint(true);
+      }, duration / Number(speed?.value ?? 1));
+    } else {
+      visibility.disconnect();
+    }
+    render(index, forward);
+    const label = labels[state];
+    play.querySelector('span')!.textContent = label;
+    play.dataset.play = label;
+    if (count) count.textContent = `Step ${index} of ${total}`;
+    // Keep focus on the button that just reached the end of the sequence.
+    prev?.setAttribute('aria-disabled', String(index === 0));
+    next?.setAttribute('aria-disabled', String(index === total));
   }
-  function seek(to: number, length = total, forward = to === index + 1) {
-    running = false;
+
+  function reset(length = total) {
     total = length;
+    index = total;
+    state = 'ready';
+    paint();
+  }
+  function seek(to: number) {
+    const forward = to === index + 1;
     index = Math.max(0, Math.min(to, total));
-    schedule();
+    state = index === total ? 'ready' : 'paused';
     paint(forward);
   }
   play.onclick = () => {
-    running = !running;
-    if (index === total) index = 0;
+    if (state === 'running') return pause();
+    if (state !== 'paused') index = 0;
+    state = 'running';
     paint();
-    schedule();
   };
-  prev.onclick = () => { if (index > 0) seek(index - 1); };
-  next.onclick = () => { if (index < total) seek(index + 1); };
-  speed?.addEventListener('change', schedule);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && running) seek(index);
+  if (prev) prev.onclick = () => { if (index > 0) seek(index - 1); };
+  if (next) next.onclick = () => { if (index < total) seek(index + 1); };
+  speed?.addEventListener('change', () => {
+    if (state === 'running') paint();
   });
   paint();
   bar.hidden = false;
-  return { seek, finish: () => seek(total, total, false) };
+  return { seek, reset };
 }

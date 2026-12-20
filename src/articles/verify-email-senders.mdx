@@ -269,7 +269,7 @@ receiver’s full result.
 
 </div>
 
-<Challenge title="Exercise 1 · Whose policy?"
+<Challenge exercise={1} title="Whose policy?"
   options={[
     ['meridian.example', 'That is the visible author. The envelope in this delivery uses a different domain.'],
     ['post.example', 'The envelope is bounce@post.example. Query TXT at post.example and compare the peer with its SPF policy.'],
@@ -341,13 +341,9 @@ remains readable throughout.
 <div class="pair">
 <div class="explain">
 
-**Exercise 2.** Change just one digit in the visit time. Before
-looking at the results, decide whether the signature over the
-headers should still verify. Then restore the original and change
-only the subject.
-
-The browser uses Web Crypto on this fixed specimen. The two lines
-show the checks separately so you can see which one failed.
+What happens if just one digit in the visit time changes? The browser
+uses Web Crypto on this fixed specimen. The two lines show the checks
+separately so you can see which one failed.
 A real verifier needs both. The printed `Authentication-Results`
 in an edited copy would still say `pass`. That field records
 an earlier observation.
@@ -410,12 +406,6 @@ and `meridian.example` share one in our exercise.
 
 </div>
 
-**Exercise 3.** Choose **Vendor only**. Both mechanisms pass,
-yet DMARC fails. Next choose **Subdomain** and change the alignment
-mode. Finally, check **Similar name** against the domain on the
-original reservation. The new sender can authenticate its own
-domain perfectly.
-
 A missing record at the exact author name is only the first
 step. [RFC 9989](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.10)
 defines a bounded DNS tree walk to discover policy and organisational
@@ -471,17 +461,20 @@ to find the operator. For Japan’s `.jp`, try
 [JPRS WHOIS](https://whois.jprs.jp/en/). For France’s `.fr`, use
 [Afnic’s lookup](https://www.afnic.fr/en/domain-names-and-support/everything-there-is-to-know-about-domain-names/find-a-domain-name-or-a-holder-using-whois/).
 
-<div class="pair">
+<div class="pair" id="exercise-4" tabindex="-1"
+  data-example="Exercise 4 · Compare registration records">
 <div class="explain">
+<p class="exercise-title"><span class="figure-label">Exercise</span>
+4 · Compare registration records</p>
 
-**Exercise 4.** Look up a public domain you know independently,
+Look up a public domain you know independently,
 such as `icann.org`. Repeat the lookup through Who.is. Record the
 exact name, source, registration date, last change, registrar,
 registrant organisation if visible and nameservers. Compare the
 entries. Did the second site consult a different source or simply
 show the same record?
 
-Open the fields for the reply destination below. Which one identifies the customer?
+Open the fields for the reply destination. Which one identifies the customer?
 
 </div>
 
@@ -871,7 +864,7 @@ remote sender had cached yesterday.
 
 ## Make the decision
 
-<Challenge title="Exercise 5 · The receiver changes"
+<Challenge exercise={5} title="The receiver changes"
   options={[
     ['_25._tcp.smtp.post.example', 'That is the outbound peer from the earlier delivery. Follow the new recipient’s MX.'],
     ['_25._tcp.booking.example', 'The destination domain points to a separate MX host. Use that hostname.'],
@@ -881,7 +874,7 @@ remote sender had cached yesterday.
   `inbound.booking.example`. Where would your MTA look for its SMTP TLSA record?
 </Challenge>
 
-<Challenge title="Exercise 6 · A blocklist replies"
+<Challenge exercise={6} title="A blocklist replies"
   options={[
     ['The peer is listed', 'This address falls in the provider’s range of query errors. A response in 127/8 needs interpretation.'],
     ['The result is inconclusive', 'Spamhaus uses this code for a query through a public or open resolver. Consult its access rules or official checker.'],
@@ -905,7 +898,12 @@ who operates the reply domain and which approved channel to use.
 If the observatory disowns the message, I would report it with
 the original attached through the designated reporting channel.
 
-**Exercise 7.** Pick a routine message between accounts you control.
+<div class="explain worksheet" id="exercise-7" tabindex="-1"
+  data-example="Exercise 7 · Write a finding">
+<p class="exercise-title"><span class="figure-label">Exercise</span>
+7 · Write a finding</p>
+
+Pick a routine message between accounts you control.
 Save the <a href={siteUrl('samples/sender-checklist.txt')} download>plain-text
 investigation worksheet</a> locally. Write a four-line finding
 before looking at the sender’s logo.
@@ -921,6 +919,8 @@ before looking at the sender’s logo.
 
 Then ask whether you would make the same decision if the request
 were to change a bank account. The DNS records would be identical.
+
+</div>
 
 ## Sources and tools
 
