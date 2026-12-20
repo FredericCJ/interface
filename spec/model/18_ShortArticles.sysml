@@ -27,11 +27,15 @@ package ShortArticles {
             doc /*
              * The article shall distinguish decimal SI prefixes from binary IEC prefixes.
              */
-            attribute :>> sourceRefs = "U01";
+            attribute :>> sourceRefs = "U01 U13";
             require constraint {
                 doc /*
-                 * The reader can distinguish powers of ten from powers of two and identify which
-                 * convention each displayed value uses.
+                 * The reader can distinguish powers of ten from powers of two
+                 * and identify which convention each displayed value uses. Show
+                 * how ten address lines select 1,024 locations, mark the 24
+                 * beyond 1,000 and state the assumption of one byte per
+                 * location. Identify the size and unit in each command’s output
+                 * for the same file.
                  */
             }
         }
@@ -61,10 +65,14 @@ package ShortArticles {
              * A short article shall introduce the IETF tradition of publishing RFCs in plain
              * text.
              */
-            attribute :>> sourceRefs = "U01";
+            attribute :>> sourceRefs = "U01 U13";
             require constraint {
                 doc /*
-                 * The article illustrates the characteristic formatting of a plain-text RFC.
+                 * The article illustrates the characteristic formatting of a
+                 * plain-text RFC. Align two 16-bit ports and one 32-bit
+                 * sequence number with a common ruler in a simplified TCP
+                 * header excerpt. Relate the page break to the byte 0C in the
+                 * character and hexadecimal views.
                  */
             }
         }

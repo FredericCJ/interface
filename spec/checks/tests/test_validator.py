@@ -74,16 +74,27 @@ class ValidatorTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn("Missing library file", result.stdout)
 
-    def test_pilot_condition_is_mirrored(self):
+    def test_conditions_and_procedures_are_mirrored(self):
         copy = shutil.copytree(ROOT, self.root / "spec")
-        register = copy / "Requirements.csv"
-        text = register.read_text(encoding="utf-8")
-        register.write_text(text.replace("Measure after transforms",
-                                         "Skip transforms"),
-                            encoding="utf-8")
-        result = run("python3", "checks/audit.py", cwd=copy)
-        self.assertNotEqual(result.returncode, 0, result.stdout)
-        self.assertIn("Pilot acceptance IF-PLATE-05", result.stdout)
+        for name, original, changed, message in [
+            ("Requirements", "Measure after transforms", "Skip transforms",
+             "Acceptance IF-PLATE-05"),
+            ("Requirements", "an explicit restart", "an automatic restart",
+             "Acceptance IF-ACC-07"),
+            ("Requirements", "paragraphFactor == 2.0", "paragraphFactor == 1.0",
+             "Acceptance IF-QA-06"),
+            ("Verification", "At 3.5 expect", "At 4.5 expect", "Procedure IV-ADD"),
+        ]:
+            with self.subTest(message):
+                register = copy / (name + ".csv")
+                text = register.read_text(encoding="utf-8")
+                self.assertEqual(text.count(original), 1)
+                register.write_text(text.replace(original, changed),
+                                    encoding="utf-8")
+                result = run("python3", "checks/audit.py", cwd=copy)
+                register.write_text(text, encoding="utf-8")
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn(message, result.stdout)
 
     def test_missing_trace_and_checksum_mismatch(self):
         copy = shutil.copytree(ROOT, self.root / "spec")

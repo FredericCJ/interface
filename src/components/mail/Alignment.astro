@@ -12,17 +12,18 @@ const original = evaluate(cases[0], false);
   <figcaption>
     <FigureLabel /> 3 · Compare DMARC alignment
   </figcaption>
-  <p class="task-hint">
-    Choose <strong>Vendor only</strong>. SPF and DKIM both pass.
-    Will either pass count for DMARC?
-    Next try <strong>Subdomain</strong> with strict alignment off and on.
-    Compare <strong>Similar name</strong> with the reservation.
+  <p class="alignment-prompt">
+    Compare <strong>Vendor only</strong> with <strong>Original</strong>.
+    Which checks still count? Then look at <strong>Subdomain</strong> with
+    relaxed alignment. What changes under strict alignment?
   </p>
   <div class="settings" hidden>
     <div class="options segments long" role="group"
       aria-label="Delivery scenario">
       {cases.map(({ label }, i) =>
-        <button type="button" aria-pressed={i === 0}>{label}</button>
+        <button type="button" aria-pressed={i === 0}>
+          {i === 0 ? label + ' (reference)' : label}
+        </button>
       )}
     </div>
     <label>
@@ -31,7 +32,7 @@ const original = evaluate(cases[0], false);
     </label>
   </div>
   <div>
-    <p class="scenario">{cases[0].label} · Relaxed alignment</p>
+    <p class="scenario">{cases[0].label} (reference) · Relaxed alignment</p>
     <p class="author">From domain <code>{cases[0].from}</code></p>
     <div class="branches">
       {(['spf', 'dkim'] as const).map(name => (
@@ -62,7 +63,7 @@ const original = evaluate(cases[0], false);
     </p>
   </div>
   <details class="fallback">
-    <summary>Compare all five outcomes</summary>
+    <summary>Worked answers for all five cases</summary>
     <dl>
       {cases.map(sample =>
         <div>
@@ -109,7 +110,12 @@ const original = evaluate(cases[0], false);
       });
       figure.querySelector('.finding b')!.textContent =
         result.passes ? 'DMARC passes' : 'DMARC fails';
-      figure.querySelector('.finding span')!.textContent = sample.lesson;
+      // Leave the strict result for the reader to predict.
+      figure.querySelector('.finding span')!.textContent =
+        sample.label === 'Subdomain' && !strict.checked
+          ? 'SPF counts. The envelope and author share an ' +
+            'organisational domain.'
+          : sample.lesson;
     }
     buttons.forEach((button, n) => {
       button.onclick = () => { active = n; update(); };
@@ -135,6 +141,10 @@ const original = evaluate(cases[0], false);
     block-size: 1.2rem;
   }
   .alignment .options { margin-block-end: .35rem; }
+  .alignment-prompt {
+    color: var(--secondary);
+    margin-block-end: var(--caption-gap);
+  }
   .scenario { font-weight: 700; }
   .author {
     display: flex;
@@ -180,14 +190,20 @@ const original = evaluate(cases[0], false);
   .fallback .lesson { flex-basis: 100%; }
   @media screen {
     .settings:not([hidden]) + div .scenario { display: none; }
-    .alignment[data-ready] .lesson { display: none; }
   }
   @container (16rem <= width < 40rem) {
     .settings .options {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .options button:first-child { grid-column: 1 / -1; }
+    .options button:first-child {
+      grid-column: 1 / -1;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .options button:nth-last-child(2) {
+      border-end-start-radius: var(--radius);
+    }
+    .options button:last-child { border-radius: 0 0 var(--radius) 0; }
     .options button { padding-inline: .25rem; }
   }
   @container (width < 33rem) {

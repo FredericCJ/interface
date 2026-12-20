@@ -8,7 +8,7 @@ import {
   full, half, ripple, signed, timing, tracePath,
 } from '../src/logic/adders.ts';
 import {
-  chainReading, gateReading, timeReading,
+  chainReading, gateReading, timeReading, timingRows,
 } from '../src/logic/adder-readings.ts';
 
 test('trace readouts reveal only the bits that have reached the output', () => {
@@ -122,4 +122,12 @@ test('the article includes complete truth tables and solved examples without Jav
     '0111 + 0001 + 0 = 0 | 1000', 't = 8 · C4 | S = 1 | 0000', '1011 + 0001']) {
     assert.ok(html.includes(example), example);
   }
+});
+
+test('the two words distinguish a transient twelve from a settled one', () => {
+  assert.deepEqual(timingRows(), [
+    ['3', '0 | 1100', '0 | 1000'],
+    ['7', '0 | 0000', '0 | 1100'],
+    ['8', '1 | 0000', '0 | 1100'],
+  ]);
 });

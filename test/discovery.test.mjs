@@ -34,3 +34,14 @@ test('related reading requires a distinct article present in the collection',
     assert.equal(related(word, [word]), null);
     assert.equal(related({ id: 'new-story' }, [gates, word]), null);
   });
+
+test('each current article has a reason to read another article', () => {
+  const catalogue = ['a-number-in-bits', 'binary-adders', 'c-data-models',
+    'drive-capacity', 'plain-text-rfcs', 'verify-email-senders']
+    .map(id => ({ id }));
+  for (const entry of catalogue) {
+    const next = related(entry, catalogue);
+    assert.ok(next?.reason.trim(), entry.id);
+    assert.notEqual(next.item, entry);
+  }
+});

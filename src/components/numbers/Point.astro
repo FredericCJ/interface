@@ -1,0 +1,74 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { typeset } from '../../typography.mjs';
+import FigureLabel from '../FigureLabel.astro';
+const digits = '110101';
+---
+<figure id="moving-the-point" data-figure="static"
+  data-example="Moving the binary point">
+  <figcaption><FigureLabel /> Four ways to write 13.25</figcaption>
+  <table>
+    <thead><tr>
+      <th scope="col">Binary</th>
+      <th scope="col">Scale</th>
+      <th scope="col">Value</th>
+    </tr></thead>
+    <tbody>
+      {[0, 1, 2, 3].map(power =>
+        <tr>
+          <th scope="row">
+            <code>{digits.split('').map((bit, i) =>
+              <><span>{bit}</span>{i === 3 - power && <b>.</b>}</>
+            )}</code>
+          </th>
+          <td set:html={typeset('\\times 2^' + power)} />
+          <td>13.25</td>
+        </tr>
+      )}
+    </tbody>
+  </table>
+  <p>Moving the point one place to the left halves the binary number.
+    Doubling the scale keeps the product at 13.25.</p>
+</figure>
+<style>
+  figure { container-type: inline-size; font-size: 1rem; }
+  :is(th, td) { padding-inline: 0; text-align: end; }
+  th:first-child { text-align: start; }
+  tbody :is(th, td) { font-size: 1.15rem; border-block-end: var(--rule); }
+  tbody td:last-child { font-weight: 700; color: var(--result); }
+  code { font-size: 1.2rem; }
+  /* The digits stay in the same six columns as the point moves. */
+  code :is(span, b) {
+    display: inline-block;
+    inline-size: 1.25ch;
+    text-align: center;
+  }
+  code span:not(:last-child) { margin-inline-end: 1.25ch; }
+  code b {
+    margin-inline-start: -1.25ch;
+    color: var(--change);
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: .12em;
+  }
+  p { margin-block-start: .75rem; max-inline-size: 30em; }
+  @container (width < 18rem) {
+    thead { display: none; }
+    :is(table, tbody) { display: block; }
+    tr {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      border-block-end: var(--rule);
+      padding-block: .4rem;
+    }
+    tbody :is(th, td) { border: 0; padding-block: .2rem; }
+    th { width: 100%; }
+    td:last-child::before { content: '= '; }
+  }
+  @container (width < 11rem) {
+    code :is(span, b) { display: inline; }
+    code span:not(:last-child), code b { margin-inline: 0; }
+  }
+</style>

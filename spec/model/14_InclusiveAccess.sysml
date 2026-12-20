@@ -88,11 +88,15 @@ package InclusiveAccess {
              * Content and operation shall remain usable with user-selected colours, forced
              * colours, text resizing, zoom and text-spacing overrides.
              */
-            attribute :>> sourceRefs = "A2 D-MODE";
+            attribute :>> sourceRefs = "A2 D-MODE U13";
             require constraint {
                 doc /*
-                 * Reader preferences do not hide information, remove visible distinctions or
-                 * block controls.
+                 * Reader preferences do not hide information, remove visible
+                 * distinctions or block controls. Offer manual steps by default
+                 * under reduced motion. For timed playback, start only on
+                 * request. Keep one keyboard stop for play, pause and resume.
+                 * Pause when hidden or offscreen and wait for an explicit
+                 * restart. Avoid automatic loops and scroll-driven progression.
                  */
             }
         }
@@ -129,11 +133,14 @@ package InclusiveAccess {
 
         requirement <'IF-ACC-10'> figureAlternatives : BlogRequirement {
             doc /* Meaningful figures shall provide suitable text alternatives. */
-            attribute :>> sourceRefs = "A3";
+            attribute :>> sourceRefs = "A3 U13";
             require constraint {
                 doc /*
-                 * A reader accessing the alternative can identify what the illustration
-                 * communicates.
+                 * A reader accessing the alternative can identify what the
+                 * illustration communicates. A timed example includes a
+                 * labelled still and ordered values in text. Preserve the
+                 * inference and the opportunity to predict it on paper and
+                 * without scripts.
                  */
             }
         }

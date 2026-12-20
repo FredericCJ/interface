@@ -13,12 +13,12 @@
   min-width: 0;
 }
 .lab .input-bar select { max-width: 100%; }
-/* Keep both sets of alternative readings on the same right edge. */
-:is(.word-view, .integers) dl {
+/* Keep the alternative readings on the same right edge. */
+.integers dl {
   margin-block: 1rem 0;
   font-variant-numeric: tabular-nums;
 }
-:is(.word-view, .integers) dl div {
+.integers dl div {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -28,14 +28,11 @@
   padding-block: .45rem;
   break-inside: avoid;
 }
-:is(.word-view, .integers) dd {
+.integers dd {
   margin: 0;
   font: 700 1.18rem/1.35 var(--sans);
   font-variant-numeric: tabular-nums;
   color: var(--result);
-}
-@container (width < 18rem) {
-  .word-view dl div { display: grid; }
 }
 .lab :is(.pattern, .weights) button:focus-visible {
   position: relative;

@@ -14,12 +14,14 @@ package Pilot {
              * Each article shall open with an observable engineering question
              * and answer it through one continuous worked example.
              */
-            attribute :>> sourceRefs = "U11 DAAS-V";
+            attribute :>> sourceRefs = "U11 DAAS-V U13";
             require constraint {
                 doc /*
                  * The conclusion resolves the original case. A brief gives a
                  * reproducible check and a long article develops the mechanism
-                 * across relevant layers.
+                 * across relevant layers. For each teaching section record its
+                 * question, supporting example or argument, result and fallback
+                 * under the section’s stable address.
                  */
             }
         }
@@ -45,11 +47,14 @@ package Pilot {
              * a prediction to make, a change to try and an explanation of the
              * outcome.
              */
-            attribute :>> sourceRefs = "U11 DAAS-M";
+            attribute :>> sourceRefs = "U11 DAAS-M U13";
             require constraint {
                 doc /*
-                 * A reader using paper or blocked scripts can still follow a
-                 * complete worked case and account for the result.
+                 * Identify the reference inputs, ask one prediction and give
+                 * the same first action in the text and at the experiment.
+                 * Leave room to answer before the finding. A reader using paper
+                 * or blocked scripts can still follow a complete worked case
+                 * and account for the result.
                  */
             }
         }
@@ -79,12 +84,15 @@ package Pilot {
              * Each technical panel shall support one identifiable inference,
              * with a defined reader task and likely misinterpretation.
              */
-            attribute :>> sourceRefs = "U11 DAAS-M";
+            attribute :>> sourceRefs = "U11 DAAS-M U13";
             require constraint {
                 doc /*
-                 * Record the claim, source, omissions and at least two
-                 * alternative compositions. Explain the choice using the task
-                 * and the marks the reader will see first.
+                 * For each figure address record the question, initial
+                 * reference, action if any, expected observation, likely
+                 * misreading, source, omissions, fallback and verification.
+                 * Compare at least two alternative compositions. Explain the
+                 * choice through the task and the marks seen first. Identify
+                 * retrospective comparisons and open evidence gaps.
                  */
             }
         }
@@ -174,12 +182,17 @@ package Pilot {
              * Interactive figures shall distinguish inputs, selected data,
              * keyboard focus, playback progress and results in every state.
              */
-            attribute :>> sourceRefs = "U11 DAAS-V";
+            attribute :>> sourceRefs = "U11 DAAS-V U13";
             require constraint {
                 doc /*
-                 * Present a solved initial case and enable actions only when
-                 * ready. Keep the result adjacent, update it without stealing
-                 * focus and preserve a legible printable state.
+                 * Separate a solved initial example from an unanswered trial.
+                 * Enable actions only when ready. Keep model inputs, selection,
+                 * time and focus independent. Preserve state across theme and
+                 * layout changes. For reversible comparisons retain the
+                 * previous reading and offer reset. Update the adjacent result
+                 * without moving focus or scrolling. Announce committed changes
+                 * once, avoid frame-by-frame speech and preserve a legible
+                 * printable state.
                  */
             }
         }
@@ -195,11 +208,13 @@ package Pilot {
              * one illustrated engineering question followed by the complete
              * article index.
              */
-            attribute :>> sourceRefs = "U11 DAAS-V";
+            attribute :>> sourceRefs = "U11 DAAS-V U13";
             require constraint {
                 doc /*
-                 * A linked cover and title have one keyboard stop. Abstracts
-                 * and publication metadata remain selectable. The catalogue
+                 * A linked cover and title have one keyboard stop. Match the
+                 * featured action to its landing position. Link the catalogue
+                 * entry to the article opening. Abstracts, subject and
+                 * publication metadata remain selectable. The catalogue
                  * supports a saved list or grid preference.
                  */
             }
@@ -210,12 +225,16 @@ package Pilot {
              * Running prose shall have a maximum measure of 30 computed em and
              * default line height of 1.55.
              */
-            attribute :>> sourceRefs = "U11 DAAS-L";
+            attribute :>> sourceRefs = "U11 DAAS-L U13";
             require constraint {
                 doc /*
                  * Maintain a single reading sequence across four responsive
-                 * modes. Stack the exhibit after its explanation when both no
-                 * longer fit. Permit reader spacing overrides.
+                 * modes. Stack ordinary pairs with explanation first. For a
+                 * task that begins with inspection, put the exhibit first in
+                 * the document. Keep visual and keyboard order consistent
+                 * throughout. Centre only a complete reflective section with
+                 * its heading. Keep following paragraphs on the normal prose
+                 * edge. Permit reader spacing overrides.
                  */
             }
         }
@@ -225,12 +244,15 @@ package Pilot {
              * The publication shall distinguish prose, mathematics, code, bit
              * fields and changing values by their reading task.
              */
-            attribute :>> sourceRefs = "U11 DAAS-F";
+            attribute :>> sourceRefs = "U11 DAAS-F U13";
             require constraint {
                 doc /*
                  * Use sans serif reading text, aligned monospace code and
                  * annotated mathematical typesetting. Verify stable digits,
-                 * line emphasis and exact copying without line numbers.
+                 * line emphasis and exact copying without line numbers. Reserve
+                 * the full height of mathematical scripts and descenders.
+                 * Single-line results have no vertical scroll range. Allow
+                 * local horizontal scrolling only for genuine excess width.
                  */
             }
         }
@@ -240,12 +262,15 @@ package Pilot {
              * Dedicated actions shall have a visible target of at least 44 by
              * 44 CSS pixels and a recognisable purpose before hover.
              */
-            attribute :>> sourceRefs = "U11 DAAS-S";
+            attribute :>> sourceRefs = "U11 DAAS-S U13";
             require constraint {
                 doc /*
                  * Measure a native input with its associated label. Inspect
                  * keyboard focus on selected controls. Exclude inline prose
-                 * links. Mark read-only data without action cues.
+                 * links. Mark read-only data without action cues. Use a
+                 * distinct location marker on current and historical heading
+                 * targets. Keep real links recognisable. At phone widths retain
+                 * a visible boundary joining active controls to their results.
                  */
             }
         }
@@ -255,12 +280,16 @@ package Pilot {
              * Article, topic and example addresses shall remain reachable
              * after rewriting.
              */
-            attribute :>> sourceRefs = "U11 DAAS-V";
+            attribute :>> sourceRefs = "U11 DAAS-V U13";
             require constraint {
                 doc /*
                  * Check canonical URLs, historical fragments, bylines, RSS
                  * dates and identifiers, discovery, correction links and
-                 * downloads against the previous edition.
+                 * downloads against the previous edition. Give each experiment
+                 * a unique address and label in the Examples index with and
+                 * without scripts. End every article with a catalogue link.
+                 * Include a reason for each related article and omit the
+                 * suggestion when no distinct story fits.
                  */
             }
         }
@@ -321,12 +350,14 @@ package Pilot {
              * predictions, rendered measurements, expert observations and
              * reader evidence.
              */
-            attribute :>> sourceRefs = "U12 DAAS-M";
+            attribute :>> sourceRefs = "U12 DAAS-M U13";
             require constraint {
                 doc /*
-                 * Compare matched conditions. Record errors separately from
-                 * aesthetic preference. State which checks remain open,
-                 * including hosted tests unavailable during local review.
+                 * Compare the same task, content and state under matched
+                 * conditions. Record each finding’s identifier, status, changed
+                 * files, tests, evidence and remaining risk. Separate task
+                 * errors from aesthetic preference. State which checks remain
+                 * open, including hosted tests unavailable during local review.
                  */
             }
         }

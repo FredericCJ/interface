@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import assert from 'node:assert/strict';
+import { related } from '../src/discovery.ts';
 
 // Check real tab order and focus at the disclosure boundary, including the
 // native Menu when scripting and the enhanced search are unavailable.
@@ -42,6 +43,17 @@ export async function checkNavigation(browser, base) {
       assert.ok(await theme.isHidden());
       await menu.tap();
     }
+    // Deep links must clear both sticky bars, including on a direct load
+    // without the script that measures the masthead.
+    await page.goto(article + '#exercise-3');
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await page.evaluate(() => {
+      const mast = document.querySelector('.mast').getBoundingClientRect();
+      const target = document.querySelector(':target').getBoundingClientRect();
+      return scrollY > 0 && mast.top === 0 && target.top >= mast.bottom
+        && target.top < innerHeight;
+    }), 'Mobile fragment clears the masthead, scripts ' + scripts);
+    await page.goto(article);
     await contents.press('Space');
     await first.waitFor();
     await page.setViewportSize(wide);
@@ -83,14 +95,30 @@ async function checkContents(browser, article) {
     if (link?.hash !== hash) return false;
     const item = link.getBoundingClientRect();
     const frame = rail.getBoundingClientRect();
-    return item.top >= frame.top - 1 && item.bottom <= frame.bottom + 1
-      && item.top >= 0 && item.bottom <= innerHeight;
+    const mast = document.querySelector('.mast').getBoundingClientRect();
+    // The rail leaves the viewport at the footer. Its active link must
+    // remain visible even when the start of the rail has scrolled away.
+    return mast.top === 0 && item.top >= mast.bottom - 1
+      && item.top >= frame.top - 1 && item.bottom <= frame.bottom + 1
+      && item.bottom <= innerHeight;
   }, hash);
   const middle = sections[Math.floor(sections.length / 2)];
   await page.goto(article + sections[0]);
   await current(sections[0]);
   await page.goto(article + middle);
   await current(middle);
+  assert.ok(await page.evaluate(() => {
+    const bottom = document.querySelector('.mast').getBoundingClientRect().bottom;
+    return [':target', '.contents'].every(selector =>
+      document.querySelector(selector).getBoundingClientRect().top >= bottom);
+  }));
+  const position = await page.evaluate(() => {
+    document.querySelector('#find').focus({ preventScroll: true });
+    return scrollY;
+  });
+  await page.keyboard.press('Shift+Tab');
+  await page.locator('#theme:focus-visible').waitFor();
+  assert.equal(await page.evaluate(() => scrollY), position);
   await page.reload();
   await current(middle);
   await page.goBack();
@@ -111,10 +139,12 @@ async function checkContents(browser, article) {
   await nav.locator('.examples summary').press('Space');
   await nav.locator('[href="#exercise-3"]').press('Enter');
   await page.waitForFunction(() => {
+    const mast = document.querySelector('.mast').getBoundingClientRect();
     const summary = document.querySelector('.contents').getBoundingClientRect();
     const target = document.querySelector('#exercise-3');
     const top = target.getBoundingClientRect().top;
-    return location.hash === '#exercise-3' && summary.top >= 0
+    return location.hash === '#exercise-3' && mast.top === 0
+      && summary.top >= mast.bottom - 1
       && top >= summary.bottom - 1 && top < innerHeight;
   });
   await disclosure.press('Enter');
@@ -125,16 +155,65 @@ async function checkContents(browser, article) {
   console.log('V07 Short rail, section history and mobile exercise jump');
 }
 
+// A new article may have no suggestion. Its catalogue exit is unconditional.
+export async function checkExit(page, base, articles) {
+  const entry = url => ({ id: url.split('/').at(-2), url });
+  const source = entry(page.url());
+  const next = related(source, articles.map(entry));
+  const footer = page.locator('.after');
+  const catalogue = footer.getByRole('link', { name: 'All articles' });
+  assert.equal(await catalogue.evaluate(a => a.href), base + '#articles');
+  assert.ok(await catalogue.isVisible());
+  const block = footer.locator('.related');
+  assert.equal(await block.count(), next ? 1 : 0);
+  if (!next) return;
+  const href = await block.locator('a').evaluate(a => a.href);
+  assert.equal(href, next.item.url);
+  assert.notEqual(href, source.url);
+  assert.equal(await block.locator('p').innerText(), next.reason);
+}
+
 async function checkDiscovery(browser, base) {
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
   await page.goto(base + 'topics/');
   await page.evaluate(() => document.fonts.ready);
   const articles = await checkDirectory(page);
+  for (const mode of ['light', 'dark', 'forced']) {
+    if (mode === 'dark') await page.locator('#theme').press('Enter');
+    if (mode === 'forced') await page.emulateMedia({ forcedColors: 'active' });
+    for (const id of ['topic-0', 'computer-arithmetic']) {
+      await page.goto(base + 'topics/#' + id);
+      const marker = page.locator('#computer-arithmetic h2');
+      assert.ok(await marker.evaluate(h => {
+        const s = getComputedStyle(h);
+        return s.textDecorationLine === 'none' && s.cursor !== 'pointer'
+          && parseFloat(s.borderInlineStartWidth) >= 2
+          && s.borderInlineStartStyle === 'solid';
+      }), mode + ' ' + id);
+    }
+    await page.locator('.jump a[href="#computer-arithmetic"]').press('Enter');
+    assert.equal(page.url(), base + 'topics/#computer-arithmetic');
+    await page.locator('#computer-arithmetic li a').first().press('Enter');
+    assert.ok(articles.includes(page.url()));
+    await page.goto(base + 'topics/');
+  }
+  await page.emulateMedia({ forcedColors: 'none' });
+  for (const action of ['pointer', 'keyboard']) {
+    await page.goto(base);
+    assert.equal(await page.locator('.hero a').count(), 1);
+    const link = page.locator('.hero .lead');
+    assert.equal(await link.locator('#action').innerText(), 'Read how adders work');
+    assert.ok(await page.locator('.kicker').evaluate(el =>
+      !el.closest('a') && getComputedStyle(el).userSelect !== 'none'));
+    if (action === 'keyboard') await link.press('Enter');
+    else await link.locator('#action').click();
+    assert.equal(page.url(), base + 'articles/binary-adders/');
+    assert.equal(await page.evaluate(() => scrollY), 0);
+  }
   for (const article of articles) {
     await page.goto(article);
-    const next = await page.locator('.related a').evaluate(a => a.href);
-    assert.ok(next !== article && articles.includes(next));
+    await checkExit(page, base, articles);
     const correction = await page.locator('.after > a').first()
       .evaluate(a => new URL(a.href).searchParams.get('title'));
     const title = await page.locator('h1').textContent();

@@ -22,6 +22,8 @@ import { url as siteUrl } from '../publication';
 import Comparison from '../components/Comparison.astro';
 import Word from '../components/numbers/Word.astro';
 import Integers from '../components/numbers/Integers.astro';
+import Cancellation from '../components/numbers/Cancellation.astro';
+import Point from '../components/numbers/Point.astro';
 import Subtract from '../components/numbers/Subtract.astro';
 import Floating from '../components/numbers/Floating.astro';
 import Rounding from '../components/numbers/Rounding.astro';
@@ -37,11 +39,9 @@ Suppose I have stopped the processor in a debugger. I can change the
 way the debugger reads the register as often as I like. The processor
 will stay stopped and the bits will stay put.
 
-I get a rather good choice of answers. In one reading I lose
-2,147,483,648. In another I gain exactly that much. In two others the
-number compares equal to zero both before and after my edit.
-
-What job have we given that one bit?
+I will try four readings of the same word. Look for the ones in
+which clearing the leftmost bit leaves the value unchanged.
+What job have we given that bit?
 
 </div>
 
@@ -167,9 +167,12 @@ can I add to three to get zero?**
 
 ## Which four bits cancel three?
 
+<div class="pair">
+<div class="explain">
+
 The first multiple of sixteen I can reach by counting up from three
-is sixteen itself. I need thirteen more. In binary, with a subscript
-for the base, or **radix**, that gives
+is sixteen itself. I need thirteen more. I write a subscript to
+identify the base, or **radix**, of the number on the left.
 
 $$
 \begin{aligned}
@@ -178,15 +181,56 @@ $$
 \end{aligned}
 $$
 
-Try `1101` as the encoding of −3. First check the cancellation, then
-repeat the addition that gave us trouble.
+I can get thirteen directly from three by inverting all four bits
+and adding one. If I add that result back to the original word,
+where does the only 1 in the sum land?
+
+</div>
+
+<Cancellation />
+
+</div>
+
+### Where the extra one comes from
+
+<div class="pair">
+<div class="explain">
+
+I can subtract any four-bit value from `1111` without borrowing. In
+each column I get 1 for a 0 and 0 for a 1. The subtraction inverts
+every bit. Inverting gives the **one’s complement** of the word.
+
+I have subtracted from fifteen. To subtract from sixteen, I still
+owe the result one.
+
+</div>
+<div class="exhibit">
 
 $$
 \begin{aligned}
-0011 + 1101 &= 1 \mid 0000 \\
-0101 + 1101 &= 1 \mid 0010
+16 - B &= (15 - B) + 1 \\
+       &= \operatorname{invert}_4(B) + 1
 \end{aligned}
 $$
+
+</div>
+</div>
+
+<div class="pair">
+<div class="explain">
+
+Try `1101` as the encoding of −3 in the addition that gave us trouble.
+This time the four bits to the right of the bar give us two.
+
+</div>
+<div class="exhibit">
+
+$$
+0101 + 1101 = 1 \mid 0010
+$$
+
+</div>
+</div>
 
 It works for any first operand. Adding thirteen gives a result exactly
 sixteen higher than subtracting three. Those results agree in all four
@@ -198,27 +242,13 @@ us the **two’s complement** representation of negative integers in
 range. For zero the subtraction gives $2^n$. Its single 1 falls
 outside the word. We have one zero again.
 
-### Where the extra one comes from
-
-I can subtract any four-bit value from `1111` without borrowing. In
-each column I get 1 for a 0 and 0 for a 1. The subtraction inverts
-every bit. Inverting gives the **one’s complement** of the word.
-
-I have subtracted from fifteen. To subtract from sixteen, I still
-owe the result one.
-
-$$
-\begin{aligned}
-16 - B &= (15 - B) + 1 \\
-       &= \operatorname{invert}_4(B) + 1
-\end{aligned}
-$$
-
-For three the sequence is `0011`, `1100`, `1101`. In eight bits
-I start from `00000011` and finish at `11111101`. I have to know
-the width before I start inverting.
+In eight bits I start from `00000011` and finish at `11111101`. I have
+to know the width before I start inverting.
 
 ### Reading a negative weight
+
+<div class="pair">
+<div class="explain">
 
 Let us keep `0000` through `0111` for zero through seven. That leaves
 the patterns from eight to fifteen for negative values. Subtracting
@@ -227,12 +257,18 @@ sixteen from each gives us −8 through −1, in order.
 Those eight patterns have the top bit set. I can include the whole
 adjustment in that bit’s weight. Eight minus sixteen gives −8.
 
+</div>
+<div class="exhibit">
+
 $$
 \begin{aligned}
 1101 &\longrightarrow -8 + 4 + 1 = -3 \\
 1000 &\longrightarrow -8
 \end{aligned}
 $$
+
+</div>
+</div>
 
 All the other weights stay positive. The smallest value has only the
 top bit set. The largest has every other bit set. For $n$ bits the
@@ -367,19 +403,27 @@ a millionth, using the same six bits? Even the very first step away
 from zero is too big. I could change the scale, but I would lose the
 ability to record 13.25.
 
-**Floating point** lets the scale travel with the digits. Here is
-thirteen and a quarter again, with the point moved three places
-left. I multiply by eight to undo the move.
+<div class="pair">
+<div class="explain">
 
-$$
-1101.01_2 = 1.10101_2 \times 2^3
-$$
+**Floating point** lets the scale travel with the digits. Follow
+the point three places to the left. Each move divides the number
+by two. What must happen to the scale to keep the value at 13.25?
+
+After three moves the digits stand for an eighth of the original
+value. I multiply by $2^3$, or eight, to undo the change.
 
 The factor $1.10101_2$ is the **significand**. It carries the
 significant digits. The **exponent**, 3, sets their scale. You may
 also hear *mantissa* used for the significand. I will call the part
 stored after the point the *fraction field*. That distinction is
 worth a whole bit.
+
+</div>
+
+<Point />
+
+</div>
 
 ## Why do 23 fraction bits give 24 bits of precision?
 
@@ -525,10 +569,32 @@ the second reading of **−0**.
 Why give zero a sign again? Suppose a tiny negative result rounds
 to zero. Its sign still tells us which side of zero we came from.
 
-Under default IEEE arithmetic, +0 and −0 compare equal. Divide +1
-by each of them and you get +∞ and −∞ respectively. Both divisions
-signal division by zero. [Goldberg’s discussion of signed zero][zero]
+<div class="pair">
+<div class="explain">
+
+Under default IEEE arithmetic, +0 and −0 compare equal. Does the
+distinction survive division? Divide +1 by each of them.
+Both divisions signal division by zero. [Goldberg’s discussion of signed zero][zero]
 shows how a later calculation can use this distinction.
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Dividing one by signed zero"
+  columns={[
+    ['Divisor', 'start'],
+    ['Equal to zero?', 'center'],
+    ['Quotient', 'end'],
+  ]}
+  rows={[
+    ['+0', 'Yes', '$+\\infty$'],
+    ['−0', 'Yes', '$-\\infty$'],
+  ]}
+/>
+
+</div>
+</div>
 
 An infinity has all exponent bits set and a zero fraction. Set any
 fraction bit in that word and it encodes a **NaN** (*Not a Number*).
@@ -537,6 +603,9 @@ default handling of the invalid operation. A quiet NaN compares
 unequal to itself under ordinary floating-point equality.
 
 ### The last step before zero
+
+<div class="pair">
+<div class="explain">
 
 Walk downwards from the smallest positive normal binary32 value,
 `0x00800000`. Its exponent field is 1, its fraction is zero and
@@ -551,6 +620,9 @@ from 1 to 0 and all 23 fraction bits are set.
 Call the two values $N_{\min}$ and $S_{\max}$. How far apart are
 they?
 
+</div>
+<div class="exhibit">
+
 $$
 \begin{aligned}
 N_{\min} &= 1 \times 2^{-126} \\
@@ -559,12 +631,18 @@ N_{\min} - S_{\max} &= 2^{-149}
 \end{aligned}
 $$
 
+</div>
+</div>
+
 The gap is one step of the fraction field. Keep subtracting one
 from the stored pattern and every step down to zero has that same
 size. We lose significant digits as leading zeros accumulate.
 This is **gradual underflow**. In binary64 the step is $2^{-1074}$.
 
 ### Which instruction preserves the bits?
+
+<div class="pair">
+<div class="explain">
 
 Suppose an integer register contains `0x00000001`. I want to use
 it in a floating-point calculation. Which word should I find in
@@ -573,12 +651,18 @@ the destination register?
 On a 32-bit RISC-V processor with the [F extension][riscv], I can
 ask for either of two operations.
 
+</div>
+<div class="exhibit">
+
 - **Convert the value** with `FCVT.S.WU`. The unsigned integer one
   becomes floating-point one. That takes an exponent field of 127
   and a zero fraction. The word is `0x3F800000`.
 - **Copy the bits** with `FMV.W.X`. The destination holds
   `0x00000001`. In binary32 only the last fraction bit is set.
   That is the smallest positive subnormal, $2^{-149}$.
+
+</div>
+</div>
 
 Try the same thought experiment with our original register.
 Converting the unsigned value $2^{31}$ gives the normal binary32
@@ -609,14 +693,23 @@ one, then two. Before trying three, decide which way it should round.
 
 </div>
 
+<div class="pair">
+<div class="explain">
+
 Read the fraction bits as a ruler. At an exponent of zero the last
 fraction bit contributes $2^{-23}$. That is the spacing between
 successive numbers from 1 up to 2. At an exponent of 24 the same
 bit contributes
 
+</div>
+<div class="exhibit">
+
 $$
 2^{-23} \times 2^{24} = 2.
 $$
+
+</div>
+</div>
 
 That step at the current scale is a **unit in the last place** (ULP).
 The last step *up to* $2^{24}$ was one. The first step *away from*
@@ -747,6 +840,8 @@ then look at the generated instructions.
 Single-precision addition might use an instruction while double
 precision takes a call to a routine such as GCC’s [`__adddf3`][gcc].
 
+<div class="reading-only">
+
 ## How would you change the sign of this word?
 
 A debugger shows `0xC1200000`. The producer says the value is
@@ -765,12 +860,12 @@ of the three fields. Which two fields can you leave alone?
   1.25. The value is $-1.25 \times 8 = -10$. Clear bit 31 and the
   word becomes <code>0x41200000</code>, or +10.
 
-</details>
+  What if I had given you −10 as an eight-bit two’s complement
+  integer? Its pattern is `11110110`. Clear the top bit and the result
+  is `01110110`, worth 118. You just removed a contribution of −128.
+  To get +10, invert all eight bits and add one.
 
-What if I had given you −10 as an eight-bit two’s complement
-integer? Its pattern is `11110110`. Clear the top bit and the result
-is `01110110`, worth 118. You just removed a contribution of −128.
-To get +10, invert all eight bits and add one.
+</details>
 
 My first question about a register dump is therefore *what wrote
 this word?* Clearing bit 31 of `0x80000000` subtracts $2^{31}$ from
@@ -780,6 +875,8 @@ changes −0 to +0.
 
 The dump tells me which bit I changed. To predict what my edit will
 do I need the rule the next instruction will use to read it.
+
+</div>
 
 ## Further reading
 

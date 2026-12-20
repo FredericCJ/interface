@@ -55,11 +55,16 @@ package Presentation {
              * Related material shall be grouped by alignment and proximity. Distinct sections
              * shall have purposeful spacing, informative headings or visible rules.
              */
-            attribute :>> sourceRefs = "S1";
+            attribute :>> sourceRefs = "S1 U13";
             require constraint {
                 doc /*
-                 * A reader can associate each explanation with its subject and distinguish
-                 * adjacent sections.
+                 * A reader can associate each explanation with its subject and
+                 * distinguish adjacent sections. Give each teaching section one
+                 * anchored heading. Let its title wrap and its rule span the
+                 * body clear of the contents rail. In a centred reflection
+                 * align the heading and rule to the text block instead. Use the
+                 * same section numbers as the contents. Keep subordinate
+                 * headings local.
                  */
             }
         }
@@ -95,11 +100,15 @@ package Presentation {
              * Labels, units, explanations and controls shall remain close to what they describe
              * or operate.
              */
-            attribute :>> sourceRefs = "S3";
+            attribute :>> sourceRefs = "S3 U13";
             require constraint {
                 doc /*
-                 * Following a comparison or operating a demonstration requires no avoidable
-                 * separation or scrolling between related items.
+                 * Following a comparison or operating a demonstration requires
+                 * no avoidable separation or scrolling between related items.
+                 * Keep each inference beside its evidence. For a dense
+                 * experiment use a single caption and one set of controls. When
+                 * the main display is distant, show the result at the action
+                 * and offer a direct return to the display.
                  */
             }
         }
@@ -109,11 +118,15 @@ package Presentation {
              * Ornament, gradients, shadows, textures and motion shall have a concrete
              * communication or interaction purpose.
              */
-            attribute :>> sourceRefs = "S4 U05";
+            attribute :>> sourceRefs = "S4 U05 U13";
             require constraint {
                 doc /*
-                 * Decorative effects without such a purpose are absent. Data gradients follow
-                 * the scientific graphics rules. Instructional animation explains a mechanism.
+                 * Decorative effects without such a purpose are absent. Data
+                 * gradients follow the scientific graphics rules. In a timed
+                 * explanation, identify the model, time units and event order.
+                 * Move a cursor continuously when elapsed time matters. Change
+                 * discrete values only at their causal events. Reserve space
+                 * before loading and stop work when idle.
                  */
             }
         }

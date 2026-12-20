@@ -1,0 +1,50 @@
+---
+// SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+// SPDX-License-Identifier: AGPL-3.0-only
+import { binary, ripple } from '../../logic/adders';
+import { arithmetic } from '../../logic/numbers';
+import { typeset } from '../../typography.mjs';
+import FigureLabel from '../FigureLabel.astro';
+
+// Negation uses the same inversion and carry as the subtractor below.
+const negative = arithmetic(0, 3, true);
+const [, three, inverse, , word] = negative.rows;
+const check = ripple(3, negative.sum, 0, 4);
+const equation = three + ' + ' + word + ' = {' + check.carry
+  + ' \\mid ' + binary(check.sum, 4) + '}';
+---
+<figure id="cancelling-three" data-figure="static"
+  data-example="Cancelling three in four bits">
+  <figcaption><FigureLabel /> The four bits that cancel three</figcaption>
+  <dl>
+    {[
+      ['Start with three', three],
+      ['Invert each bit', inverse],
+      ['Add one', word],
+    ].map(([label, bits]) =>
+      <div><dt>{label}</dt><dd><code>{bits}</code></dd></div>
+    )}
+  </dl>
+  <div class="formula" set:html={typeset(equation)} />
+  <p>The 1 to the left of the bar is the carry out. The four bits
+    to its right are the ones the register keeps.</p>
+</figure>
+<style>
+  figure { container-type: inline-size; font-size: 1rem; }
+  dl { margin: 0; }
+  dl div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .25rem .75rem;
+    padding-block: .4rem;
+    border-block-start: var(--rule);
+  }
+  dd { margin: 0; margin-inline-start: auto; }
+  code { font-size: 1.25rem; letter-spacing: .25em; }
+  dl div:last-child { color: var(--result); font-weight: 700; }
+  dl div:last-child code { font-weight: 700; }
+  .formula { text-align: center; margin-block-end: .75rem; }
+  p { max-inline-size: 30em; }
+</style>

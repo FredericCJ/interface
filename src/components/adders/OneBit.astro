@@ -21,7 +21,7 @@ const values = signals(r, fullAdder);
 const { result, note } = gateReading(r, fullAdder);
 const name = (key: string) => key === 'Cin' ? 'C in' : key;
 ---
-<figure class="lab one-bit" data-figure="trace"
+<figure class:list={['lab', 'one-bit', { experiment: fullAdder }]} data-figure="trace"
   id={fullAdder ? 'full-adder-trace' : 'half-adder-trace'}
   data-example={label + ' trace'}
   data-kind={fullAdder ? 'full' : 'half'}
@@ -31,51 +31,74 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
     {fullAdder ? 'Two half adders and an OR gate'
       : 'One pair of inputs, two outputs'}
   </figcaption>
-  <p class="task-hint">Read the circuit from left to right. Flip one input
-    or choose a truth table row. Which output changes?</p>
-  <div class="input-bar" hidden>
-    <span>Set inputs</span>
-    {keys.map(key =>
-      <button type="button" data-input={key}
-        aria-pressed={!!values[key]}>
-        {name(key)} <b>{values[key]}</b>
-      </button>
-    )}
+  <p class="task-hint">{fullAdder
+    ? 'Start with 1, 0, 1. If you set B to 1, which half supplies the carry?'
+    : 'Choose a row. Does the sum bit agree with an OR gate?'}</p>
+  <div class:list={{ 'experiment-grid': fullAdder }}>
+    <div class="operation" id={fullAdder ? 'full-adder-circuit' : undefined}
+      role="group" aria-label={label + ' circuit'}
+      tabindex={fullAdder ? -1 : undefined}>
+      <div class="input-bar" hidden>
+        <span>Set inputs</span>
+        {keys.map(key =>
+          <button type="button" data-input={key}
+            aria-pressed={!!values[key]}>
+            {name(key)} <b>{values[key]}</b>
+          </button>
+        )}
+      </div>
+      <Circuit cell={r} {fullAdder} />
+      <Transport label={label + ' evaluation'} singleStep={!fullAdder} />
+      <div class="explanation" role="status">
+        <span data-change hidden={!fullAdder} aria-hidden={fullAdder || undefined}>
+          {fullAdder && 'Inputs 101'}
+        </span>
+        {fullAdder && <span class="sr-only" data-changes></span>}
+        <strong>Binary sum</strong>
+        <strong data-result class="calculation-band" set:html={readout(result)} />
+        <span data-explain>{note}</span>
+      </div>
+    </div>
+    <div class="choices">
+      <table class="truth">
+        <caption>{label} truth table</caption>
+        <thead>
+          <tr>
+            {keys.map(k => <th scope="col">{name(k)}</th>)}
+            <th scope="col">{fullAdder ? 'C out' : 'C'}</th>
+            <th scope="col">S</th>
+            <th scope="col" data-choice hidden>
+              {fullAdder ? 'Row · carry source' : 'Row'}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ a, b, cin, carry, sum }, i) =>
+            <tr data-row={i} class:list={{ chosen: i === initial }}>
+              <td>{a}</td><td>{b}</td>{fullAdder && <td>{cin}</td>}
+              <td>{carry}</td><td>{sum}</td>
+              <td data-choice hidden>
+                <div class:list={{ pick: fullAdder }}>
+                  <button type="button" aria-pressed={i === initial}>
+                    <span>{i === initial ? 'Selected' : 'Use'}</span>
+                    <span class="sr-only">A {a}, B {b}{fullAdder &&
+                      ', carry in ' + cin}</span>
+                  </button>
+                  {fullAdder && <div class="path"></div>}
+                </div>
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      {fullAdder && <div data-feedback hidden>
+        <a href="#full-adder-circuit" aria-describedby="active-carry">
+          <strong data-source id="active-carry" aria-hidden="true"></strong>
+          <span>View updated circuit</span>
+        </a>
+      </div>}
+    </div>
   </div>
-  <Circuit cell={r} {fullAdder} />
-  <Transport label={label + ' evaluation'} singleStep={!fullAdder} />
-  <div class="explanation" role="status">
-    <span data-change hidden></span>
-    <strong>Binary sum</strong>
-    <strong data-result class="calculation-band" set:html={readout(result)} />
-    <span data-explain>{note}</span>
-  </div>
-  <table class="truth">
-    <caption>{label} truth table</caption>
-    <thead>
-      <tr>
-        {keys.map(k => <th scope="col">{name(k)}</th>)}
-        <th scope="col">{fullAdder ? 'C out' : 'C'}</th>
-        <th scope="col">S</th>
-        <th scope="col" data-choice hidden>Row</th>
-      </tr>
-    </thead>
-    <tbody>
-      {rows.map(({ a, b, cin, carry, sum }, i) =>
-        <tr data-row={i} class:list={{ chosen: i === initial }}>
-          <td>{a}</td><td>{b}</td>{fullAdder && <td>{cin}</td>}
-          <td>{carry}</td><td>{sum}</td>
-          <td data-choice hidden>
-            <button type="button" aria-pressed={i === initial}>
-              <span>{i === initial ? 'Selected' : 'Use'}</span>
-              <span class="sr-only">A {a}, B {b}{fullAdder &&
-                ', carry in ' + cin}</span>
-            </button>
-          </td>
-        </tr>
-      )}
-    </tbody>
-  </table>
 </figure>
 <script>
   import { showReadout } from '../../logic/readout';
@@ -88,6 +111,7 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
     const isFull = root.dataset.kind === 'full';
     const buttons = root.querySelectorAll<HTMLButtonElement>('[data-input]');
     const rows = root.querySelectorAll<HTMLTableRowElement>('[data-row]');
+    const feedback = root.querySelector<HTMLElement>('[data-feedback]');
     const levels = isFull ? 3 : 1;
     const initial = root.querySelector<HTMLElement>('.chosen')!;
     let selected = Number(initial.dataset.row);
@@ -96,12 +120,21 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
       const [a,b,cin = 0] = inputs();
       const cell = full(a,b,cin);
       showCircuit(root, cell, isFull, step, forward);
-      const { result, note } = gateReading(cell, isFull, step);
+      const { result, note, source } = gateReading(cell, isFull, step);
       showReadout(root.querySelector('[data-result]')!, result);
       root.querySelector('[data-explain]')!.textContent = note;
+      if (feedback) {
+        feedback.hidden = !source;
+        feedback.querySelector('[data-source]')!.textContent = cell.g
+          ? 'First (G)' : cell.h ? 'Second (H)' : 'Neither';
+        feedback.title = source;
+        rows[selected].querySelector('.path')!.append(feedback);
+      }
     }, 1950);
 
     function choose(value: number) {
+      if (value === selected) return;
+      const before = inputs().join('');
       selected = value;
       const bits = inputs();
       const changes: string[] = [];
@@ -118,7 +151,9 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
         digit.textContent = String(bits[i]);
       });
       const note = root.querySelector<HTMLElement>('[data-change]')!;
-      note.textContent = changes.join(' ');
+      note.textContent = isFull ? before + ' → ' + bits.join('')
+        : changes.join(' ');
+      if (isFull) root.querySelector('[data-changes]')!.textContent = changes.join(' ');
       note.hidden = !changes.length;
       rows.forEach((row,i) => {
         const btn = row.querySelector('button')!;
@@ -139,3 +174,51 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
       .forEach(el => el.hidden = false);
   }
 </script>
+<style>
+  .operation, .choices { container-type: inline-size; }
+  .truth { max-inline-size: 56rem; }
+  /* Keep a fixed space beside every action. Choosing a row must never
+     displace that button, even at the bottom edge of a phone screen. */
+  .experiment .truth [data-choice] { width: 56%; }
+  .pick {
+    display: grid;
+    grid-template-columns: minmax(44px, 1fr) minmax(0, 1.6fr);
+    gap: .25rem;
+    align-items: stretch;
+    justify-items: center;
+  }
+  .path {
+    display: grid;
+    align-items: center;
+    font: 700 1rem/1.2 var(--sans);
+    width: 100%;
+  }
+  .path::before, [data-feedback] { grid-area: 1 / 1; }
+  .path::before {
+    content: 'Second (H)\A View updated circuit';
+    white-space: pre-line;
+    visibility: hidden;
+  }
+  .path:empty::after { content: '?'; grid-area: 1 / 1; }
+  [data-feedback] a {
+    display: grid;
+    align-content: center;
+    min-block-size: var(--target);
+    text-decoration: none;
+  }
+  [data-feedback] a > span { text-decoration: underline; }
+  [data-source] { font-weight: inherit; color: var(--result); }
+  @container (width < 21rem) {
+    .pick [aria-pressed=true] span:first-child { display: none; }
+    .pick [aria-pressed=true]::before { content: 'Set'; }
+  }
+  @container (max-width: 15rem) {
+    .experiment .truth [data-choice] { width: auto; }
+  }
+  @container body (min-width: 64rem) {
+    .experiment .truth, .experiment .input-bar { margin-block-start: 0; }
+  }
+  @media print {
+    [data-feedback] { display: none; }
+  }
+</style>

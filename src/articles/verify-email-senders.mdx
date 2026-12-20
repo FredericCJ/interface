@@ -449,10 +449,9 @@ Strict alignment (`s`) requires the same domain. Relaxed alignment
 (`r`, the default) permits the same organisational domain. In this
 exercise `news.meridian.example` and `meridian.example` share one.
 
-Choose **Subdomain**. Predict what switching to strict alignment will
-do when the envelope uses `news.meridian.example` and the vendor
-signs. We lose our only aligned path. SPF still passes for the
-subdomain, but its name no longer qualifies.
+I use the invitation as my reference, **Original**. In **Vendor only**,
+the service signs with its own domain. In **Subdomain**, the service
+still signs, but the envelope now uses `news.meridian.example`.
 
 </div>
 
@@ -906,6 +905,21 @@ it must withhold delivery. In `testing` mode a policy failure can
 still allow delivery. The `none` mode withdraws enforcement. Today’s
 file cannot tell me which policy a sender had cached yesterday.
 
+<div class="pair">
+<div class="explain">
+
+For the journey back I keep three names in view. Each comes from
+a different piece of evidence.
+
+- The last sending peer in `Received` was `smtp.post.example`.
+- The domain in `Reply-To` is `booking.example`.
+- The MX record for that domain names `inbound.booking.example`.
+
+If my mail server negotiates TLS on the way back, which name
+identifies the server presenting its certificate?
+
+</div>
+
 <Challenge exercise={5} title="Follow the reply"
   options={[
     [
@@ -928,6 +942,8 @@ file cannot tell me which policy a sender had cached yesterday.
   `inbound.booking.example`. Which name would my MTA use for
   the SMTP TLSA lookup?
 </Challenge>
+
+</div>
 
 Even if every hop were encrypted, I could deliver the list in perfect
 secrecy to the wrong organisation.
@@ -958,6 +974,9 @@ dig booking.example.name-list.example. A
 </div>
 </div>
 
+<div class="pair">
+<div class="explain">
+
 The IPv4 list takes the octets in reverse order. The name list takes
 the domain in ordinary order. Decode the A response with the
 operator’s table. A TXT record may explain an entry.
@@ -967,6 +986,8 @@ the known positive looks absent, the service has told us very
 little. For a working list that documents `NXDOMAIN` as a negative
 answer, I can record that this key was absent from that list at that
 time. A timeout, a refusal or a service error leaves the question open.
+
+</div>
 
 <Challenge exercise={6} title="Read the response code"
   options={[
@@ -991,47 +1012,67 @@ time. A timeout, a refusal or a service error leaves the question open.
   answer allow you to say about the peer?
 </Challenge>
 
+</div>
+
 ## Would I send the list?
 
-I would keep the reservation and leave the reply unsent. Here is
-the finding I would write down.
-
-1. **Observed.** At 08:00:03 UTC on 13 December 2026,
-   `mx.reader.example` received the message from `192.0.2.44`.
-   A reply would go to `desk@booking.example`.
-2. **Verified.** The gateway reports an SPF pass for `post.example`.
-   The valid signature from `meridian.example` covers the proposed
-   reply address. Its signing domain matches the author domain, so
-   DKIM accounts for the DMARC pass.
-3. **Unknown.** I have no independent evidence that the observatory
-   has authorised that mailbox to collect visitors’ names.
-4. **Decision.** I would open the portal from my original booking
-   or call a number I already know. I would ask whether the names
-   are needed, who handles them and which channel to use.
-
-A booking error, a compromised account and a perfectly ordinary
-contract with a supplier are all consistent with our results. If
-the observatory disowns the request, I would report it with the
-original message through the designated reporting channel.
-
-<div class="explain worksheet" id="exercise-7" tabindex="-1"
+<div class="worksheet" id="exercise-7" tabindex="-1"
   data-example="Exercise 7 · Write a finding">
 <p class="exercise-title"><span class="figure-label">Exercise</span>
 7 · Write a finding</p>
 
-Take a routine message between accounts you control. Save the
+Here is the finding I would write for the invitation. Take a routine
+message between accounts you control. Save the
 <a href={siteUrl('samples/sender-checklist.txt')} download>plain-text
-investigation worksheet</a> locally. Write your own four lines under
-**Observed**, **Verified**, **Unknown** and **Decision**. Include
-the receiving hop, the domains that passed, the alignment path and
-the fields covered by the signature. Where would the data go? How
-would you confirm the request? Leave missing evidence marked unknown.
+investigation worksheet</a> locally and write your own four lines.
+
+<dl>
+<div>
+<dt>Observed</dt>
+<dd>At 08:00:03 UTC on 13 December 2026, `mx.reader.example` received
+the message from `192.0.2.44`. A reply would go to
+`desk@booking.example`.</dd>
+<dd>When did your gateway receive the message? From which peer?
+Where would your reply go?</dd>
+</div>
+<div>
+<dt>Verified</dt>
+<dd>The gateway reports an SPF pass for `post.example`. The valid
+signature from `meridian.example` covers the proposed reply address.
+Its signing domain matches the author domain, so DKIM accounts for
+the DMARC pass.</dd>
+<dd>Which domains passed SPF or DKIM? Which path aligned? Which fields
+did the signature cover?</dd>
+</div>
+<div>
+<dt>Unknown</dt>
+<dd>I have no independent evidence that the observatory has authorised
+that mailbox to collect visitors’ names.</dd>
+<dd>Who can receive your data? What evidence of their authority is
+missing? Mark it unknown.</dd>
+</div>
+<div>
+<dt>Decision</dt>
+<dd>I would open the portal from my original booking or call a number
+I already know. I would ask whether the names are needed, who handles
+them and which channel to use.</dd>
+<dd>What would you do before replying? How could you confirm the
+request independently?</dd>
+</div>
+</dl>
 
 Now suppose the same correspondent asks you to change a bank account.
 Which line of your finding would you change first? I would start with
 the decision. Every DNS record could stay exactly as it was.
 
 </div>
+
+I would keep the reservation and leave the reply unsent.
+
+A booking error, a compromised account and a perfectly ordinary
+contract with a supplier are all consistent with our results. If
+the observatory disowns the request, I would report it with the
+original message through the designated reporting channel.
 
 ## Sources and tools
 

@@ -126,6 +126,13 @@ const navigation = [
     </dialog>
     <script>
       const root = document.documentElement;
+      const mast = document.querySelector<HTMLElement>('.mast')!;
+      // The menu, text size and available width can all change the inset.
+      new ResizeObserver(([entry]) => {
+        const height = entry.borderBoxSize[0].blockSize;
+        if (height) root.style.setProperty('--mast-height', height + 'px');
+      }).observe(mast, { box: 'border-box' });
+
       const theme = document.querySelector<HTMLButtonElement>('#theme')!;
       theme.hidden = false;
       theme.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));

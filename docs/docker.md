@@ -15,6 +15,8 @@ build needs network access to fetch the images, packages and modelling tools.
 | `./scripts/interface dev` | Start Astro with live reload on port 4326. |
 | `./scripts/interface preview` | Serve the build on port 4325. |
 | `./scripts/interface compare` | Baseline on 4324 and pilot on 4325. |
+| `./scripts/interface guide --list` | List the [authoring contexts](../spec/README.md#prepare-an-article-or-review-a-figure). |
+| `./scripts/interface proofs` | Build the site and make local figure review sheets. |
 | `./scripts/interface spec` | Check the model and validator. |
 | `./scripts/interface verify` | Check the site in Chromium. |
 | `./scripts/interface test` | Run both GitHub Actions checks. |
@@ -37,6 +39,26 @@ URL. Run the command again to rebuild after changing the source.
 For [live reload](http://127.0.0.1:4326/interface/), `dev` mounts
 `src/`, `public/` and the Astro and TypeScript configuration read-only.
 Restart `dev` after changing dependencies.
+
+## Inspect the figures
+
+Run `./scripts/interface proofs` after staging any new files. Open the local
+index printed by the command. Each run creates a fresh directory under
+`.codex/notes/`, outside the deployment bundle. Open a panel with its
+caption covered. Write down the first comparison you see. Reveal the
+caption and the brief, then check whether the panel supports that reading.
+
+Compare the two themes at 1920 × 900 and 1280 × 1260 CSS pixels. Check
+the simulated colour vision views at 1920 px, then compare the initial
+example with its script-free fallback at 320 px. Check the A4 document
+for page breaks. Full images and PDFs show the captions. Exercise
+controls separately in the running site.
+
+The site tests match each section and figure brief to the generated
+article, check word boundaries in captions and results, then probe
+rendered text, circuit paths, timing and field widths in Chromium.
+Record an editorial assessment of legibility and explanation separately
+from the measurements.
 
 ## Verify a change
 

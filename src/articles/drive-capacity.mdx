@@ -12,6 +12,7 @@ keywords: [disk, file size, SI, IEC, JEDEC, TiB, gigabyte, binary, prefixes,
 drawing: disk
 ---
 
+import AddressLines from '../components/AddressLines.astro';
 import Capacity from '../components/Capacity.astro';
 import Comparison from '../components/Comparison.astro';
 
@@ -74,6 +75,9 @@ early changed the last digit.
 
 ## Why the label survived
 
+<div class="pair">
+<div class="explain">
+
 Where did 1,024 come from? Imagine a memory chip with ten address lines.
 Each line can be low or high, so I can select $2^{10}$ locations.
 With one byte at each address I have 1,024 bytes. Calling that “one K”
@@ -84,6 +88,12 @@ semiconductor storage. Its note on *mega* explains the distinction
 I care about here. The dictionary describes an existing convention
 for memory chips. A [disk manufacturer][seagate] can use the SI
 meaning throughout.
+
+</div>
+
+<AddressLines />
+
+</div>
 
 In December 1998 the International Electrotechnical Commission (IEC)
 [approved a second set of prefixes][nist]. A kilobyte (kB) holds
@@ -102,7 +112,8 @@ file exactly 1,048,576 bytes long. That’s one mebibyte (MiB), or
 1.048576 megabytes (MB).
 
 Here are three ways to ask GNU `ls` for the length of `sample.bin`.
-You can substitute any regular file. Watch the size column.
+Which of the last two commands will print the larger number?
+I used GNU Coreutils 9.1 with the C locale.
 
 </div>
 <div class="exhibit">
@@ -113,13 +124,26 @@ ls -lh -- sample.bin
 ls -l --si -- sample.bin
 ```
 
+<Comparison
+  caption="The size column, in command order"
+  columns={[
+    ['Option', 'start', 'code'],
+    ['Unit', 'start'],
+    ['Size', 'end', 'code'],
+  ]}
+  rows={[
+    ['--block-size=1', 'Byte', '1048576'],
+    ['-h', 'MiB', '1.0M'],
+    ['--si', 'MB', '1.1M'],
+  ]}
+/>
+
 </div>
 </div>
 
-With GNU Coreutils 9.1 and the C locale I get `1048576`,
-`1.0M` and `1.1M`. The first command counts bytes. The second divides
-by 1,024 twice. The third divides by 1,000 twice and rounds *up* to
-one decimal place. Both short forms end in `M`. You need to know
+The first command counts bytes. The second divides by 1,024 twice.
+The third divides by 1,000 twice and rounds 1.048576 *up* to 1.1.
+Both short forms end in `M`. You need to know
 [which option produced them][gnu].
 
 **What did we count?** A file can occupy more space than its length

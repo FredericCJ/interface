@@ -8,6 +8,7 @@ usage() {
   cat <<'HELP'
 Usage: ./spec/validate [option | path]
 
+  --guide [options]    Inspect editorial guidance for a context
   --all (default)      Run integrity, traceability and both language passes
   --language           Check model files separately and as joined SysML
   --audit              Check requirements, sources and verification links
@@ -18,12 +19,13 @@ Usage: ./spec/validate [option | path]
 HELP
 }
 
-if [ "$#" -gt 1 ]; then usage >&2; exit 2; fi
+if [ "$#" -gt 1 ] && [ "$1" != --guide ]; then usage >&2; exit 2; fi
 spec=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 if [ "$#" -eq 0 ]; then set -- --all; fi
 action=$1
 case "$action" in
   -h|--help) usage; exit 0 ;;
+  --guide) shift ;;
   --all|--audit|--integrity|--language|--refresh-checksums|--test) ;;
   -*) usage >&2; exit 2 ;;
   *)
@@ -82,6 +84,7 @@ case "$action" in
     chmod 644 "$temp"
     mv "$temp" "$spec/SHA256SUMS"
     ;;
-  --test) run python3 -B checks/tests/test_validator.py -v ;;
+  --guide) run python3 -B checks/guide.py "$@" ;;
+  --test) run python3 -B -m unittest discover -s checks/tests -v ;;
   path) language "$target" ;;
 esac

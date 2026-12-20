@@ -54,7 +54,6 @@ math {
   .inline-math {
     display: inline-block;
     max-width: 100%;
-    overflow-x: auto;
     vertical-align: middle;
   }
   .formula :is(math, semantics, mtable),
@@ -94,6 +93,9 @@ math {
   [data-signed], [data-unsigned]) {
   max-inline-size: 100%;
   min-inline-size: 0;
+  /* The math font paints the subscript below the ordinary line box.
+     Leave descent room inside the horizontal scroll port. */
+  padding-block: .1em .6em;
   overflow-x: auto;
 }
 .lab :is(.sum, [data-base], [data-expanded]) {

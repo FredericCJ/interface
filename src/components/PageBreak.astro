@@ -19,7 +19,8 @@ const segments = [
     <FigureLabel /> The first page break in RFC 2223
   </figcaption>
   <fieldset id="encoding" hidden>
-    <legend>Which byte takes the printer to page 2?</legend>
+    <legend>Which byte takes the printer to page 2?
+      Choose which reading to emphasise.</legend>
     <div>
       <label>
         <input type="radio" name="encoding" value="characters" checked
@@ -36,29 +37,28 @@ const segments = [
       <div class:list={{ feed: text === 'FF' }}>
         <dt>{label}</dt>
         <dd>
-          <code data-hex={hex} data-text={text}
-            aria-live={text === 'FF' ? 'polite' : undefined}
-            class:list={{ control: text === 'FF' }}>{text}</code>
-          <code class="printed">{text}</code>
-          <span class="alternate">
-            <span>Hex · </span><code>{hex}</code>
-          </span>
+          <span class="sr-only">Characters </span>
+          <code data-hex={hex}
+            class:list={{ control: text === 'FF', label: hex.length === 2 }}
+            >{text}</code>
+          <span class="sr-only"> Hex bytes </span>
+          <code class="alternate">{hex}</code>
         </dd>
       </div>
     )}
   </dl>
-  <p>Read down the rows of the downloaded file. Each line feed
-    (<code>LF</code>) ends a line. The form feed (<code>FF</code>)
+  <p>Each row shows the characters above their hexadecimal bytes.
+    Each line feed (<code>LF</code>) ends a line. The form feed (<code>FF</code>)
     between them advances the page.</p>
 </figure>
 <script>
   const controls = document.querySelector<HTMLFieldSetElement>('#encoding')!;
   function showSequence() {
-    const hex = controls.querySelector('[value=hex]:checked');
-    for (const group of document.querySelectorAll<HTMLElement>(
-      '#sequence [data-hex]'
-    )) {
-      group.textContent = (hex ? group.dataset.hex : group.dataset.text)!;
+    const hex = !!controls.querySelector('[value=hex]:checked');
+    const sequence = document.querySelector<HTMLElement>('#sequence')!;
+    sequence.dataset.view = hex ? 'hex' : 'characters';
+    for (const value of sequence.querySelectorAll('.feed code')) {
+      value.classList.toggle('control', hex === value.matches('.alternate'));
     }
   }
   controls.addEventListener('change', showSequence);
@@ -95,18 +95,28 @@ const segments = [
   }
   dt { color: var(--secondary); }
   .feed dt { color: inherit; }
-  dd { margin: 0; }
+  dd { margin: 0; display: grid; align-content: start; }
+  dd > code { min-width: 0; }
   code { font-size: 1rem; }
-  .control { font-weight: 700; }
-  .alternate { display: block; color: var(--secondary); }
-  .printed { display: none; }
+  .feed code { font-weight: 700; }
   @media screen {
-    /* Reserve the hex reading's width and height in either mode.
-       The form feed keeps its position while the reader switches. */
-    [data-ready] dd { display: grid; }
-    [data-ready] dd > * { grid-area: 1 / 1; }
-    [data-ready] .alternate { visibility: hidden; }
-    [data-ready] .alternate span { display: none; }
+    [data-view=hex] [data-hex], [data-view=characters] .alternate {
+      color: var(--secondary);
+    }
+    .control {
+      border-inline-start: .2rem solid;
+      padding-inline-start: .45rem;
+      margin-inline-start: -.65rem;
+    }
+  }
+  @container (min-width: 24rem) {
+    /* Match each character to its byte at a constant three-digit pitch. */
+    dd > [data-hex]:not(.label) {
+      white-space: pre;
+      letter-spacing: 2ch;
+      padding-inline-start: .5ch;
+    }
+    dd { grid-template-columns: minmax(0, 1fr); }
   }
   @container (width < 17rem) {
     .octets div { grid-template-columns: 1fr 1fr; }
@@ -120,7 +130,5 @@ const segments = [
   }
   @media print {
     #encoding { display: none; }
-    [data-hex] { display: none; }
-    .printed { display: inline; }
   }
 </style>
