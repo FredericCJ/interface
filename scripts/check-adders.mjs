@@ -347,7 +347,10 @@ async function checkTiming(page, timing) {
   assert.equal(await button.innerText(), 'Replay');
   await button.press('Enter');
   await verify(-1);
-  await page.evaluate(() => scrollTo(0, 0));
+  await timing.evaluate(el => {
+    const mast = document.querySelector('.mast').getBoundingClientRect();
+    scrollBy(0, el.getBoundingClientRect().bottom - mast.height / 2);
+  });
   await button.filter({ hasText: 'Resume' }).waitFor();
   await page.clock.fastForward(1000);
   await verify(-1);

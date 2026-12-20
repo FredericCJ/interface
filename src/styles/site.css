@@ -36,6 +36,9 @@
   --gap: clamp(1rem, 2.6vw, 3rem);
   --target: max(44px, 2.5rem);
   --rule: 1px solid var(--rule-ink);
+  /* Leave room for fragment jumps before scripts run and without scripts. */
+  --mast-height: min(50dvh, max(4.25rem, 64px));
+  scroll-padding-block-start: var(--mast-height);
   color-scheme: light;
   font-family: var(--sans);
   line-height: 1.5;
@@ -94,8 +97,8 @@ body:has(dialog[open]) { overflow: hidden; }
   white-space: nowrap;
 }
 .skip:focus {
-  position: absolute;
-  z-index: 2;
+  position: fixed;
+  z-index: 5;
   top: 1rem;
   left: 1rem;
   padding: .75rem;
@@ -158,7 +161,19 @@ body.article { --frame: 100rem; }
 .flex { justify-content: space-between; }
 
 /* Navigation */
-.mast { border-bottom: var(--rule); background: var(--surface); }
+/* Tabbing inside the pinned bar must not scroll the article behind it. */
+:root:has(.mast:focus-within) { scroll-padding-block-start: 0; }
+.mast :is(a, button, summary) { scroll-margin-block: 0; }
+.mast {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--surface);
+  border-bottom: var(--rule);
+  /* Keep an expanded menu usable in landscape and at high text zoom. */
+  max-height: 50dvh;
+  overflow-y: auto;
+}
 .bar {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

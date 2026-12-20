@@ -43,6 +43,17 @@ export async function checkNavigation(browser, base) {
       assert.ok(await theme.isHidden());
       await menu.tap();
     }
+    // Deep links must clear both sticky bars, including on a direct load
+    // without the script that measures the masthead.
+    await page.goto(article + '#exercise-3');
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await page.evaluate(() => {
+      const mast = document.querySelector('.mast').getBoundingClientRect();
+      const target = document.querySelector(':target').getBoundingClientRect();
+      return scrollY > 0 && mast.top === 0 && target.top >= mast.bottom
+        && target.top < innerHeight;
+    }), 'Mobile fragment clears the masthead, scripts ' + scripts);
+    await page.goto(article);
     await contents.press('Space');
     await first.waitFor();
     await page.setViewportSize(wide);
@@ -84,14 +95,30 @@ async function checkContents(browser, article) {
     if (link?.hash !== hash) return false;
     const item = link.getBoundingClientRect();
     const frame = rail.getBoundingClientRect();
-    return item.top >= frame.top - 1 && item.bottom <= frame.bottom + 1
-      && item.top >= 0 && item.bottom <= innerHeight;
+    const mast = document.querySelector('.mast').getBoundingClientRect();
+    // The rail leaves the viewport at the footer. Its active link must
+    // remain visible even when the start of the rail has scrolled away.
+    return mast.top === 0 && item.top >= mast.bottom - 1
+      && item.top >= frame.top - 1 && item.bottom <= frame.bottom + 1
+      && item.bottom <= innerHeight;
   }, hash);
   const middle = sections[Math.floor(sections.length / 2)];
   await page.goto(article + sections[0]);
   await current(sections[0]);
   await page.goto(article + middle);
   await current(middle);
+  assert.ok(await page.evaluate(() => {
+    const bottom = document.querySelector('.mast').getBoundingClientRect().bottom;
+    return [':target', '.contents'].every(selector =>
+      document.querySelector(selector).getBoundingClientRect().top >= bottom);
+  }));
+  const position = await page.evaluate(() => {
+    document.querySelector('#find').focus({ preventScroll: true });
+    return scrollY;
+  });
+  await page.keyboard.press('Shift+Tab');
+  await page.locator('#theme:focus-visible').waitFor();
+  assert.equal(await page.evaluate(() => scrollY), position);
   await page.reload();
   await current(middle);
   await page.goBack();
@@ -112,10 +139,12 @@ async function checkContents(browser, article) {
   await nav.locator('.examples summary').press('Space');
   await nav.locator('[href="#exercise-3"]').press('Enter');
   await page.waitForFunction(() => {
+    const mast = document.querySelector('.mast').getBoundingClientRect();
     const summary = document.querySelector('.contents').getBoundingClientRect();
     const target = document.querySelector('#exercise-3');
     const top = target.getBoundingClientRect().top;
-    return location.hash === '#exercise-3' && summary.top >= 0
+    return location.hash === '#exercise-3' && mast.top === 0
+      && summary.top >= mast.bottom - 1
       && top >= summary.bottom - 1 && top < innerHeight;
   });
   await disclosure.press('Enter');

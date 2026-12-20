@@ -121,6 +121,8 @@ async function render(browser, url, slug, items, viewport, theme, plain) {
     }
     assert.ok((await page.goto(url)).ok(), url);
     if (viewport === paper) await page.emulateMedia({ media: 'print' });
+    // Keep the masthead in flow without repeating it over each captured strip.
+    await page.locator('.mast').evaluate(mast => { mast.style.position = 'static'; });
     const metrics = await page.evaluate(() =>
       [innerWidth, innerHeight, matchMedia('print').matches]);
     assert.deepEqual(metrics, [

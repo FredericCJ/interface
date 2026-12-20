@@ -76,6 +76,7 @@ for (const [offset, html] of inserts.reverse()) {
 <script>
   const nav = document.querySelector<HTMLElement>('.contents');
   if (nav) {
+    const mast = document.querySelector<HTMLElement>('.mast')!;
     const details = nav.querySelector('details')!;
     const summary = details.querySelector('summary')!;
     const links = [...nav.querySelectorAll<HTMLAnchorElement>('ol a')];
@@ -87,8 +88,10 @@ for (const [offset, html] of inserts.reverse()) {
     const markSection = () => {
       const bottom = scrollY + innerHeight >=
         document.documentElement.scrollHeight - 1;
+      const top = mast.getBoundingClientRect().bottom;
+      const threshold = top + (innerHeight - top) * .32;
       const active = bottom ? sections.length - 1 : sections.findLastIndex(
-        h => h && h.getBoundingClientRect().top < innerHeight * .32);
+        h => h && h.getBoundingClientRect().top < threshold);
       if (active !== previous) {
         links[previous]?.removeAttribute('aria-current');
         links[active]?.setAttribute('aria-current', 'location');
@@ -186,8 +189,8 @@ for (const [offset, html] of inserts.reverse()) {
     .contents {
       --rail-open: 1;
       position: sticky;
-      top: 1rem;
-      max-height: calc(100dvh - 2rem);
+      top: calc(var(--mast-height) + 1rem);
+      max-height: calc(100dvh - var(--mast-height) - 2rem);
       overflow-y: auto;
       padding: .375rem;
       margin: -.375rem;
@@ -203,10 +206,10 @@ for (const [offset, html] of inserts.reverse()) {
        Keep native no-script navigation in flow. */
     .contents[data-enhanced]:has(+ .prose :global(:target)) {
       position: sticky;
-      top: 0;
+      top: var(--mast-height);
       z-index: 3;
       background: var(--paper);
-      max-height: 65dvh;
+      max-height: min(65dvh, 100dvh - var(--mast-height) - 1rem);
       overflow-y: auto;
       padding: .375rem;
     }

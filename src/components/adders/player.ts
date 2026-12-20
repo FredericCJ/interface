@@ -28,9 +28,6 @@ export function player(root: HTMLElement, total: number,
   let displayed = total;
   let frame: number;
   let watching: AbortController | undefined;
-  const visibility = new IntersectionObserver(entries => {
-    if (!entries.at(-1)!.isIntersecting) pause();
-  });
 
   function pause() {
     if (clock.state !== 'running') return;
@@ -47,7 +44,13 @@ export function player(root: HTMLElement, total: number,
   function watch() {
     watching = new AbortController();
     const { signal } = watching;
+    // A trace entirely behind the pinned masthead is already out of sight.
+    const inset = document.querySelector('.mast')!.getBoundingClientRect().height;
+    const visibility = new IntersectionObserver(entries => {
+      if (!entries.at(-1)!.isIntersecting) pause();
+    }, { rootMargin: `-${inset}px 0px 0px` });
     visibility.observe(root);
+    signal.addEventListener('abort', () => visibility.disconnect());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) pause();
     }, { signal });
@@ -64,7 +67,6 @@ export function player(root: HTMLElement, total: number,
     } else if (watching) {
       watching.abort();
       watching = undefined;
-      visibility.disconnect();
     }
 
     const event = clock.event;
