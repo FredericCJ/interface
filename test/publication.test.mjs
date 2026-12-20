@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { capacity, driveLabels, readings } from '../src/logic/capacity.ts';
 
 const read = file => readFileSync(file, 'utf8');
 const base = new URL('https://fredericcj.github.io/interface/');
@@ -70,13 +71,27 @@ test('each story appears in the index, topics and RSS with a stable URL', () => 
   }
 });
 
+test('each drive size preserves bytes and rounds only its TiB value', () => {
+  assert.deepEqual(driveLabels, [1, 2, 4, 8, 12, 16, 20, 24]);
+  for (const label of driveLabels) {
+    const { bytes, tb, size } = capacity(label);
+    assert.equal(tb, String(label));
+    assert.equal(Number(bytes.replaceAll(',', '')), label * 1e12);
+    assert.equal(size, (label * 1e12 / 1024 ** 4).toFixed(4));
+    assert.ok(readings(label)[2].math.includes('≈ ' + size + ' TiB'));
+  }
+});
+
 test('both examples expose their initial result without client scripts', () => {
   const disk = read('dist/articles/drive-capacity/index.html');
   const rfc = read('dist/articles/plain-text-rfcs/index.html');
   const tebibytes = (8e12 / 2 ** 40).toFixed(4);
   const result = disk.match(/<output[^>]*>(.*?)<\/output>/s)[1];
-  const label = result.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-  assert.equal(label, '8,000,000,000,000 B ≈ ' + tebibytes + ' TiB');
+  const labels = [...result.matchAll(/<annotation[^>]*>(.*?)<\/annotation>/g)];
+  assert.deepEqual(labels.map(m => m[1]), [
+    '8,000,000,000,000 B', '8 TB', '≈ ' + tebibytes + ' TiB',
+  ]);
+  for (const { math } of readings(8)) assert.ok(result.includes(math));
   const bytes = [...rfc.matchAll(/data-hex="([A-F0-9 ]+)"/g)]
     .map(match => match[1].replaceAll(' ', '')).join('');
   assert.equal(Buffer.from(bytes, 'hex').toString(), '[Page 1]\n\f\nRFC 2223');
@@ -98,7 +113,7 @@ test('light and dark text pairs meet the 7:1 project threshold', () => {
         key, luminance(hex.length === 3 ? hex.replace(/./g, '$&$&') : hex),
       ])
     );
-    for (const name of ['ink', 'accent']) {
+    for (const name of ['ink', 'accent', 'change']) {
       const [a, b] = [colors.paper, colors[name]].sort((x, y) => x - y);
       assert.ok((b + 0.05) / (a + 0.05) >= 7, selector + ' ' + name);
     }

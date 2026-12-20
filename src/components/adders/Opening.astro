@@ -10,9 +10,9 @@ const columns = ripple(7, 1, 0, 4).stages.toReversed();
   <div class="pencil" aria-hidden="true">
     <span>Carry</span>
     {columns.map((s, i) => <span class="small-bit">{i < 3 ? s.cin : ''}</span>)}
-    <span></span>
+    <span>A</span>
     {columns.map(s => <b>{s.a}</b>)}
-    <span>+</span>
+    <span>+ B</span>
     {columns.map(s => <b>{s.b}</b>)}
     <span>Sum</span>
     {columns.map(s => <b class="pencil-bit">{s.sum}</b>)}
@@ -45,27 +45,49 @@ const columns = ripple(7, 1, 0, 4).stages.toReversed();
   }
 </script>
 <style>
-  .column-demo { min-width: 0; width: 100%; justify-self: end; }
-  .column-demo figcaption { font-size: 1rem; margin-bottom: .6rem; }
+  .column-demo {
+    min-width: 0;
+    width: min(100%, 30rem);
+    justify-self: end;
+    container-type: inline-size;
+  }
+  .column-demo figcaption {
+    font: 700 1.22rem/1.35 var(--sans);
+    margin-bottom: .8rem;
+  }
   .pencil {
     display: grid;
-    grid-template-columns: 2fr repeat(4, 1fr);
+    grid-template-columns: minmax(max-content, 1.35fr) repeat(4, 1fr);
     text-align: center;
     font: 500 1rem/1.2 var(--mono);
     align-items: stretch;
     margin-bottom: 1rem;
   }
   .pencil > * { display: grid; align-items: center; padding-block: .08em; }
-  .pencil > :nth-child(5n+1) { text-align: left; }
-  .pencil b, .pencil > :nth-child(11) {
-    font-size: clamp(1.7rem, 3vw, 3.6rem);
+  .pencil > :nth-child(5n+1) { text-align: left; font: 700 1rem var(--sans); }
+  .pencil b {
+    font-size: 3rem;
     font-weight: 500;
   }
-  .pencil > :nth-child(n+16) { border-top: .13rem solid var(--ink); }
-  .small-bit, .pencil-bit { color: var(--accent); }
-  .small-bit { font-size: 1.3rem; }
-  .current { color: var(--paper); background: var(--accent); }
-  [data-explain] { margin-top: .85rem; min-height: 3.1em; }
+  @container (max-width: 25rem) {
+    .pencil b { font-size: 2.2rem; }
+  }
+  @container (max-width: 15rem) {
+    .pencil b { font-size: 1.6rem; }
+  }
+  .pencil > :nth-child(n+16) { border-top: 2px solid var(--ink); }
+  .small-bit { font-size: 1.3rem; color: var(--change); }
+  .pencil .pencil-bit { font-weight: 700; }
+  .current {
+    color: var(--change);
+    text-decoration: underline;
+    text-underline-offset: .12em;
+  }
+  [data-explain] {
+    margin-top: .85rem;
+    min-height: 3em;
+    font: 400 1rem/1.5 var(--sans);
+  }
   @media (prefers-reduced-motion: no-preference) {
     .arrive { animation: carry-left .48s ease-out; }
     @keyframes carry-left { from { transform: translateX(85%); } }

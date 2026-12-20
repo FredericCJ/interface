@@ -17,25 +17,43 @@ const original = evaluate(cases[0], false);
     <label><input type="checkbox" /> Use strict alignment on each path</label>
   </div>
   <div aria-live="polite" aria-atomic="true">
-    <div class="author">From domain <code>{cases[0].from}</code></div>
+    <p class="scenario">{cases[0].label} · Relaxed alignment</p>
+    <p class="author">From domain <code>{cases[0].from}</code></p>
     <div class="branches">
-      {(['spf', 'dkim'] as const).map(name =>
-        <div class="branch" data-qualifies={String(original[name].qualifies)}>
-          <b>{name === 'spf' ? 'SPF · MAIL FROM' : 'DKIM · d='}</b>
-          <code>{original[name].domain}</code>
-          <span>Pass</span>
-          <span>{original[name].aligned ? 'Aligned' : 'Unaligned'}</span>
-          <strong>{original[name].qualifies ? 'Counts' : 'Does not count'}</strong>
-        </div>
-      )}
+      {(['spf', 'dkim'] as const).map(name => (
+        <dl class="branch" data-path={name}
+          data-qualifies={String(original[name].qualifies)}>
+          <dt class="identity">
+            {name === 'spf' ? 'SPF · MAIL FROM' : 'DKIM · d='}
+          </dt>
+          <dd><code>{original[name].domain}</code></dd>
+          <dt>Authentication</dt>
+          <dd data-auth>{original[name].pass ? 'Pass' : 'Fail'}</dd>
+          <dt>Alignment</dt>
+          <dd data-align>
+            {original[name].aligned ? 'Aligned' : 'Unaligned'}
+          </dd>
+          <dt>DMARC</dt>
+          <dd><strong>
+            {original[name].qualifies ? 'Counts' : 'Does not count'}
+          </strong></dd>
+        </dl>
+      ))}
     </div>
-    <p class="finding"><b>DMARC passes</b><span>{cases[0].lesson}</span></p>
+    <p class="finding">
+      <b>{original.passes ? 'DMARC passes' : 'DMARC fails'}</b>
+      <span>{cases[0].lesson}</span>
+    </p>
   </div>
   <details class="fallback">
     <summary>Compare all five outcomes</summary>
     <dl>
       {cases.map(sample =>
-        <div><dt>{sample.label}</dt><dd>{evaluate(sample, false).passes ? 'Pass' : 'Fail'} relaxed · {evaluate(sample, true).passes ? 'Pass' : 'Fail'} strict</dd></div>
+        <div>
+          <dt>{sample.label}</dt>
+          <dd>{evaluate(sample, false).passes ? 'Pass' : 'Fail'} relaxed
+            {' · '}{evaluate(sample, true).passes ? 'Pass' : 'Fail'} strict</dd>
+        </div>
       )}
     </dl>
   </details>
@@ -52,41 +70,101 @@ const original = evaluate(cases[0], false);
     function update() {
       const sample = cases[active];
       const result = evaluate(sample, strict.checked);
-      buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === active)));
+      buttons.forEach((button, n) =>
+        button.setAttribute('aria-pressed', String(n === active)));
+      figure.querySelector('.scenario')!.textContent =
+        sample.label + (strict.checked
+          ? ' · Strict alignment' : ' · Relaxed alignment');
       figure.querySelector('.author code')!.textContent = sample.from;
-      figure.querySelectorAll<HTMLElement>('.branch').forEach((branch, n) => {
-        const path = n === 0 ? result.spf : result.dkim;
+      figure.querySelectorAll<HTMLElement>('.branch').forEach(branch => {
+        const path = branch.dataset.path === 'spf' ? result.spf : result.dkim;
         branch.dataset.qualifies = String(path.qualifies);
         branch.querySelector('code')!.textContent = path.domain;
-        const [auth, align] = branch.querySelectorAll('span');
-        auth.textContent = path.pass ? 'Pass' : 'Fail';
-        align.textContent = path.aligned ? 'Aligned' : 'Unaligned';
-        branch.querySelector('strong')!.textContent = path.qualifies ? 'Counts' : 'Does not count';
+        branch.querySelector('[data-auth]')!.textContent =
+          path.pass ? 'Pass' : 'Fail';
+        branch.querySelector('[data-align]')!.textContent =
+          path.aligned ? 'Aligned' : 'Unaligned';
+        branch.querySelector('strong')!.textContent =
+          path.qualifies ? 'Counts' : 'Does not count';
       });
       figure.querySelector('.finding b')!.textContent =
         result.passes ? 'DMARC passes' : 'DMARC fails';
       figure.querySelector('.finding span')!.textContent = sample.lesson;
     }
-    buttons.forEach((b, n) => b.onclick = () => { active = n; update(); });
+    buttons.forEach((button, n) => {
+      button.onclick = () => { active = n; update(); };
+    });
     strict.addEventListener('change', update);
     update();
     settings.hidden = false;
   }
 </script>
 <style>
-  .settings label { display: flex; align-items: center; gap: .55rem; cursor: pointer; min-height: 2.6rem; }
-  input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
-  .author { margin-block: 1rem; border-bottom: 2px solid; padding-bottom: .7rem; font-weight: 700; }
-  .author code { display: block; }
-  .branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
-  .branch { display: flex; flex-direction: column; align-items: flex-start; }
-  .branch code { flex: auto; margin-block: .35rem; }
-  .branch strong { align-self: stretch; border: 2px dashed; margin-top: .6rem; padding: .3rem; text-align: center; }
-  [data-qualifies=true] strong { border-style: solid; color: var(--paper); background: var(--accent); border-color: var(--accent); }
-  .note { font-size: 1rem; margin-top: 1rem; }
-  @container (width < 26rem) {
+  .settings label {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    cursor: pointer;
+    min-block-size: 44px;
+  }
+  input {
+    flex: none;
+    margin: 0;
+    inline-size: 1.2rem;
+    block-size: 1.2rem;
+  }
+  .alignment .options { margin-block-end: .2rem; }
+  .scenario { font-weight: 700; }
+  .alignment .author {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 .6rem;
+    margin-block: .65rem .9rem;
+    font-weight: 700;
+  }
+  .author code { color: var(--accent); }
+  .branches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .25rem 1.35rem;
+  }
+  .branch {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 5;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: .35rem;
+    font-size: 1rem;
+  }
+  .identity { font-weight: 700; }
+  .identity, .identity + dd { grid-column: 1 / -1; }
+  .identity + dd { margin-block-end: .35rem; }
+  [data-qualifies="true"] strong {
+    color: var(--change);
+    text-decoration: underline;
+    text-underline-offset: .18em;
+  }
+  .fallback { margin-block-start: .55rem; }
+  .fallback dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .65rem;
+    padding-block: .25rem;
+  }
+  .fallback dt { flex: 0 0 7rem; font-weight: 700; }
+  @media screen {
+    .settings:not([hidden]) + div .scenario { display: none; }
+  }
+  @container (width < 33rem) {
     .branches { grid-template-columns: 1fr; }
-    .branch { display: grid; grid-template-columns: 1fr 1fr; }
-    .branch :is(strong, code, b) { grid-column: 1 / -1; }
+    .branch + .branch { margin-block-start: .8rem; }
+  }
+  @container (width < 21rem) {
+    .fallback dl > div { display: block; }
+  }
+  @container (width < 16rem) {
+    .branch { grid-template: none / 1fr; grid-row: auto; }
+    .branch dd { font-weight: 700; }
   }
 </style>

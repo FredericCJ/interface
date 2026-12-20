@@ -8,7 +8,9 @@ const initial = rounded(32, 1);
 const offsets = [0, 1, 2, 3, 4];
 ---
 <figure class="lab rounding" aria-label="Nearest representable integer">
-  <figcaption><span class="fig-id">04</span> Which integers survive rounding?</figcaption>
+  <figcaption>
+    <span class="fig-id">04</span> Which integers survive rounding?
+  </figcaption>
   <div class="input-bar" hidden>
     <label>Format
       <select>
@@ -18,24 +20,38 @@ const offsets = [0, 1, 2, 3, 4];
     </label>
     <div class="offsets" role="group" aria-label="Try adding">
       <span>Try adding</span>
-      {offsets.map(i => <button type="button" aria-pressed={i === 1}>{i}</button>)}
+      {offsets.map(i => <button type="button" aria-pressed={i === 1}>
+        {i}
+      </button>)}
     </div>
   </div>
-  <p>Start at
-    {[24,53].map(p =>
-      <span data-base={p} hidden={p !== 24}
-        set:html={typeset('2^{' + p + '} = ' + 2 ** p)} />
-    )}. Each tick adds one.</p>
-  <div class="key" aria-hidden="true">↓ Exact input · ↑ Stored value</div>
-  <div class="scale" aria-hidden="true">
-    <span class="wanted">↓</span>
-    {offsets.map(i => <i class:list={{valid: i % 2 === 0}}>+{i}</i>)}
-    <span class="stored">↑</span>
-  </div>
-  <p>Heavy ticks mark the values the format can store.</p>
-  <div class="explanation" role="status" aria-atomic="true">
-    <strong data-result set:html={readout(initial.requested + ' → ' + initial.actual)} />
-    <span data-reason>Halfway. The lower neighbour has an even significand.</span>
+  <p>
+    {[24, 53].map(p =>
+      <span data-base={p} hidden={p !== 24}>
+        Start at <span set:html={typeset('2^{' + p + '}')} />
+        in binary{p === 24 ? 32 : 64}.
+      </span>
+    )}
+    {' '}Each tick adds one. The long ticks at +0, +2 and +4 mark the
+    representable integers.
+  </p>
+  <div role="status" aria-atomic="true">
+    <div class="reading-line wanted">
+      <span>Exact input <span data-offset>+1</span></span>
+      <strong data-requested set:html={readout(initial.requested)} />
+      <code data-input-text>{initial.requested}</code>
+    </div>
+    <div class="scale" aria-hidden="true">
+      <span class="pointer wanted">↓</span>
+      {offsets.map(i => <i class:list={{valid: i % 2 === 0}}>+{i}</i>)}
+      <span class="pointer stored">↑</span>
+    </div>
+    <div class="reading-line stored">
+      <span>Stored value <span data-chosen>+{initial.chosen}</span></span>
+      <strong data-actual set:html={readout(initial.actual)} />
+      <code data-output-text>{initial.actual}</code>
+    </div>
+    <p data-reason>{initial.reason}</p>
   </div>
 </figure>
 <script>
@@ -51,64 +67,92 @@ const offsets = [0, 1, 2, 3, 4];
       root.querySelectorAll<HTMLElement>('[data-base]').forEach(el => {
         el.hidden = Number(el.dataset.base) !== r.p;
       });
-      buttons.forEach((btn,i) => btn.setAttribute('aria-pressed', String(i === offset)));
-      root.style.setProperty('--wanted', String(offset));
-      root.style.setProperty('--stored', String(r.chosen));
-      showReadout(root.querySelector('[data-result]')!,
-        r.requested + ' → ' + r.actual);
-      root.querySelector('[data-reason]')!.textContent = r.chosen === offset
-        ? 'Exact. This integer is representable at the selected precision.'
-        : 'Halfway. The ' + (r.chosen < offset ? 'lower' : 'upper')
-          + ' neighbour has an even significand.';
+      buttons.forEach((btn, i) => {
+        btn.setAttribute('aria-pressed', String(i === offset));
+      });
+      root.style.setProperty('--wanted', String(offset + 1));
+      root.style.setProperty('--stored', String(r.chosen + 1));
+      root.classList.toggle('exact', r.chosen === offset);
+      root.querySelector('[data-offset]')!.textContent = '+' + offset;
+      root.querySelector('[data-chosen]')!.textContent = '+' + r.chosen;
+      showReadout(root.querySelector('[data-requested]')!, r.requested);
+      showReadout(root.querySelector('[data-actual]')!, r.actual);
+      root.querySelector('[data-input-text]')!.textContent = r.requested;
+      root.querySelector('[data-output-text]')!.textContent = r.actual;
+      root.querySelector('[data-reason]')!.textContent = r.reason;
     };
-    buttons.forEach((button,i) => button.onclick = () => { offset = i; paint(); });
+    buttons.forEach((button, i) => {
+      button.onclick = () => { offset = i; paint(); };
+    });
     format.onchange = paint;
     root.querySelector<HTMLElement>('.input-bar')!.hidden = false;
     paint();
   }
 </script>
 <style>
-  .offsets { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
-  .key { color: var(--accent); font-weight: 600; }
+  .offsets {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+  }
+  .offsets button { padding-inline: .25rem; }
+  .rounding [data-base] { display: inline; }
+  .reading-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+    flex-wrap: wrap;
+    font-weight: 700;
+  }
+  .reading-line strong { font-size: 1.14rem; }
+  .wanted { color: var(--accent); }
+  .rounding:not(.exact) .stored { color: var(--change); }
   .scale {
     display: grid;
-    grid-template-columns: repeat(5,1fr);
-    position: relative;
-    margin-top: .75rem;
-    padding-block: 2.6rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     text-align: center;
-    font: 500 1rem var(--mono);
+    font: 500 1rem/1.5 var(--mono);
+    row-gap: .35rem;
   }
-  .scale span {
-    position: absolute;
-    color: var(--accent);
-    width: 20%;
-    display: grid;
-    justify-content: center;
-    font: 600 1.7rem/1 var(--sans);
+  .pointer { font: 700 1.65rem/1.2 var(--sans); }
+  .pointer.wanted { grid-row: 1; grid-column: var(--wanted, 2); }
+  .pointer.stored { grid-row: 3; grid-column: var(--stored, 1); }
+  i {
+    grid-row: 2;
+    font-style: normal;
+    border-top: 1px solid;
+    position: relative;
+    margin-top: .65rem;
+    padding-top: 1em;
   }
-  .wanted { top: 0; left: calc(20% * var(--wanted, 1)); }
-  .stored { bottom: 0; left: calc(20% * var(--stored, 0)); }
-  i { font-style: normal; border-top: 2px solid; position: relative; padding-top: 1.25rem; }
   i::before {
     content: '';
-    height: 1rem;
+    height: .65rem;
     border-inline-start: 2px solid;
     position: absolute;
-    top: -.55rem;
+    top: -.35rem;
     left: 50%;
     transform: translateX(-50%);
   }
-  .valid::before { border-width: .48rem; height: 1.55rem; top: -.8rem; }
-  @media (prefers-reduced-motion: no-preference) {
-    .scale span { transition: left .25s ease-out; }
+  .valid::before { border-width: .3rem; height: 1.3rem; top: -.65rem; }
+  .reading-line code { display: none; }
+  @container (width < 25rem) {
+    .reading-line > span { flex-basis: 100%; }
   }
-  @container (max-width: 24rem) {
-    .offsets { display: grid; grid-template-columns: repeat(5,1fr); width: 100%; }
-    .offsets span { grid-column: 1 / -1; }
-    .offsets button { min-width: 0; padding-inline: 0; }
+  @container (width < 15rem) {
+    .reading-line code {
+      display: block;
+      font-size: 1rem;
+      overflow-wrap: anywhere;
+    }
+    .reading-line strong { display: none; }
   }
-  @container (max-width: 16rem) {
-    .offsets { gap: .25rem; }
+  @container (width < 24rem) {
+    .offsets span { flex-basis: 100%; }
+  }
+  @media print {
+    .rounding [role=status] { break-inside: avoid; }
   }
 </style>

@@ -18,8 +18,8 @@ you may see a blank line, a small box or the rather mysterious pair
 
 ## A byte that moves paper
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 On a teletypewriter, a carriage return brings the
 print head back to the start of a line. A line feed advances the paper
@@ -32,9 +32,10 @@ The caret and the L are one way of *displaying* that byte. Looking for
 the two literal characters in the file would miss it.
 
 </div>
-<div>
 
 <PageBreak />
+
+</div>
 
 My favourite example of this convention is the document that explains
 it. Section 3a of RFC 2223, the 1997 instructions for RFC authors,
@@ -43,20 +44,13 @@ headers, footers and page numbers. A form feed went on its own line.
 In the appendix, the editors describe the Perl script they needed to
 persuade their typesetting pipeline to put that byte in the right place.
 
-</div>
-</div>
-
 ## Why the columns mattered
-
-<div class="columns">
 
 In the early days, a Request for Comments could start life in handwriting, on a typewriter
 or in a mainframe typesetting system. Some of the source formats became
 difficult to read as the tools disappeared. ASCII gave the series a
 common representation that a wide range of machines could display,
 print and archive.
-
-<div>
 
 Consider the [TCP header in RFC 793, page 15](https://www.rfc-editor.org/rfc/rfc793.txt).
 The top row counts bit positions from 0 to 31. Two port numbers each
@@ -68,17 +62,17 @@ That is one reason I still download the text. I can put two generations
 of a specification side by side in a terminal, search for the same
 phrase in both and see what changed. On a phone, I prefer the HTML.
 
-</div>
-</div>
-
 ## The page breaks went away
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 Try counting form feeds in two files from the RFC Editor. This example
 uses Python 3 and reads the response as bytes so there is no text
 decoding or newline conversion in the way.
+
+</div>
+<div class="exhibit">
 
 ```python
 from urllib.request import urlopen
@@ -92,7 +86,7 @@ for number in (2223, 9110):
 ```
 
 </div>
-<div>
+</div>
 
 I get **20** in the old instructions and **zero** in
 [RFC 9110, HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.txt).
@@ -109,9 +103,6 @@ The old machinery left two separable ideas behind. One was a precise
 way to tell a printer when to turn the page. The other was that a
 reader ought to be able to open an Internet standard with the simplest
 text tools available. I’m glad we kept the second.
-
-</div>
-</div>
 
 ## Sources
 

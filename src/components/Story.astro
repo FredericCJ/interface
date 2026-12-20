@@ -5,18 +5,15 @@ import { permalink, type Article } from '../publication';
 import Icon from './Icon.astro';
 import Drawing from './Drawing.astro';
 import Metadata from './Metadata.astro';
-
 interface Props { item: Article }
 const { item } = Astro.props;
 ---
 <article class="story">
   {item.data.drawing && <Drawing kind={item.data.drawing} />}
   <div class="summary">
-    <div>
-      <Metadata item={item} />
-      <h3><a href={permalink(item)}>{item.data.title}</a></h3>
-    </div>
-    <p>{item.data.description}</p>
+    <Metadata item={item} />
+    <h3><a href={permalink(item)}>{item.data.title}</a></h3>
   </div>
-  <span class="go"><Icon name="arrow" size={30} /></span>
+  <p>{item.data.description}</p>
+  <span class="go"><Icon name="arrow" size={26} /></span>
 </article>

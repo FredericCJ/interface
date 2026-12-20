@@ -6,7 +6,7 @@ import { profiles, widths } from '../../logic/models';
 import Choices from './Choices.astro';
 const initial = 2;
 ---
-<figure class="widths">
+<figure class="example widths">
   <figcaption>How many bits does each type occupy?</figcaption>
   <Choices label="Data model" options={profiles.map(p => p.model)} {initial}>
     {profiles.map((profile, i) =>
@@ -20,6 +20,7 @@ const initial = 2;
                 <span class="bytes" aria-hidden="true">
                   {Array.from({ length: size }, () => <span />)}
                 </span>
+                <span>{size} B</span>
                 <b>{size * 8} bits</b>
               </dd>
             </div>
@@ -28,34 +29,45 @@ const initial = 2;
       </div>
     )}
   </Choices>
-  <p>Each block represents one byte.</p>
+  <p>Each block represents one eight-bit byte.</p>
 </figure>
 <style>
-  .widths { min-width: 0; container-type: inline-size; }
-  figcaption { font-size: 1.2rem; }
-  strong { color: var(--accent); }
-  dl { margin-block: 1rem; }
-  .width, dd, .bytes { display: grid; align-items: center; }
-  .width {
-    grid-template-columns: 6.1rem minmax(0,1fr);
-    padding-block: .65rem;
-    border-block-start: 1px solid;
-  }
-  .width:last-child { border-block-end: 1px solid; }
-  code { font-size: 1rem; }
-  dd {
-    margin: 0;
-    grid-template-columns: minmax(0,1fr) 4rem;
-    text-align: end;
+  .widths {
+    min-width: 0;
+    container-type: inline-size;
+    font-size: 1.05rem;
     font-variant-numeric: tabular-nums;
   }
-  .bytes { grid-template-columns: repeat(8, 1fr); gap: 3px; }
-  .bytes span { background: var(--accent); height: 1.45rem; }
-  @container (width < 22rem) {
-    .width { display: block; }
-    dd { margin-top: .35rem; }
+  strong { color: var(--accent); }
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr max-content max-content;
+    gap: .85rem 1rem;
+    margin-block: 1.25rem;
   }
-  @media (forced-colors: active) {
-    .bytes span { border: .3rem solid CanvasText; }
+  .width, dd, .bytes { display: grid; align-items: center; }
+  .width, dd { grid-template-columns: subgrid; }
+  .width { grid-column: 1 / -1; }
+  code { font-size: 1rem; }
+  dd { margin: 0; grid-column: 2 / -1; text-align: end; }
+  .bytes { grid-template-columns: repeat(8, 1fr); gap: 3px; }
+  .bytes span {
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    height: 1.35rem;
+  }
+  @container (width < 29rem) {
+    dl { grid-template-columns: 1fr auto auto; }
+    .width { row-gap: .3rem; }
+    dt { grid-column: 1 / -1; }
+    dd { grid-column: 1 / -1; }
+  }
+  @container (width < 14rem) {
+    dl { grid-template-columns: 1fr 1fr; }
+    .bytes { grid-column: 1 / -1; }
+    dd { text-align: start; }
+  }
+  @media print {
+    .widths { break-inside: avoid; }
   }
 </style>

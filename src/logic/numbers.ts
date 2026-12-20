@@ -28,11 +28,13 @@ export function arithmetic(a: number, b: number, subtract: boolean) {
   const operand = right < 0 ? '(' + fmt(right) + ')' : fmt(right);
   const exact = left + (subtract ? -right : right);
   const expression = fmt(left) + (subtract ? ' − ' : ' + ') + operand;
-  const outcome = expression + ' = ' + fmt(exact)
-    + (overflow ? ', stored as ' + fmt(signed(sum, 4)) : '');
-  const flags = 'C4 = ' + carry + (subtract ? ', borrow = ' + (1 - carry) : '')
+  const equation = expression + ' = ' + fmt(exact);
+  const stored = overflow ? fmt(signed(sum, 4)) : '';
+  const outcome = equation + (stored ? ', stored as ' + stored : '');
+  const flags = 'Final carry = ' + carry
+    + (subtract ? ', borrow = ' + (1 - carry) : '')
     + ', signed overflow = ' + overflow + '.';
-  return { ...result, rows, outcome, flags };
+  return { ...result, rows, equation, stored, outcome, flags };
 }
 
 export const samples = [
@@ -50,18 +52,37 @@ export const samples = [
   ['Quiet NaN', '7FC00000', '7FF8000000000000'],
 ] as const;
 
+// Align four-bit runs to the low end of each IEEE field. The first run
+// can be shorter, but no run straddles two fields or changes with layout.
+export function bitRuns(digits: string, left: number) {
+  const runs = [];
+  let i = 0;
+  while (i < digits.length) {
+    const length = (digits.length - i) % 4 || 4;
+    const high = left - i;
+    const low = high - length + 1;
+    const range = length === 1 ? String(high) : high + '–' + low;
+    runs.push({ range, high, digits: digits.slice(i, i + length) });
+    i += length;
+  }
+  return runs;
+}
+
 // Write coefficient × 2^power exactly, including binary64 subnormals.
 // For a negative power, multiply top and bottom by the same power of 5.
 function decimal(coefficient: bigint, power: number) {
   if (coefficient === 0n) return '0';
   if (power >= 0) return String(coefficient << BigInt(power));
-  const digits = String(coefficient * 5n ** BigInt(-power)).padStart(1 - power, '0');
+  const digits = String(coefficient * 5n ** BigInt(-power))
+    .padStart(1 - power, '0');
   const fraction = digits.slice(power).replace(/0+$/, '');
   return digits.slice(0, power) + (fraction ? '.' + fraction : '');
 }
 
 export function decode(word: bigint, width: Width) {
-  if (word < 0n || word >= 1n << BigInt(width)) throw new RangeError('Word size');
+  if (word < 0n || word >= 1n << BigInt(width)) {
+    throw new RangeError('Word size');
+  }
   const t = width === 32 ? 23 : 52;
   const bias = width === 32 ? 127 : 1023;
   const bits = word.toString(2).padStart(width, '0');
@@ -93,7 +114,11 @@ export function decode(word: bigint, width: Width) {
   const significand = special ? '' : sign + leading + '.' + fixed;
   const power = special ? '' : fmt(exponent);
   const hex = word.toString(16).toUpperCase().padStart(width / 4, '0');
-  return { fields, kind, exact, compact, headline, detail, significand, power, hex };
+  const equation = special ? '' : significand + '₂ × 2^(' + power + ')';
+  return {
+    fields, kind, exact, compact, headline, detail, significand, power,
+    equation, hex,
+  };
 }
 
 export function views(word: number) {
@@ -113,8 +138,12 @@ export function rounded(width: Width, offset: number) {
   const base = 1n << BigInt(p);
   const stored = Math.round(offset / 4) * 4;
   const chosen = offset % 2 ? stored : offset;
+  const reason = chosen === offset
+    ? 'Exact. This integer is representable at the selected precision.'
+    : 'Halfway. The ' + (chosen < offset ? 'lower' : 'upper')
+      + ' neighbour has an even significand.';
   return {
-    p, base, chosen,
+    p, base, chosen, reason,
     requested: String(base + BigInt(offset)),
     actual: String(base + BigInt(chosen)),
   };

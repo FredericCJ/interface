@@ -1,32 +1,86 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
+import { driveLabels, readings } from '../logic/capacity';
+const initial = 8;
 ---
-<figure class="example">
+<figure class="example capacity">
   <figcaption>One byte count, two scales</figcaption>
   <div id="capacity-controls" hidden>
     <label for="capacity">Drive label</label>
     <select id="capacity">
-      {[1, 2, 4, 8, 12, 16, 20, 24].map(n =>
-        <option value={n} selected={n === 8}>{n} TB</option>
+      {driveLabels.map(n =>
+        <option value={n} selected={n === initial}>{n} TB</option>
       )}
     </select>
   </div>
-  <output for="capacity" id="equivalent">
-    <math><mn data-bytes>8,000,000,000,000</mn><mspace width=".22em"></mspace><mtext> B</mtext></math>
-    <math><mo> ≈ </mo><mn data-size>7.2760</mn><mspace width=".22em"></mspace><mtext> TiB</mtext></math>
+  <output for="capacity" id="equivalent" aria-atomic="true">
+    {readings(initial).map(({ key, label, math }) =>
+      <span class="reading-row">
+        <span>{label}</span>
+        <span data-unit={key} set:html={math} />
+      </span>
+    )}
   </output>
-  <p>Divide the byte count by 1,099,511,627,776 to get tebibytes.</p>
+  <p>Divide the byte count by 1,000,000,000,000 for terabytes or by
+    1,099,511,627,776 for tebibytes. The binary reading is rounded to
+    four decimal places.</p>
 </figure>
 <script>
+  import { readings } from '../logic/capacity';
+
   const drive = document.querySelector<HTMLSelectElement>('#capacity')!;
-  const result = document.querySelector<HTMLOutputElement>('#equivalent')!;
+  const result = document.querySelector('#equivalent')!;
   function convert() {
-    const bytes = Number(drive.value) * 10 ** 12;
-    result.querySelector('[data-bytes]')!.textContent = bytes.toLocaleString('en-US');
-    result.querySelector('[data-size]')!.textContent = (bytes / 2 ** 40).toFixed(4);
+    for (const { key, math } of readings(Number(drive.value))) {
+      result.querySelector(`[data-unit="${key}"]`)!.innerHTML = math;
+    }
   }
   drive.onchange = convert;
   convert();
   document.getElementById('capacity-controls')!.hidden = false;
 </script>
+<style>
+  .capacity { container-type: inline-size; }
+  #capacity-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    flex-wrap: wrap;
+  }
+  #equivalent {
+    display: grid;
+    gap: .55rem;
+    margin-block: 1.2rem;
+    color: var(--ink);
+  }
+  .reading-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .1rem .75rem;
+  }
+  [data-unit] { color: var(--accent); font-size: 1.35rem; }
+  [data-unit="bytes"] { color: var(--ink); }
+  .reading-row:first-child {
+    border-bottom: 1px solid;
+    padding-bottom: .55rem;
+  }
+  @container (width < 24rem) {
+    .reading-row { display: grid; }
+    [data-unit] { font-size: 1.2rem; }
+  }
+  /* On very narrow lines the plain-text annotation can wrap. */
+  @container (width < 15rem) {
+    [data-unit] :global(:is(math, semantics, annotation)) {
+      display: inline;
+      overflow-wrap: anywhere;
+    }
+    [data-unit] :global(mrow) { display: none; }
+  }
+  @media print {
+    #capacity-controls { display: none; }
+  }
+</style>

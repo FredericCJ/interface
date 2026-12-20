@@ -39,6 +39,16 @@ const navigation = [
     <link rel="icon" type="image/svg+xml" href={url('mark.svg')} />
     <link rel="alternate" type="application/rss+xml" title="Interface" href={url('rss.xml')} />
     <script is:inline>
+      // Page zoom contributes to devicePixelRatio. With a regular 960px
+      // screen, an enlarged browser can resemble a scaled 1440px desktop.
+      // Use the browser frame as a cross-check only for this ambiguity.
+      function checkZoom() {
+        const scale = window.devicePixelRatio * innerWidth / outerWidth;
+        document.documentElement.toggleAttribute('data-zoomed',
+          screen.height === 960 && outerWidth > 0 && scale < 1.4);
+      }
+      checkZoom();
+      window.addEventListener('resize', checkZoom);
       try {
         if (localStorage.getItem('interface-theme') === 'dark')
           document.documentElement.dataset.theme = 'dark';
@@ -50,7 +60,7 @@ const navigation = [
     <header class="mast">
       <div class="wrap bar">
         <a class="brand" aria-label="Interface home" href={url()}>
-          <img src={url('mark.svg')} alt="" width="48" height="42" />
+          <img src={url('mark.svg')} alt="" width="48" height="48" />
           {title && <span>Interface</span>}
         </a>
         <nav aria-label="Main">
@@ -65,7 +75,7 @@ const navigation = [
             <Icon name="rss" size={20} /><span>RSS</span>
           </a>
           <button hidden id="find" aria-label="Search articles" aria-haspopup="dialog"
-            title="Search articles"><Icon name="search" /></button>
+            title="Search articles"><Icon name="search" size={20} /><span>Search</span></button>
           <button hidden id="theme" aria-label="Dark mode" title="Dark mode">
             <span class="when-light"><Icon name="moon" /></span>
             <span class="when-dark"><Icon name="sun" /></span>
@@ -99,7 +109,9 @@ const navigation = [
           item.data.title, item.data.topic, item.data.description,
           ...item.data.keywords,
         ].join(' ').toLowerCase()}>
-          <a href={permalink(item)}>{item.data.title}</a>
+          <a href={permalink(item)}>
+            <span>{item.data.topic}</span>{item.data.title}
+          </a>
         </li>)}
       </ul>
     </dialog>
@@ -132,6 +144,7 @@ const navigation = [
           ? hits + (hits === 1 ? ' article' : ' articles')
           : 'No matches. Try a different keyword.';
       }
+      dialog.addEventListener('close', () => find.focus());
       find.hidden = false;
       find.onclick = () => { search(); dialog.showModal(); input.select(); };
       input.addEventListener('input', search);

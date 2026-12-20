@@ -3,13 +3,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { views } from '../../logic/numbers';
 const first = views(0x80000000);
-const names = ['Unsigned', 'Sign and magnitude', 'Two’s complement', 'IEEE 754 binary32'];
+const names = [
+  'Unsigned', 'Sign and magnitude', 'Two’s complement', 'IEEE 754 binary32',
+];
 ---
 <figure class="word-view">
   <figcaption>One word, four interpretations</figcaption>
   <div role="status" aria-atomic="true">
     <strong data-hex>{first.hex}</strong>
-    <div class="octets">{first.bits.map(b => <span>{b}</span>)}</div>
+    <div class="octets">
+      <span><b data-msb>{first.bits[0][0]}</b><span data-low>{
+        first.bits[0].slice(1)
+      }</span></span>
+      {first.bits.slice(1).map(b => <span data-low>{b}</span>)}
+    </div>
+    <p data-bit>Bit 31 is the most significant bit (MSB).</p>
     <dl>
       {names.map((name, i) => <div>
         <dt>{name}</dt><dd>{first.outputs[i]}</dd>
@@ -26,24 +34,35 @@ const names = ['Unsigned', 'Sign and magnitude', 'Two’s complement', 'IEEE 754
   const root = document.querySelector<HTMLElement>('.word-view');
   if (root) {
     const words = [0x80000000, 0x3f800000, 0xc1540000, 0xffffffff, 1];
+    const msb = root.querySelector('[data-msb]')!;
+    const note = root.querySelector('[data-bit]')!;
     let index = 0;
     let word = words[0];
-    const draw = () => {
+    const draw = (flip: boolean) => {
       const { hex, bits, outputs } = views(word);
       root.querySelector('[data-hex]')!.textContent = hex;
-      root.querySelectorAll('.octets span').forEach((el, i) => {
-        el.textContent = bits[i];
+      const digit = bits[0][0];
+      note.textContent = flip
+        ? 'Bit 31 (MSB) changed from ' + msb.textContent + ' to ' + digit + '.'
+        : 'Bit 31 is the most significant bit (MSB).';
+      note.classList.toggle('changed', flip);
+      msb.classList.toggle('changed', flip);
+      msb.textContent = digit;
+      root.querySelectorAll('[data-low]').forEach((el, i) => {
+        el.textContent = i ? bits[i] : bits[0].slice(1);
       });
-      root.querySelectorAll('dd').forEach((el, i) => el.textContent = outputs[i]);
+      root.querySelectorAll('dd').forEach((el, i) => {
+        el.textContent = outputs[i];
+      });
     };
     root.querySelector<HTMLButtonElement>('[data-sign]')!.onclick = () => {
       word = (word ^ 0x80000000) >>> 0;
-      draw();
+      draw(true);
     };
     root.querySelector<HTMLButtonElement>('[data-another]')!.onclick = () => {
       index = (index + 1) % words.length;
       word = words[index];
-      draw();
+      draw(false);
     };
     root.querySelector<HTMLElement>('.actions')!.hidden = false;
   }
@@ -52,34 +71,70 @@ const names = ['Unsigned', 'Sign and magnitude', 'Two’s complement', 'IEEE 754
   .word-view {
     container-type: inline-size;
     width: 100%;
-    justify-self: end;
+    font: 1rem/1.5 var(--sans);
+    break-inside: avoid;
   }
-  figcaption { font-size: 1.05rem; margin-bottom: .65rem; }
-  strong { color: var(--accent); font: 500 clamp(1.55rem, 9cqi, 3.4rem) var(--mono); }
+  figcaption { font-size: 1.22rem; margin-bottom: .5rem; }
+  [data-hex] {
+    display: block;
+    color: var(--accent);
+    font: 500 2.6rem/1.2 var(--mono);
+  }
   .octets {
     display: grid;
-    grid-template-columns: repeat(4,1fr);
-    gap: .2rem .7rem;
-    font: 500 clamp(1rem, 3.3cqi, 1.4rem) var(--mono);
-    margin-top: .35rem;
+    grid-template-columns: repeat(4, auto);
+    justify-content: start;
+    gap: .2rem 1em;
+    font: 500 1rem/1.5 var(--mono);
+    margin-block: .5rem;
   }
-  dl { margin: 1.05rem 0; border-top: 2px solid; }
+  [data-msb] {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+  .word-view [data-bit] { margin: 0; font-size: 1rem; }
+  .changed { color: var(--change); font-weight: 700; }
+  [data-msb].changed { color: var(--paper); background: var(--change); }
+  dl { margin: 1rem 0; border-top: 1px solid; padding-top: .5rem; }
   dl div {
-    padding-block: .45rem;
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 0 .5rem;
+    gap: 0 1rem;
     flex-wrap: wrap;
-    border-bottom: 1px solid;
+    padding-block: .2rem;
   }
-  dd { margin: 0; font: 500 1.08rem var(--mono); }
+  dd { margin: 0; font: 500 1.05rem/1.5 var(--mono); }
   .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
-  button { padding: .45rem .85rem; border: 1px solid; color: var(--accent); font-weight: 600; }
-  button:hover { text-decoration: underline; }
-  button:first-child { background: var(--accent); color: var(--paper); border-color: var(--accent); }
-  @container (max-width: 23rem) { .octets { grid-template-columns: repeat(2,1fr); } }
-  @container (max-width: 11rem) { .octets { grid-template-columns: 1fr; } }
-  @container page (width < 44rem) { .word-view { margin: 2rem auto 0; } }
-  @media print { .actions { display: none; } }
+  button {
+    padding: .45rem .85rem;
+    border: 1px solid;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  button:hover { text-decoration: underline; text-underline-offset: .2em; }
+  @container (width < 27rem) {
+    .octets { grid-template-columns: repeat(2, auto); }
+  }
+  @container (width < 20rem) {
+    [data-hex] { font-size: 1.8rem; }
+  }
+  @container (width < 14rem) {
+    .octets { grid-template-columns: auto; }
+    [data-hex] { font-size: 1rem; }
+  }
+  @container (width < 21rem) {
+    dl div { display: block; }
+  }
+  @media (forced-colors: active) {
+    [data-msb].changed { outline: 2px solid Highlight; }
+  }
+  @media print {
+    .actions { display: none; }
+    [data-msb].changed {
+      color: var(--ink);
+      background: var(--paper);
+      text-decoration-style: double;
+    }
+  }
 </style>

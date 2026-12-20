@@ -4,7 +4,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { full, half, ripple, signed, timing } from '../src/logic/adders.ts';
+import {
+  full, half, ripple, signed, timing, tracePath,
+} from '../src/logic/adders.ts';
 
 test('each input row conserves weight and at most one half adder carries', () => {
   for (const a of [0, 1]) {
@@ -62,6 +64,33 @@ test('a kill at bit 2 stops the rising edge after the third sum bit', () => {
   const frames = timing(11, 0);
   assert.deepEqual(frames.map(f => f.word), [11, 11, 10, 10, 8, 8, 12, 12, 12, 12]);
   assert.ok(frames.every(f => f.signals[6] === 0 && f.signals[7] === 1 && f.carry === 0));
+});
+
+test('trace edges are centred on the labelled times, including t = 0', () => {
+  const direct = timing(15, 0);
+  assert.equal(tracePath(direct, 0), 'M5 26 H15 V4 H100');
+  assert.equal(tracePath(direct, 1), 'M5 4 H25 V26 H100');
+  assert.equal(tracePath(direct, 8), 'M5 26 H95 V4 H100');
+  const stopped = timing(11, 0);
+  assert.equal(tracePath(stopped, 5), 'M5 26 H65 V4 H100');
+  assert.equal(tracePath(stopped, 8), 'M5 26 H100');
+});
+
+test('both timing tables and the stage descriptions exist before scripts', () => {
+  const html = readFileSync('dist/articles/binary-adders/index.html', 'utf8');
+  const tables = html.match(/<table[^>]*data-samples[^>]*>.*?<\/table>/gs);
+  assert.equal(tables?.length, 2);
+  for (const [i, a] of [15, 11].entries()) {
+    const samples = [...tables[i].matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)]
+      .slice(1).map(row => row[1].replace(/<[^>]+>|\s/g, ''));
+    const expected = timing(a, 0).map(({time, signals, word}) => {
+      const carries = [8, 6, 4, 2, 0].map(j => signals[j]).join('');
+      return (time < 0 ? '−1' : time) + carries + word.toString(2).padStart(4, '0');
+    });
+    assert.deepEqual(samples, expected);
+  }
+  assert.match(html, /Bit 3\. Carry in 1, sum 1,\s+carry out 0\./);
+  assert.match(html, /G OR H gives carry out 1\./);
 });
 
 test('the article includes complete truth tables and solved examples without JavaScript', () => {

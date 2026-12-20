@@ -21,13 +21,12 @@ export function player(root: HTMLElement, total: number,
     if (running) visibility.observe(root);
     else visibility.disconnect();
     render(index, forward);
-    play.querySelector('span')!.textContent = running ? 'Pause' :
+    play.textContent = running ? 'Pause' :
       index === total ? 'Replay' : 'Play';
-    play.querySelector('path')!.setAttribute('d', running
-      ? 'M3 1h4v14H3zM10 1h4v14h-4z' : 'M3 1 15 8 3 15Z');
-    bar.querySelector('[data-count]')!.textContent = index + ' / ' + total;
-    prev.disabled = index === 0;
-    next.disabled = index === total;
+    bar.querySelector('[data-count]')!.textContent = `Step ${index} of ${total}`;
+    // Keep focus on the button that reached the end of the sequence.
+    prev.setAttribute('aria-disabled', String(index === 0));
+    next.setAttribute('aria-disabled', String(index === total));
   }
   function schedule() {
     window.clearTimeout(timer);
@@ -51,8 +50,8 @@ export function player(root: HTMLElement, total: number,
     paint();
     schedule();
   };
-  prev.onclick = () => seek(index - 1);
-  next.onclick = () => seek(index + 1);
+  prev.onclick = () => { if (index > 0) seek(index - 1); };
+  next.onclick = () => { if (index < total) seek(index + 1); };
   speed?.addEventListener('change', schedule);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && running) seek(index);

@@ -10,44 +10,52 @@
   cursor: pointer;
   padding-block: .7rem;
   text-decoration: underline;
+  text-underline-offset: .2em;
 }
-.lab .readings {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr));
-  gap: .8rem 1.25rem;
-  margin: 1.25rem 0 .25rem;
+.lab .input-bar label {
+  display: flex;
+  gap: .35em .6em;
+  align-items: baseline;
+  flex-wrap: wrap;
+  min-width: 0;
 }
-.readings dt { font-size: 1rem; font-weight: 600; }
-.readings dd { margin: .15rem 0 0; font: 500 1.4rem var(--mono); }
-.lab .input-bar label { display: flex; gap: .5em; align-items: baseline; flex-wrap: wrap; min-width: 0; }
 .lab .input-bar select { max-width: 100%; }
-.lab .step-line { padding: .5rem .75rem; border-inline-start: .24rem solid transparent; }
-.lab .step-line.active {
-  border-color: var(--accent);
-  color: var(--accent);
-  font-weight: 600;
+.lab :is(.pattern, .weights) button:focus-visible {
+  position: relative;
+  z-index: 1;
 }
-.lab .step-line.active b { text-decoration: underline; text-underline-offset: .2em; }
-.lab .step-line code { font-size: 1em; }
-@media (forced-colors: active) {
-  .lab .step-line.active { border-color: Highlight; }
-  .feature .lab button[aria-pressed=true], .feature .lab button.primary,
-  .feature .word-view .actions button, .feature .subtract td.active {
-    background: ButtonFace;
-    color: ButtonText;
-    border-color: ButtonText;
-  }
-  .feature .lab button[aria-pressed=true], .feature .subtract td.active {
-    text-decoration: underline;
-    text-underline-offset: .15em;
+
+/* A double underline marks the bits that just changed. The digits and
+   the accompanying text carry the same information without colour. */
+.lab :is(.pattern, .weights) button.changed,
+.lab :is(.pattern, .weights) button.changed:hover {
+  color: var(--change);
+  border-color: var(--change);
+  text-decoration: underline double;
+  text-underline-offset: .16em;
+}
+.lab :is(.pattern, .weights) button.changed[aria-pressed=true] {
+  color: var(--paper);
+  background: var(--change);
+}
+@media (forced-colors: active), print {
+  .lab :is(.pattern, .weights) button.changed[aria-pressed=true] {
+    color: var(--ink);
+    background: var(--paper);
   }
 }
-@media print {
-  .lab .input-bar { display: none; }
-  .feature .lab button[aria-pressed=true], .feature .subtract td.active {
-    background: white;
-    color: black;
-    text-decoration: underline;
+
+/* At high text enlargement let whole operands wrap. Keep scripts, bases
+   and the factors of a product together in their nested MathML rows. */
+@container (width < 14rem) {
+  :is(.addition, .integers, .subtract) :is(math, math > semantics) {
+    display: block;
   }
-  .lab .explanation { break-inside: avoid; }
+  :is(.addition, .integers, .subtract) math > semantics > mrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25em;
+  }
+  :is(.addition, .integers, .subtract) math annotation { display: none; }
 }

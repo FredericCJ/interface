@@ -2,68 +2,112 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import './lab.css';
 interface Props { registration?: boolean }
 const { registration = false } = Astro.props;
 const fields = registration ? [
   ['Domain', 'booking.example',
-    'This is the registered name we wanted to check. It appears in Reply-To, outside the author’s domain.'],
+    'This is the registered name we wanted to check. It appears in ' +
+    'Reply-To, outside the author’s domain.'],
   ['Registered', '2026-12-11',
-    'The current registration began two days before the invitation. Compare that date with the history the operator claims.'],
+    'The current registration began two days before the invitation. ' +
+    'Compare that date with the history the operator claims.'],
   ['Last change', '2026-12-12',
-    'A change to the registration data can be routine. This date alone says nothing about a sale.'],
+    'A change to the registration data can be routine. This date alone ' +
+    'says nothing about a sale.'],
   ['Registrar', 'South Cape Registrar',
-    'This company manages the registration. The customer could be in a different country.'],
+    'This company manages the registration. The customer could be in a ' +
+    'different country.'],
   ['Registrant', 'Redacted',
-    'The public record withholds the holder’s identity. We cannot attribute this registration to the observatory.'],
+    'The public record withholds the holder’s identity. We cannot ' +
+    'attribute this registration to the observatory.'],
   ['Nameserver', 'ns1.hosting.example',
-    'The DNS host could serve many unrelated customers. Sharing a host is weak evidence of common ownership.'],
+    'The DNS host could serve many unrelated customers. Sharing a host ' +
+    'is weak evidence of common ownership.'],
 ] : [
   ['From', 'visits@meridian.example',
-    'The author’s address. DMARC compares authenticated domains with meridian.example.'],
+    'DMARC compares authenticated domains with meridian.example.',
+    'Author'],
   ['Return-Path', 'bounce@post.example',
-    'The envelope address recorded at delivery. The receiver checked post.example for SPF.'],
+    'The envelope address recorded at delivery. The receiver checked ' +
+    'post.example for SPF.', 'Envelope'],
   ['DKIM d=', 'meridian.example',
-    'The signing domain. The selector east identifies which public key to use.'],
+    'The selector east identifies which public key to use.', 'Signer'],
   ['Reply-To', 'desk@booking.example',
-    'The destination of a normal reply. Who authorised this separate domain to receive the list?'],
+    'A normal reply goes here. Who authorised this separate domain ' +
+    'to receive the list?', 'Reply destination'],
 ];
 ---
-<figure class:list={["mail-record", registration ? "registration" : "envelope"]}>
-  <figcaption>{registration ? 'Registration details · fictional extract' : 'One message, four identities'}</figcaption>
-  {fields.map(([label, value, note], i) => (
-    <details name={registration ? 'registration-field' : 'sender-field'} open={i === (registration ? 4 : 3)}>
+<figure class:list={[
+  'mail-lab mail-record', registration ? 'registration' : 'envelope',
+]}>
+  <figcaption>
+    {registration
+      ? 'Registration details · fictional extract'
+      : 'One message, four identities'}
+  </figcaption>
+  {fields.map(([label, value, note, role]) => (
+    <details
+      name={registration ? 'registration-field' : 'sender-field'}
+      data-withheld={value === 'Redacted' || undefined}
+      open={label === (registration ? 'Registrant' : 'Reply-To')}
+    >
       <summary>
         <span>{label}</span>
         <code>{value}</code>
+        {role && <span class="role">{role}</span>}
       </summary>
       <p>{note}</p>
     </details>
   ))}
 </figure>
 <style>
-  .mail-record { container-type: inline-size; font-size: 1rem; }
-  figcaption { font-size: 1.25rem; }
-  details { border-top: 1px solid; }
-  details:last-child { border-bottom: 1px solid; }
-  summary {
-    cursor: pointer;
+  .mail-record summary {
     list-style: none;
     display: grid;
-    grid-template-columns: 7rem 1fr auto;
-    gap: .25rem;
-    padding: .8rem .25rem;
+    grid-template-columns: 6.5rem 1fr auto;
+    gap: .15rem .5rem;
+    padding-block: .52rem;
     align-items: baseline;
+    font-size: 1rem;
   }
+  .envelope summary { grid-template-columns: 6.5rem 1fr auto auto; }
   summary::-webkit-details-marker { display: none; }
-  summary::after { content: '+'; font: 600 1.2rem var(--mono); }
-  [open] summary::after { content: '−'; }
-  summary span { font-weight: 700; }
-  summary:hover span { text-decoration: underline; }
-  [open] summary, summary::after { color: var(--accent); }
-  code { font-size: 1rem; }
-  p { font-size: 1.1rem; border-left: .2rem solid var(--accent); padding-left: 1rem; margin-bottom: 1rem; }
-  @container (width < 26rem) {
-    summary { grid-template-columns: 1fr auto; }
-    code { grid-row: 2; grid-column: 1 / -1; }
+  summary::after {
+    content: '+' / '';
+    font: 600 1.15rem var(--mono);
+    justify-self: end;
+  }
+  [open] summary::after { content: '−' / ''; }
+  summary code, .role { color: var(--ink); }
+  .role { font-weight: 400; }
+  .envelope details:last-child .role,
+  [data-withheld] code {
+    color: var(--change);
+    font-weight: 700;
+  }
+  [open] summary > span:first-child {
+    text-decoration: underline;
+    text-underline-offset: .18em;
+  }
+  p { margin-block-end: .7rem; padding-inline-start: 7rem; }
+  @container (width < 32rem) {
+    .envelope summary { grid-template-columns: 1fr auto auto; }
+    .envelope code { grid-row: 2; grid-column: 1 / -1; }
+    .envelope p { padding: 0; }
+  }
+  @container (width < 23rem) {
+    .registration summary { grid-template-columns: 1fr auto; }
+    .registration code { grid-row: 2; grid-column: 1 / -1; }
+    .registration p { padding: 0; }
+  }
+  @container (width < 16rem) {
+    .envelope summary { grid-template-columns: 1fr auto; }
+    .role { grid-column: 1 / -1; }
+    .envelope summary::after { grid-area: 1 / 2; }
+  }
+  @media print {
+    summary::after { display: none; }
+    [open] summary > span:first-child { text-decoration: none; }
   }
 </style>

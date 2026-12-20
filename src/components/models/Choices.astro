@@ -26,7 +26,8 @@ const { label, options, initial = 0 } = Astro.props;
     const cases = root.querySelectorAll<HTMLElement>('[data-case]');
     buttons.forEach((button, index) => {
       button.onclick = () => {
-        buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+        buttons.forEach((b, i) =>
+          b.setAttribute('aria-pressed', String(i === index)));
         cases.forEach((panel, i) => panel.hidden = i !== index);
       };
     });
@@ -34,12 +35,13 @@ const { label, options, initial = 0 } = Astro.props;
   }
 </script>
 <style>
-  .options { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: 1rem; }
+  .options { display: flex; flex-wrap: wrap; gap: .65rem; margin-bottom: 1rem; }
   button {
-    border: 1px solid var(--ink);
+    border: 1px solid;
+    color: var(--accent);
     font-weight: 700;
-    padding: .38rem .9rem;
-    flex: auto;
+    padding: .35rem .55rem;
+    flex: 1 0 auto;
   }
   button[aria-pressed=true] {
     border-color: var(--accent);
@@ -47,4 +49,10 @@ const { label, options, initial = 0 } = Astro.props;
     background: var(--accent);
   }
   button:hover { text-decoration: underline; }
+  @media (forced-colors: active) {
+    button[aria-pressed=true] { border: 4px double; }
+  }
+  @media print {
+    .options { display: none; }
+  }
 </style>

@@ -2,51 +2,79 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import Cell from './Cell.astro';
+
+type Column = [
+  label: string, align: 'start' | 'center' | 'end', format?: 'code',
+];
 interface Props {
-  columns: string[];
+  columns: Column[];
   rows: string[][];
-  binaryColumns?: number;
 }
-const { columns, rows, binaryColumns = 0 } = Astro.props;
+const { columns, rows } = Astro.props;
 ---
 <div class="comparison">
   <table>
     <thead>
-      <tr>{columns.map(name => <th scope="col"><Cell value={name} /></th>)}</tr>
+      <tr>
+        {columns.map(([label, align]) =>
+          <th scope="col" data-align={align}><Cell value={label} /></th>)}
+      </tr>
     </thead>
     <tbody>
       {rows.map(row => <tr>
-        {row.map((value, i) =>
-          <td><Cell {value} binary={i < binaryColumns} /></td>)}
+        {columns.map(([, align, format], i) => {
+          const Tag = i === 0 ? 'th' : 'td';
+          return (
+            <Tag scope={i === 0 ? 'row' : undefined} data-align={align}>
+              <Cell value={row[i]} binary={format === 'code'} />
+            </Tag>
+          );
+        })}
       </tr>)}
     </tbody>
   </table>
   {rows.map(row => <dl>
-    {row.map((value, i) => <>
-      <dt><Cell value={columns[i]} /></dt>
-      <dd><Cell {value} binary={i < binaryColumns} /></dd>
+    {columns.map(([label, align, format], i) => <>
+      <dt><Cell value={label} /></dt>
+      <dd data-align={align}>
+        <Cell value={row[i]} binary={format === 'code'} />
+      </dd>
     </>)}
   </dl>)}
 </div>
 <style>
-  .comparison { container-type: inline-size; }
-  .comparison table { font-size: 1.04rem; }
-  .comparison :is(th, td) { text-align: left; }
-  dl { display: none; margin: 0; border-top: 1px solid; padding: .6rem 0; }
-  dl:last-child { border-bottom: 1px solid; }
-  dt { font-weight: 600; }
+  .comparison {
+    container-type: inline-size;
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+  }
+  .comparison table { font-size: inherit; }
+  .comparison [data-align="start"] { text-align: start; }
+  .comparison [data-align="center"] { text-align: center; }
+  .comparison [data-align="end"] { text-align: end; }
+  tbody th { font-weight: 400; border-bottom-width: 1px; }
+  dl {
+    display: none;
+    margin: 0;
+    border-block-start: 1px solid;
+    padding-block: .75rem;
+    break-inside: avoid;
+  }
+  dl:last-child { border-block-end: 1px solid; }
+  dt { font-weight: 700; }
   dd { margin: 0; }
-  @container (max-width: 24rem) {
+  @container (width < 26rem) {
     .comparison table { display: none; }
     dl {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: .5rem;
-      font-size: 1rem;
+      gap: .4rem .8rem;
     }
   }
-  @container (max-width: 16rem) {
+  @container (width < 16rem) {
     dl { display: block; }
+    .comparison dd[data-align] { text-align: start; }
     dd + dt { margin-top: .6rem; }
   }
 </style>

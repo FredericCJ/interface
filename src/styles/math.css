@@ -40,7 +40,7 @@ math {
   .formula .tml-left { text-align: -webkit-left; }
 }
 @container page (width < 26rem) {
-  .formula { font-size: 1em; padding-inline: .15em; }
+  .formula { font-size: 1em; padding-inline: 0; border: 0; }
   .formula math { font-size: 1.04em; }
 }
 @container page (width < 18rem) {

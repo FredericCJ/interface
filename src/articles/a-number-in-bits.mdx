@@ -20,14 +20,15 @@ keywords: [
 
 import { url as siteUrl } from '../publication';
 import Comparison from '../components/Comparison.astro';
+import Word from '../components/numbers/Word.astro';
 import Integers from '../components/numbers/Integers.astro';
 import Subtract from '../components/numbers/Subtract.astro';
 import Floating from '../components/numbers/Floating.astro';
 import Rounding from '../components/numbers/Rounding.astro';
 import Addition from '../components/numbers/Addition.astro';
 
-<div class="columns">
-<div>
+<div class="pair opening">
+<div class="explain">
 
 Suppose I stop a processor and read `0x80000000` in a register.
 I can tell you exactly which of its 32 bits is set. I still cannot
@@ -39,18 +40,17 @@ jump from a little over two billion to a little under minus two
 billion, then to **negative zero**. The register has held perfectly
 still.
 
-</div>
-
 There are two decisions to separate here. How do we assign a value
 to a pattern of bits? Once we have made that decision, what circuit
 will give us the right pattern for a sum or a difference?
 
 </div>
 
-## Unsigned integers
+<Word />
 
-<div class="columns">
-<div>
+</div>
+
+## Unsigned integers
 
 Start with four wires. Each carries a **bit**, a binary digit that
 can take the value 0 or 1. Together they form a four-bit **word**, a group of bits
@@ -70,8 +70,8 @@ numbers without a subscript and prefix hexadecimal numbers with
 `0x`. One hexadecimal digit stands for four bits. In particular,
 `0xD` and $1101_2$ are two ways to write thirteen.
 
-</div>
-<div>
+<div class="pair">
+<div class="explain">
 
 Number the positions from zero at the right. Bit 0 is the **least
 significant bit (LSB)**. Flipping it changes this unsigned value by
@@ -84,18 +84,15 @@ also called endianness, is a separate question. It tells us how a
 multibyte quantity is laid out at successive memory addresses. A
 little-endian machine still gives bit 0 weight one.
 
-</div>
-</div>
-
-<div class="columns">
-
 Try clearing bit 3 in the example. Then press **− 1**. Watch
 the unsigned reading first. We will account for the other two readings
 in a moment.
 
+</div>
+
 <Integers />
 
-<div>
+</div>
 
 For $n$ bits the smallest value is zero. The largest is the sum of
 all the weights, $2^n - 1$. Add one to `1111` and the exact
@@ -107,21 +104,26 @@ $2^n$. In four bits, 0, 16 and 32 all leave the same remainder.
 We can use this property to do something a little surprising with
 negative numbers.
 
-</div>
-</div>
-
 ## A sign bit and two zeros
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 On paper I write a minus sign in front of the magnitude of a number.
 Let us dedicate the MSB to that sign and leave the other bits alone.
 A zero in the sign position selects plus, a one selects minus. This
 is **sign-and-magnitude** representation.
 
+</div>
+<div class="exhibit">
+
 <Comparison
-  columns={['Pattern', 'Unsigned', 'Sign and magnitude', 'Two’s complement']}
+  columns={[
+    ['Pattern', 'center', 'code'],
+    ['Unsigned', 'end'],
+    ['Sign and magnitude', 'end'],
+    ['Two’s complement', 'end'],
+  ]}
   rows={[
     ['0000', '0', '+0', '0'],
     ['0011', '3', '+3', '+3'],
@@ -131,11 +133,10 @@ is **sign-and-magnitude** representation.
     ['1101', '13', '−5', '−3'],
     ['1111', '15', '−7', '−1'],
   ]}
-  binaryColumns={1}
 />
 
 </div>
-<div>
+</div>
 
 Negating three is wonderfully cheap. Flip the top bit of `0011`
 and you have `1011`. Try the same thing with zero. Both `0000`
@@ -157,13 +158,7 @@ can add the magnitudes instead.
 I would like to keep the unsigned adder we already have. What pattern
 would I have to feed it for −3?
 
-</div>
-</div>
-
 ## Deriving two’s complement
-
-<div class="columns">
-<div>
 
 Require just one thing of −3 to start with. Adding it to +3 must
 leave zero in the four bits we keep. Three plus thirteen makes
@@ -186,9 +181,6 @@ $2^n - B$. This is **two’s complement**. When $B$ is zero,
 the extra one falls entirely outside the word. Zero now has a single
 encoding.
 
-</div>
-<div>
-
 ### Why invert and add one?
 
 Write fifteen as `1111`. Subtracting any four-bit operand $B$ from it
@@ -207,13 +199,7 @@ In eight bits the same operation takes `00000011` to `11111101`.
 Inverting alone gives the **one’s complement** of a word. The final
 one is what makes the addition cancel $B$.
 
-</div>
-</div>
-
 ### Give the MSB a negative weight
-
-<div class="columns">
-<div>
 
 There is an equally useful rule for reading the result. If the top
 bit is set, subtract sixteen from the unsigned reading. Algebraically
@@ -226,8 +212,6 @@ $$
 1000_2 &\longrightarrow -8 + 0 + 0 + 0 = -8
 \end{aligned}
 $$
-</div>
-<div>
 
 The signed range now runs from $-2^{n-1}$ through
 $2^{n-1} - 1$. The old negative zero has become the most
@@ -242,13 +226,10 @@ preserves the value. The four new weights sum to $-16$, and adding
 the old top bit’s new weight of $8$ gives $-8$ again. Zero
 extension would produce `00001101`, which is +13.
 
-</div>
-</div>
-
 ## Subtraction on the same adder
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 In <a href={siteUrl('articles/binary-adders/')}>How binary adders work</a>
 we left an extra input on the least significant full adder. We called
@@ -258,13 +239,27 @@ Run a control wire $M$ to the carry input $C_0$ and to one input of an
 XOR gate in front of each bit of $B$. Call the word after these gates
 $D$. The ripple-carry adder always computes $A + D + C_0$.
 
+</div>
+<div class="exhibit">
+
 <Comparison
-  columns={['$M$', 'XOR output $D$', '$C_0$', 'Operation']}
+  columns={[
+    ['$M$', 'center', 'code'],
+    ['XOR output $D$', 'start'],
+    ['$C_0$', 'center', 'code'],
+    ['Operation', 'start'],
+  ]}
   rows={[
     ['0', '$B$ unchanged', '0', '$A + B$'],
     ['1', '$B$ inverted', '1', '$A - B$'],
   ]}
 />
+
+</div>
+</div>
+
+<div class="pair">
+<div class="explain">
 
 The gates invert $B$ in parallel when $M$ is high. The first full adder
 introduces the extra one. We have avoided a separate pass to add one
@@ -278,16 +273,13 @@ the left. The steps show the dependencies between columns.
 
 <Subtract />
 
+</div>
+
 The inverted five is `1010`. Adding three, ten and the incoming one
 gives fourteen. Its low four bits are `1110`, which read as −2.
 That is the exact signed result.
 
-</div>
-
 ### Borrow and overflow answer different questions
-
-<div class="columns">
-<div>
 
 For unsigned subtraction the full addition before truncation is
 $A + 16 - B$. It reaches sixteen precisely when $A$ is at least $B$. A
@@ -301,9 +293,6 @@ $0111 - 1111$. As signed operands these are +7 and −1. The answer
 differs from the carry **out of** it. Their XOR detects signed overflow
 for both settings of $M$.
 
-</div>
-<div>
-
 Finally, try $1000 - 1000$. The answer is zero. The circuit can
 subtract −8 even though +8 cannot be stored as a signed four-bit
 operand. It never had to store that intermediate value.
@@ -312,14 +301,7 @@ These are properties of the circuit. A programming language may
 impose other rules on an expression whose signed result is out of
 range.
 
-</div>
-</div>
-
-
 ## Where does the point go?
-
-<div class="columns">
-<div>
 
 So far, stepping one place to the right has always divided the weight
 by two. Keep going past the units position. The next weights are
@@ -338,9 +320,6 @@ and quarters, we can store the integer 53 and interpret it as $\frac{53}{4}$.
 This is **fixed point**. Two quantities with that same scale can go
 straight through our integer adder. The point costs no storage because
 we agreed on its location in advance.
-
-</div>
-<div>
 
 Suppose the same format must hold both the diameter of a cell in
 metres and the distance from Earth to the Sun in metres. A fixed
@@ -362,13 +341,10 @@ You will often hear *mantissa* used for the significand. I will use
 *significand* for the entire factor and *fraction field* for the
 digits actually stored after its point.
 
-</div>
-</div>
-
 ## The bit we get for free
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 What is the first digit of a normalized, nonzero binary significand?
 It cannot be zero, and binary has only one other digit. **It must
@@ -380,8 +356,15 @@ decoding. This is the **implicit leading bit**, sometimes called
 the hidden bit. It buys one extra bit of precision in both of the
 IEEE 754 binary formats we will use.
 
+</div>
+<div class="exhibit">
+
 <Comparison
-  columns={['Property', 'Single precision', 'Double precision']}
+  columns={[
+    ['Property', 'start'],
+    ['Single precision', 'end'],
+    ['Double precision', 'end'],
+  ]}
   rows={[
     ['IEEE 754 name', 'binary32', 'binary64'],
     ['Total width', '32 bits', '64 bits'],
@@ -395,7 +378,7 @@ IEEE 754 binary formats we will use.
 />
 
 </div>
-<div>
+</div>
 
 Read the three fields from the MSB down. The sign bit $s$ is 1
 for a negative number. Read the exponent field $E$ as unsigned
@@ -415,14 +398,8 @@ e &= E - \mathrm{bias} \\
 \mathrm{value} &= (-1)^s \times \left(1 + \frac{F}{2^t}\right) \times 2^e
 \end{aligned}
 $$
-</div>
-
-</div>
 
 ### Encode −13.25 by hand
-
-<div class="columns">
-<div>
 
 1. The number is negative, so the sign bit is `1`.
 2. We already normalized its magnitude to $1.10101_2 \times 2^3$. The
@@ -434,11 +411,7 @@ Group those 32 bits by fours, starting at the left, and you get
 `0xC1540000`. The boundary between the exponent and fraction cuts
 through a hexadecimal digit. It pays to unpack the bits first.
 
-</div>
-
 <Floating />
-
-<div>
 
 Switch to **binary64**. The significand still starts with `1.10101`
 and the exponent is still 3. The stored exponent is now 1026 and the
@@ -457,21 +430,25 @@ showing the shortest decimal string that converts back to the same
 word. Printing a short string and storing an exact tenth are quite
 different operations.
 
-</div>
-</div>
-
 ## The two reserved exponents
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 There is one immediate problem with the leading-one rule. No matter
 how small we make the power of two, multiplying it by a significand
 of at least one can never produce zero. IEEE 754 reserves the two
 extreme exponent field patterns for cases outside the normal rule.
 
+</div>
+<div class="exhibit">
+
 <Comparison
-  columns={['Exponent bits', 'Fraction field', 'Meaning']}
+  columns={[
+    ['Exponent bits', 'start'],
+    ['Fraction field', 'start'],
+    ['Meaning', 'start'],
+  ]}
   rows={[
     ['All zero', 'Zero', 'Signed zero'],
     ['All zero', 'Nonzero', 'Subnormal'],
@@ -482,7 +459,7 @@ extreme exponent field patterns for cases outside the normal rule.
 />
 
 </div>
-<div>
+</div>
 
 ### Getting to zero gradually
 
@@ -507,12 +484,6 @@ one more step of that same size towards zero. Fewer significant
 digits remain as the leading zeros accumulate. This is **gradual
 underflow**. The corresponding step for binary64 is $2^{-1074}$.
 
-</div>
-</div>
-
-<div class="columns">
-<div>
-
 ### Converting a value and reinterpreting its bits
 
 What happens if I take the unsigned integer 1 and ask for a binary32
@@ -527,9 +498,6 @@ number? It depends on what I ask the processor to preserve.
 
 This is why changing a debugger’s display format can give a radically
 different result from a numerical conversion in the program.
-
-</div>
-<div>
 
 ### Why bring back negative zero?
 
@@ -550,13 +518,10 @@ NaN compares unequal even to itself under ordinary floating-point
 equality. Treating that pattern as just another very large integer
 would lose all of this behaviour.
 
-</div>
-</div>
-
 ## When adding one does nothing
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 Imagine a binary32 counter that you increment once a second. At
 16,777,216 seconds it stops advancing. The exponent has plenty of
@@ -577,7 +542,7 @@ between two representable values.
 
 <Rounding />
 
-<div>
+</div>
 
 The default binary rounding rule is **round to nearest, ties to
 even**. In a tie, choose the candidate whose retained significand
@@ -597,13 +562,10 @@ Each of these formats, with $p$ bits of precision, represents every integer
 from $-2^p$ to $+2^p$ inclusive. Beyond that interval,
 some integers are still exact, including much larger powers of two.
 
-</div>
-</div>
-
 ## What an FPU actually does
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 Our integer adder expects inputs of equal weight in each column.
 Look at the leading ones in $1.1_2 \times 2^0$ and $1.1_2 \times 2^{-1}$.
@@ -620,18 +582,18 @@ implementation may combine steps or spread them across clock cycles.
 
 <Addition />
 
+</div>
+
 The integer machinery is still there. A subtractor finds the
 difference between the exponents. A shifter aligns the significands.
 An adder combines them. When the signs differ, the hardware may
 have to subtract magnitudes and count leading zeros to normalize
 the result. The sign-and-magnitude problem has returned.
 
-</div>
-
 ### What happens to the bits shifted out?
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 In our exact example the shift loses nothing. If the exponents
 differ by twenty-four, a binary32 adder could shift every significant
@@ -646,10 +608,14 @@ discarded bits. Once the result is normalized, these distinguish
 three cases for rounding to nearest.
 
 </div>
-<div>
+<div class="exhibit">
 
 <Comparison
-  columns={['Guard', 'Round or sticky', 'Discarded part']}
+  columns={[
+    ['Guard', 'center', 'code'],
+    ['Round or sticky', 'center'],
+    ['Discarded part', 'start'],
+  ]}
   rows={[
     ['0', 'Either', 'Less than half an ULP'],
     ['1', '0', 'Exactly half an ULP'],
@@ -657,18 +623,16 @@ three cases for rounding to nearest.
   ]}
 />
 
+</div>
+</div>
+
 For the middle row, inspect the last retained bit. If it is one,
 increment the retained significand to make it even. Rounding can
 itself produce a carry that forces another exponent adjustment.
 All of this comes on top of handling zeros, infinities, NaNs and
 exceptions.
 
-</div>
-</div>
-
 ### Do we need dedicated hardware?
-
-<div class="columns">
 
 We need the arithmetic to be carried out somewhere. A processor with
 integer shifts, comparisons and addition can do it in software.
@@ -685,12 +649,7 @@ for double-precision addition. A floating-point instruction can
 also execute in a vector unit. The name *FPU* describes a function
 and need not identify a separate chip.
 
-</div>
-
 ## Back to the register
-
-<div class="columns">
-<div>
 
 Here is one last word to decode. A debugger shows `0xC1200000`.
 The producer says it wrote a binary32 value. Can you recover that
@@ -708,9 +667,6 @@ number and then make it positive by changing exactly one bit? Try your answer in
 
 </details>
 
-</div>
-<div>
-
 Try the same sign-bit trick on the two’s-complement integer −10.
 In eight bits it is `11110110`. Clearing the MSB gives `01110110`,
 or 118. The bit you cleared carried weight −128. To obtain +10,
@@ -721,9 +677,6 @@ register dump. What rule did the producer use to turn the number
 into those bits? Once I know the rule, I can decide whether to flip
 one bit, run an adder, or leave the bits alone and change the
 debugger display.
-
-</div>
-</div>
 
 ## Further reading
 

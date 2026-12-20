@@ -17,13 +17,15 @@ keywords: [
 ---
 
 import Comparison from '../components/Comparison.astro';
+import Opening from '../components/adders/Opening.astro';
 import OneBit from '../components/adders/OneBit.astro';
 import Modes from '../components/adders/Modes.astro';
 import Chain from '../components/adders/Chain.astro';
 import Timing from '../components/adders/Timing.astro';
 import Challenge from '../components/adders/Challenge.astro';
 
-<div class="columns">
+<div class="pair opening">
+<div class="explain">
 
 I like to start with the leftmost column of $0111 + 0001$. Both
 digits are zero. Yet this is the only column where the answer contains
@@ -35,10 +37,11 @@ have to wait for it.
 
 </div>
 
-## One column, two weights
+<Opening />
 
-<div class="columns">
-<div>
+</div>
+
+## One column, two weights
 
 Read `0111` from the right. The digits have weights 1, 2, 4 and 8.
 Seven uses the first three. Add a single unit and the ones column now
@@ -50,9 +53,6 @@ The **carry** is the record of each exchange. A 1 leaving the ones
 column and a 1 entering the twos column refer to the very same pair of
 units. The wire has no idea what a two is. Its position gives the bit
 its value.
-
-</div>
-<div>
 
 Call the input bits $A$ and $B$. Call the output that stays in this
 column $S$, and the one going to the next column $C$. In ordinary integer
@@ -68,13 +68,7 @@ output bits together, carry first, and you get `10` in binary.
 
 This is enough to design our first piece of hardware.
 
-</div>
-</div>
-
 ## The half adder
-
-<div class="columns">
-<div>
 
 For $S$ to be 1, exactly one input must be high. A two-input
 **exclusive OR** gate, or XOR, answers that question. For $C$ to be 1,
@@ -92,11 +86,7 @@ The symbol $\oplus$ means XOR, $\land$ means AND and $\lor$ will mean inclusive 
 In the diagrams, follow the wires from left to right. A dot joins
 wires. At a crossing with a gap, the signals stay separate.
 
-</div>
-
 <OneBit />
-
-<div>
 
 ### Why an ordinary OR fails
 
@@ -122,13 +112,7 @@ the same column of $0111 + 0001$. Both local operands are identical in
 the two calculations. The column needs a third input to tell the cases
 apart.
 
-</div>
-</div>
-
 ## The full adder
-
-<div class="columns">
-<div>
 
 Call the incoming carry $C_{\mathrm{in}}$ and the outgoing carry $C_{\mathrm{out}}$. All
 three inputs have the same weight at this column. The greatest possible total is three,
@@ -158,11 +142,7 @@ The incoming carry meets it at the second half adder, which now has
 two ones to exchange. Replay the evaluation to see the intermediate
 values. A question mark covers an output until its step.
 
-</div>
-
 <OneBit fullAdder />
-
-<div>
 
 ### Why the carries can share an OR gate
 
@@ -191,19 +171,23 @@ and a zero. The second passes the incoming 1 into $S$. The result is
 `11`, or three. $S$ measures the parity of the three inputs. $C_{\mathrm{out}}$ is a
 **majority function**. Any two high inputs suffice.
 
-</div>
-</div>
-
 ## Three ways to handle a carry
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 Imagine covering the $C_{\mathrm{in}}$ pin with a finger. How much of the answer
 can you predict from $A$ and $B$ alone?
 
+</div>
+<div class="exhibit">
+
 <Comparison
-  columns={['$A$ and $B$', 'Effect on an incoming carry', '$C_{\\mathrm{out}}$']}
+  columns={[
+    ['$A$ and $B$', 'start'],
+    ['Effect on an incoming carry', 'start'],
+    ['$C_{\\mathrm{out}}$', 'center', 'code'],
+  ]}
   rows={[
     ['0 and 0', 'Kill it', '0'],
     ['0 and 1, or 1 and 0', 'Propagate it', '$C_{\\mathrm{in}}$'],
@@ -212,10 +196,9 @@ can you predict from $A$ and $B$ alone?
 />
 
 </div>
+</div>
 
 <Modes />
-
-<div>
 
 A subtle distinction matters here. A stage can **propagate** even
 when its output is 0. Propagation means that changing $C_{\mathrm{in}}$ changes
@@ -235,13 +218,7 @@ works for this carry equation. The only case it changes is $A = B = 1$,
 when $G$ has already forced the output high. To use $P$ again in the **sum**
 equation above, we need the XOR definition.
 
-</div>
-</div>
-
 ## The ripple-carry adder
-
-<div class="columns">
-<div>
 
 Number the columns from bit 0 at the right. Let $C_0$ be the external
 carry input. Bit 0 supplies $C_1$, bit 1 supplies $C_2$, and so on. Connect
@@ -264,11 +241,7 @@ of one cell become the $C_{\mathrm{in}}$ of the next. These steps show which bit
 depend on each other. We will measure the delay through the gates
 separately.
 
-</div>
-
 <Chain />
-
-<div>
 
 ### Three experiments
 
@@ -288,13 +261,7 @@ Switch to eight bits. Try $255 + 0$ and toggle the carry input. Every
 operand pair differs. A change to a single input at the right reaches
 the output at the opposite end.
 
-</div>
-</div>
-
 ### Why a single wire per boundary suffices
-
-<div class="columns">
-<div>
 
 Each cell can receive at most three units of its own weight. After
 writing one sum bit, it can pass at most one unit of the next weight.
@@ -309,8 +276,6 @@ $$
 &\quad = 2^i S_i + 2^{i+1} C_{i+1}
 \end{aligned}
 $$
-</div>
-<div>
 
 Sum this over all $n$ columns. Every internal carry appears once on
 each side with exactly the same weight. Those terms cancel. Only the
@@ -324,13 +289,10 @@ Here $A$, $B$ and $S$ denote the unsigned values of entire words. Keep just
 $S$ and you have addition modulo $2^n$. Keep the final carry as
 well and you have the exact unsigned answer.
 
-</div>
-</div>
-
 ## How long does a carry take?
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 If I draw four boxes and animate them in order, it is easy to give the
 impression that the fourth box is idle until the third finishes.
@@ -351,7 +313,7 @@ changes one unit before the carry leaves the same cell.
 
 <Timing />
 
-<div>
+</div>
 
 ### Reading the trace
 
@@ -375,12 +337,7 @@ Now select **1011** as $A$. Bit 2 has two zero inputs. $S_2$ still responds
 to $C_2$ at time 5, but $C_3$ stays low. Bit 3 sees no reason to change.
 This time the same circuit settles sooner.
 
-</div>
-</div>
-
 ### The cost of width
-
-<div class="columns">
 
 Under the assumptions of the first experiment, a change at $C_0$ takes
 $2 \times n$ gate delays to reach $C_n$. The most significant sum bit
@@ -393,25 +350,33 @@ A real implementation also has unequal rise and fall delays, loading,
 wire capacitance and sometimes dedicated carry circuitry. A gate count
 alone cannot give a clock frequency.
 
-</div>
-
 ## Carry and signed overflow
 
-<div class="columns">
-<div>
+<div class="pair">
+<div class="explain">
 
 Consider the two four-bit examples again, this time with the same
 wires interpreted as two’s-complement values. The top bit now has
 weight −8. The other three still weigh 4, 2 and 1.
 
+</div>
+<div class="exhibit">
+
 <Comparison
-  columns={['Inputs', 'Stored bits', 'Carry out', 'Signed overflow']}
+  columns={[
+    ['Inputs', 'center'],
+    ['Stored bits', 'center', 'code'],
+    ['Carry out', 'center', 'code'],
+    ['Signed overflow', 'center', 'code'],
+  ]}
   rows={[
     ['$0111 + 0001$', '1000', '0', '1'],
     ['$1111 + 0001$', '0000', '1', '0'],
   ]}
-  binaryColumns={2}
 />
+
+</div>
+</div>
 
 Seven plus one fits in an unsigned four-bit word. The signed range
 ends at seven, though, and `1000` represents −8. The first addition
@@ -419,9 +384,6 @@ has signed overflow with no carry out.
 
 In the second row, `1111` represents −1. Adding one gives exactly
 zero. The carry out is high and the signed answer is correct.
-
-</div>
-<div>
 
 For a two’s-complement adder the overflow bit $V$ is the exclusive OR
 of the carry **into** the sign bit and the carry **out of** it.
@@ -437,26 +399,23 @@ the result negative. If both signs are one, $C_{\mathrm{out}}$ is one and only a
 incoming 0 can make the result nonnegative. In both failure cases the
 carries differ.
 
-</div>
-</div>
-
 ## Build a carry path
 
-<div class="columns">
+<div class="pair">
+<div class="explain">
 
 Predicting the answer is one skill. Choosing inputs to force a
 particular internal signal is another. In this exercise, several
 different pairs of operands give the target total. The path matters
 as much as the sum.
 
+</div>
+
 <Challenge />
 
 </div>
 
 ## Beyond the ripple
-
-<div class="columns">
-<div>
 
 There is another way to answer the question about the top bit of
 $0111 + 0001$. Expand the carry equation for just two stages.
@@ -473,9 +432,6 @@ The expression for $C_2$ no longer needs the value on the $C_1$ wire. It says
 exactly when a carry reaches bit 2. Bit 1 can generate one, bit 1
 can pass on a carry from bit 0, or both bits can pass on $C_0$.
 
-</div>
-<div>
-
 Treat those two columns as one larger block. The first two terms
 make its generate signal. The product $P_1 \land P_0$ makes its propagate
 signal. Adjacent blocks can be combined by the same rule, which is
@@ -486,9 +442,6 @@ logic and wiring.
 For me, the useful part of $7 + 1$ is that the two zeros on the left
 never need to know the number seven. All the information they require
 about the lower three columns fits on a single wire.
-
-</div>
-</div>
 
 ## Further reading
 

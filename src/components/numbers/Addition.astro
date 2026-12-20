@@ -5,36 +5,41 @@ import { typeset } from '../../typography.mjs';
 import { readout } from '../../logic/readout';
 import Transport from '../adders/Transport.astro';
 const steps = [
-  ['Unpack', '1.1 \\times 2^0 + 1.1 \\times 2^{-1}',
+  ['Unpack', '{1.1 \\times 2^0} + {1.1 \\times 2^{-1}}',
     'Reconstruct each leading 1. The exponents differ by one.'],
-  ['Align', '1.10 \\times 2^0 + 0.11 \\times 2^0',
-    'Shift the smaller significand right once. Both binary points now line up.'],
+  ['Align', '{1.10 \\times 2^0} + {0.11 \\times 2^0}',
+    'Shift the smaller significand right once. The binary points line up.'],
   ['Add', '1.10 + 0.11 = 10.01',
     'Add at a common scale. A carry creates a second digit before the point.'],
-  ['Normalize', '10.01 \\times 2^0 = 1.001 \\times 2^1',
+  ['Normalize', '{10.01 \\times 2^0} = {1.001 \\times 2^1}',
     'Move the point left one place and increment the exponent.'],
-  ['Round', '1.001_2 \\times 2^1 = 2.25_{10}',
+  ['Round', '{1.001_2 \\times 2^1} = {2.25_{10}}',
     'All significant bits fit. No nonzero bit is discarded.'],
   ['Pack', '0x40100000',
-    'Store sign 0, E = 128 and fraction bits beginning 001. The leading 1 is implicit again.'],
+    'Store sign 0, E = 128 and fraction bits beginning 001. '
+      + 'The leading 1 is implicit again.'],
 ];
 ---
 <figure class="lab addition" aria-label="Floating-point addition in six steps">
-  <figcaption><span class="fig-id">05</span> Inside a binary32 addition</figcaption>
-  <p><span data-input-sum set:html={typeset('1.5 + 0.75')} /> in decimal. The significands below use binary digits.</p>
+  <figcaption>
+    <span class="fig-id">05</span> Inside a binary32 addition
+  </figcaption>
+  <p><span data-input-sum set:html={typeset('1.5 + 0.75')} /> in decimal.
+    The significands below use binary digits.</p>
   <ol>
     {steps.map(([label,value,reason], i) =>
-      <li class="step-line" data-reason={reason}>
+      <li class="step-line">
         <b>{i+1}. {label}</b>
         {label === 'Pack' ? <code>{value}</code>
           : <span class="sum" set:html={typeset(value)} />}
+        <span data-reason>{reason}</span>
       </li>
     )}
   </ol>
   <Transport label="Step through floating-point addition" />
-  <div class="explanation" role="status">
+  <div class="explanation" role="status" aria-atomic="true">
     <strong data-result set:html={readout('1.5 + 0.75 = 2.25')} />
-    <span data-step>{steps[5][2]}</span>
+    <span data-step></span>
   </div>
 </figure>
 <script>
@@ -46,21 +51,43 @@ const steps = [
     const answer = result.firstElementChild!;
     const inputs = root.querySelector('[data-input-sum]')!;
     player(root, steps.length, step => {
-      steps.forEach((el,i) => el.classList.toggle('active', step === i+1));
+      steps.forEach((el, i) => {
+        if (step === i + 1) el.setAttribute('aria-current', 'step');
+        else el.removeAttribute('aria-current');
+      });
       const row = steps[step-1];
       const expression = step === steps.length ? answer
         : row ? row.querySelector('.sum')! : inputs;
       result.replaceChildren(expression.cloneNode(true));
       root.querySelector('[data-step]')!.textContent = row
-        ? row.dataset.reason! : 'Start with two normal binary32 operands.';
+        ? row.querySelector('[data-reason]')!.textContent
+        : 'Start with two normal binary32 operands.';
     }, 2600);
   }
 </script>
 <style>
   .addition ol { list-style: none; margin: 1rem 0 1.5rem; padding: 0; }
-  .addition li { display: grid; grid-template-columns: 9rem 1fr; gap: .25rem; }
-  .addition li + li { margin-top: .35rem; }
-  @container (max-width: 34rem) {
-    .addition li { grid-template-columns: 1fr; }
+  .addition li {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: .25rem;
+    align-items: baseline;
+    break-inside: avoid;
+  }
+  .addition li + li { margin-top: .6rem; }
+  .addition [data-reason] { grid-column: 1 / -1; }
+  .addition [aria-current] { color: var(--accent); }
+  .addition [aria-current] b {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+  @media screen {
+    .addition:has(.transport:not([hidden])) [data-reason] { display: none; }
+  }
+  @media print {
+    .addition [data-step] { display: none; }
+  }
+  @container (width < 30rem) {
+    .addition li { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

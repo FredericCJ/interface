@@ -29,10 +29,23 @@ conversion, renamed Interface Text under the
 [Adobe/TUG grant](src/fonts/LicenseRef-Adobe-TUG-2006.txt).
 The build includes all notices in `fonts.txt`.
 
-The light palette uses black on white (21:1) and #0039CE on white
-(8.48:1). The dark palette uses white on black (21:1) and #00DFFF on
-black (13.00:1). Reversing a pair for a selected control preserves its
-ratio. The text target is at least 7:1.
+The [Design as a Science](https://github.com/FredericCJ/DaaS) course
+informs the layout and typography. The reading column is limited to 30em
+with 1.55 line spacing. At wide widths a diagram can sit alongside the
+paragraph that introduces it. At narrow widths the paragraph comes first.
+
+| Purpose | Light theme on white | Dark theme on black |
+| --- | --- | --- |
+| Text | Black (21:1) | White (21:1) |
+| Interaction and reference | #0039CE (8.48:1) | #00DFFF (13.00:1) |
+| Change or exception | #A02400 (7.64:1) | #FF9B00 (9.94:1) |
+
+All informative text needs at least 7:1 contrast against its background.
+Check essential graphic boundaries against their neighbours at 3:1.
+Use labels, position and shape to retain meaning without colour.
+After `npm run verify`, run `npm run test:viewports` with Chrome installed
+or set `CHROMIUM_PATH` to the Chromium executable. The browser suite reads
+[the display profiles](spec/Displays.csv) and exercises the built site.
 
 For a visual review, check 320 CSS pixels, 200% text, keyboard navigation,
 forced colors, grayscale and color-vision simulations. Apply text spacing

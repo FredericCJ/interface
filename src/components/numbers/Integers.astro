@@ -10,15 +10,20 @@ const names = ['Unsigned', 'Sign and magnitude', 'Two’s complement'];
 const read = integers(initial, 4);
 ---
 <figure class="lab integers" aria-label="Four-bit integer explorer">
-  <figcaption><span class="fig-id">01</span> Change one bit, read three values</figcaption>
+  <figcaption>
+    <span class="fig-id">01</span> Change one bit, read three values
+  </figcaption>
   <div class="weights">
     <span>Bit</span>
     {places.map(i => <span>{i}</span>)}
     <span>Value</span>
     {places.map(i => <button type="button" disabled data-place={i}
-      aria-label={'Bit ' + i} aria-pressed={!!bit(initial,i)}>{bit(initial,i)}</button>)}
+      aria-label={'Bit ' + i + ', weight ' + 2 ** i}
+      aria-pressed={!!bit(initial,i)}>{bit(initial,i)}</button>)}
     <span>Weight</span>
-    {places.map(i => <span data-weight>{2 ** i}</span>)}
+    {places.map(i => <span data-weight class:list={{used: bit(initial, i)}}>
+      {2 ** i}
+    </span>)}
   </div>
   <div class="input-bar" hidden>
     <button type="button" data-dec>− 1</button>
@@ -27,9 +32,11 @@ const read = integers(initial, 4);
     <button type="button" data-reset>Reset</button>
   </div>
   <div role="status" aria-atomic="true">
+    <span data-action>Bit 3 is the MSB. Bit 0 is the LSB.</span>
     <div class="explanation">
       <strong data-result set:html={readout('1000₂ = 8')} />
-      <span data-expanded set:html={readout('8 + 0 + 0 + 0 = 8')} /> in unsigned arithmetic.
+      <span data-expanded set:html={readout('8 + 0 + 0 + 0 = 8')} />
+      in unsigned arithmetic.
     </div>
     <dl class="readings">
       {names.map((name,i) => <div><dt>{name}</dt><dd>{read[i]}</dd></div>)}
@@ -46,19 +53,30 @@ const read = integers(initial, 4);
     const weights = root.querySelectorAll('[data-weight]');
     let word = 8;
     const show = (next: number) => {
+      const previous = word;
       word = next & 15;
+      const changed = places.filter(i => bit(previous ^ word, i));
+      const note = changed.length === 1
+        ? 'Bit ' + changed[0] + (changed[0] === 3 ? ' (MSB)' : '')
+          + ' changed to ' + bit(word, changed[0]) + '.'
+        : changed.length ? 'Bits ' + changed.join(', ') + ' changed.'
+        : 'Bit 3 is the MSB. Bit 0 is the LSB.';
+      root.querySelector('[data-action]')!.textContent = note;
       const outputs = integers(word, 4);
       const terms = places.map(i => bit(word,i) * 2 ** i);
       buttons.forEach((btn, i) => {
         btn.textContent = String(bit(word, places[i]));
         btn.setAttribute('aria-pressed', String(!!terms[i]));
+        btn.classList.toggle('changed', changed.includes(places[i]));
         weights[i].classList.toggle('used', !!terms[i]);
       });
       showReadout(root.querySelector('[data-result]')!,
         binary(word,4) + '₂ = ' + word);
       showReadout(root.querySelector('[data-expanded]')!,
         terms.join(' + ') + ' = ' + word);
-      root.querySelectorAll('dd').forEach((dd,i) => dd.textContent = outputs[i]);
+      root.querySelectorAll('dd').forEach((dd, i) => {
+        dd.textContent = outputs[i];
+      });
     };
     buttons.forEach((btn,i) => {
       btn.disabled = false;
@@ -86,9 +104,24 @@ const read = integers(initial, 4);
     margin-block: 1.25rem;
   }
   .weights > :nth-child(5n+1) { text-align: left; font-weight: 600; }
-  .weights button { font: 500 1.55rem var(--mono); padding-inline: 0; min-width: 0; }
-  .used { font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
-  @container (max-width: 16rem) {
+  .weights button {
+    font: 500 1.35rem/1.5 var(--mono);
+    min-width: 44px;
+    padding: 0;
+  }
+  .weights button:disabled { opacity: 1; cursor: default; }
+  .used { font-weight: 700; text-decoration: underline; }
+  .readings { margin-block: 1rem 0; }
+  .readings div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0 1rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+    margin-top: .35rem;
+  }
+  .readings dd { margin: 0; font: 500 1.1rem/1.5 var(--mono); }
+  @container (width < 18rem) or (width < 285px) {
     .weights { grid-template-columns: repeat(4, minmax(0,1fr)); }
     .weights > :nth-child(5n+1) { grid-column: 1 / -1; }
   }
