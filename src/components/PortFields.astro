@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import FigureLabel from './FigureLabel.astro';
+// These are the same two lines in both specimens, including two spaces.
+const sample = '|From|\n|To  |';
 ---
 <figure class="example fields" id="port-fields" data-figure="static">
   <figcaption>
@@ -28,8 +30,21 @@ import FigureLabel from './FigureLabel.astro';
   <div class="sequence">
     <strong>Sequence number</strong> 32 bits
   </div>
-  <p>Each space between two ticks represents one bit. The divider between bits 15 and 16 ends
-    at the bottom of the first row.</p>
+  <details>
+    <summary>Check the boundary</summary>
+    <p>The divider stops at the bottom of the first row. It separates two
+      16-bit port numbers. If I continued that stroke through the next row,
+      I’d split a single 32-bit sequence number in two.</p>
+  </details>
+  <p>What if I change the font? I’ve put two spaces after “To” in both
+    copies. Look at the right edge.</p>
+  <div class="specimens">
+    <div><strong>JetBrains Mono</strong><samp>{sample}</samp></div>
+    <div><strong>Lato</strong><samp>{sample}</samp></div>
+  </div>
+  <p>Each line has six characters. In the fixed-width font a space takes
+    as much room as an “m”. In Lato it takes less. The same characters
+    now put the last stroke in different places.</p>
 </figure>
 <style>
   .fields { container-type: inline-size; }
@@ -70,6 +85,23 @@ import FigureLabel from './FigureLabel.astro';
   .ports > div + div { border-inline-start: 2px solid var(--subject); }
   .ports strong { color: var(--subject); }
   .sequence { border-top: 0; }
+  details, .specimens { margin-block-start: .75rem; }
+  .fields p { max-inline-size: 30em; }
+  .specimens {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .8rem;
+    font-size: 1rem;
+  }
+  samp {
+    display: block;
+    white-space: pre;
+    color: var(--subject);
+    font-size: 1.25rem;
+    line-height: 1.4;
+    margin-block-start: .25rem;
+  }
+  .specimens div + div samp { font-family: var(--sans); }
   @container (width < 16rem) {
     .ruler span { display: none; }
   }

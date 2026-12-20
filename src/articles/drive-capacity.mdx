@@ -62,16 +62,23 @@ The second unit has a name, the **tebibyte** (TiB). It holds almost
 10% more bytes than a terabyte. I need fewer of the larger units to
 account for the same disk.
 
-What would you expect for twice the capacity? Doubling 7.28 gives
-14.56. Try **16 TB**. Double the byte count first and you get about
-**14.5519 TiB**, or **14.55 TiB** to two decimal places. Rounding
-early changed the last digit.
+What would you expect for a **16 TB** drive? Twice 7.28 is 14.56.
+If I double the byte count first, will I get the same last digit?
 
 </div>
 
 <Capacity />
 
 </div>
+
+<details>
+<summary>Check the 16 TB reading</summary>
+
+I get about **14.5519 TiB**, or **14.55 TiB** to two decimal places.
+Doubling 7.28 also doubled the error I made when I rounded the
+first reading. That was enough to change the last digit.
+
+</details>
 
 ## Why the label survived
 
@@ -124,6 +131,19 @@ ls -lh -- sample.bin
 ls -l --si -- sample.bin
 ```
 
+</div>
+</div>
+
+<div class="pair">
+<div class="explain">
+
+Both short forms end in `M`. To interpret the last digit I need
+to know [which option produced it][gnu]. Where does rounding
+enter the calculation?
+
+</div>
+<div class="exhibit">
+
 <Comparison
   caption="The size column, in command order"
   columns={[
@@ -141,10 +161,9 @@ ls -l --si -- sample.bin
 </div>
 </div>
 
-The first command counts bytes. The second divides by 1,024 twice.
-The third divides by 1,000 twice and rounds 1.048576 *up* to 1.1.
-Both short forms end in `M`. You need to know
-[which option produced them][gnu].
+The first command counts bytes. The second divides by 1,024 twice
+and gets exactly one. The third divides by 1,000 twice and rounds
+1.048576 *up* to 1.1.
 
 **What did we count?** A file can occupy more space than its length
 if the last block is only partly full. A sparse file can occupy less

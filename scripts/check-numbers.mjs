@@ -8,9 +8,12 @@ export async function checkNumbers(page) {
   const flip = word.getByRole('button', { name: 'Flip the MSB' });
   const values = word.locator('[data-value]');
   const previous = word.locator('[data-old]:visible');
+  const prompt = word.locator('.task-hint');
+  const status = word.getByRole('status');
   const readings = ['2147483648', '−0', '−2147483648', '−0'];
   const zeros = ['0', '0', '0', '0'];
   await flip.waitFor();
+  assert.match(await prompt.innerText(), /zero both before and after/);
   assert.deepEqual(await values.allTextContents(), readings);
   assert.equal(await previous.count(), 0);
   assert.equal(await word.locator('.octets button').count(), 0);
@@ -19,7 +22,8 @@ export async function checkNumbers(page) {
   assert.equal(await word.locator('[data-old-hex]').innerText(), '0x80000000');
   assert.deepEqual(await previous.allTextContents(), readings);
   assert.deepEqual(await values.allTextContents(), zeros);
-  assert.match(await word.getByRole('status').innerText(), /from 1 to 0/);
+  assert.match(await status.innerText(), /from 1 to 0/);
+  assert.match(await status.innerText(), /either sign can represent zero/);
   assert.ok(await flip.evaluate(el => el === document.activeElement));
   const columns = await previous.evaluateAll(cells => cells.map(cell => {
     const old = cell.getBoundingClientRect();
@@ -60,21 +64,41 @@ export async function checkNumbers(page) {
   assert.equal(await word.locator('[data-hex]').innerText(), '0x80000000');
   assert.deepEqual(await values.allTextContents(), readings);
   assert.deepEqual(await previous.allTextContents(), zeros);
-  assert.match(await word.getByRole('status').innerText(), /from 0 to 1/);
+  assert.match(await status.innerText(), /from 0 to 1/);
   const next = word.getByRole('button', { name: 'Next word' });
   const reset = word.getByRole('button', { name: 'Reset example' });
-  await next.click();
-  assert.equal(await word.locator('[data-hex]').innerText(), '0x3F800000');
-  assert.equal(await previous.count(), 0);
-  await flip.click();
-  assert.equal(await previous.last().innerText(), '1');
-  assert.equal(await values.last().innerText(), '−1');
-  for (let i = 0; i < 3; i++) await next.click();
-  await flip.press('Enter');
+  const buttonY = () => next.evaluate(el =>
+    el.getBoundingClientRect().top + window.scrollY);
+  const initialY = await buttonY();
   const tiny = String(2 ** -149);
-  assert.equal(await previous.last().textContent(), '≈ ' + tiny);
-  assert.equal(await values.last().textContent(), '≈ −' + tiny);
+  for (const [start, end, question, reason] of [
+    [['0x3F800000', '1'], ['0xBF800000', '−1'],
+      /between \+1 and −1/, /magnitude of one/],
+    [['0xC1540000', '−13.25'], ['0x41540000', '13.25'],
+      /opposite directions/, /opposite weight/],
+    [['0xFFFFFFFF', 'NaN'], ['0x7FFFFFFF', 'NaN'],
+      /why do both binary32 readings still say NaN/,
+      /exponent bits are still all ones and the fraction is nonzero/],
+    [['0x00000001', '≈ ' + tiny], ['0x80000001', '≈ −' + tiny],
+      /one step away from zero/, /smallest positive subnormal/],
+  ]) {
+    await next.click();
+    assert.ok(Math.abs(await buttonY() - initialY) < 1, 'Next word stays put');
+    assert.equal(await previous.count(), 0);
+    assert.match(await prompt.innerText(), question);
+    for (const [before, after] of [[start, end], [end, start]]) {
+      await flip.press('Enter');
+      assert.equal(await word.locator('[data-old-hex]').innerText(), before[0]);
+      assert.equal(await word.locator('[data-hex]').innerText(), after[0]);
+      assert.equal(await previous.last().textContent(), before[1]);
+      assert.equal(await values.last().textContent(), after[1]);
+      assert.match(await status.innerText(), /changed from [01] to [01]\. /);
+      assert.match(await status.innerText(), reason);
+    }
+  }
   await reset.press('Enter');
+  assert.match(await prompt.innerText(), /zero both before and after/);
+  assert.equal(await status.innerText(), 'Word 1 of 5. Bit 31 (MSB) is 1.');
   assert.equal(await word.locator('[data-hex]').innerText(), '0x80000000');
   assert.deepEqual(await values.allTextContents(), readings);
   assert.equal(await previous.count(), 0);

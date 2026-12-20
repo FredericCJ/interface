@@ -13,9 +13,9 @@ const lines = address.toString(2).padStart(10, '0');
     {Array.from(lines, bit => <span>{bit}</span>)}
   </div>
   <div class="decoder">Address decoder</div>
-  <p>Set the ten lines to <code>{lines}</code>. This selects
-    address <strong>{address}</strong>, the first address beyond the
-    first thousand.</p>
+  <p>The ten lines shown encode <code>{lines}</code>, selecting
+    address <strong>{address}</strong>. Counting starts at zero,
+    so the first thousand locations end at 999.</p>
   <div class="scale" aria-hidden="true">
     <div class="address-range">
       <span>0–999</span>

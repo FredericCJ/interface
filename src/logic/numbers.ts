@@ -37,6 +37,16 @@ export function arithmetic(a: number, b: number, subtract: boolean) {
   return { ...result, rows, equation, stored, outcome, flags };
 }
 
+export function subtractionRows() {
+  return [[3, 5], [7, 15], [8, 8]].map(([a, b]) => {
+    const { rows, stages, carry, overflow } = arithmetic(a, b, true);
+    return [
+      rows[0] + ' − ' + rows[1], rows[4],
+      String(stages[3].cin), String(carry), overflow ? 'Yes' : 'No',
+    ];
+  });
+}
+
 export const samples = [
   ['−13.25', 'C1540000', 'C02A800000000000'],
   ['0.1 rounded', '3DCCCCCD', '3FB999999999999A'],
@@ -147,4 +157,17 @@ export function rounded(width: Width, offset: number) {
     requested: String(base + BigInt(offset)),
     actual: String(base + BigInt(chosen)),
   };
+}
+
+export function tieRows() {
+  return [1, 3].map(offset => {
+    const { base, actual } = rounded(32, offset);
+    // At this scale, each step of two toggles the last fraction bit.
+    const neighbour = (step: number) =>
+      (base + BigInt(step)).toLocaleString('en-GB') + ' (' + step / 2 % 2 + ')';
+    return [
+      '+' + offset, neighbour(offset - 1), neighbour(offset + 1),
+      BigInt(actual).toLocaleString('en-GB'),
+    ];
+  });
 }

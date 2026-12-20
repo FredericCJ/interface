@@ -19,6 +19,8 @@ keywords: [
 ---
 
 import { url as siteUrl } from '../publication';
+import Comparison from '../components/Comparison.astro';
+import { delivery } from '../components/mail/delivery';
 import Alignment from '../components/mail/Alignment.astro';
 import Signature from '../components/mail/Signature.astro';
 import Route from '../components/mail/Route.astro';
@@ -28,7 +30,7 @@ import Challenge from '../components/mail/Challenge.astro';
 <div class="pair opening">
 <div class="explain">
 
-If I press **Reply**, who gets the list of visitors?
+If I send the list of visitors in a reply, who gets it?
 
 Suppose I have booked a group visit to the Meridian Observatory.
 The confirmation arrives just as I am counting heads. I check the
@@ -207,18 +209,34 @@ post.example. 300 IN TXT (
 </div>
 </div>
 
-There is a good reason to keep the status. A blank line from
-`dig +short` could hide any of several quite different answers.
+<div class="pair">
+<div class="explain">
 
-- **NOERROR** with the requested record gives us something to read.
-  After following aliases, NOERROR with no such data can mean the
-  name exists but has no record of this type.
-- **NXDOMAIN** says the name does not exist.
-- **SERVFAIL**, **REFUSED** and a timeout leave the question open.
+Suppose I had kept only a blank line from `dig +short`. Could I tell
+whether the name existed? The status and the answer together let me
+distinguish several cases, even [when aliases are involved][aliases].
+
+Here I have both `NOERROR` and the TXT record I asked for.
 
 One TXT record can contain several quoted strings. For the mail
 policies and keys here, join the pieces of one record without adding
 spaces. Keep distinct records separate.
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="When no TXT record comes back"
+  columns={[['Observation', 'start'], ['What I can infer', 'start']]}
+  rows={[
+    ['NOERROR', 'After following aliases, the name may have no TXT record.'],
+    ['NXDOMAIN', 'The final name after any aliases does not exist.'],
+    ['SERVFAIL, REFUSED or a timeout', 'The question remains open.'],
+  ]}
+/>
+
+</div>
+</div>
 
 Use the supplied answers throughout. Public DNS has no observatory
 at this name. If you repeat the exercise with a message between your
@@ -347,6 +365,10 @@ The signing domain `d=` is the observatory’s. The selector `s=` is
 key at a time. Put the selector first, insert the label `_domainkey`
 and append the signing domain.
 
+Follow a `CNAME` alias if the key is hosted elsewhere. The `p=` tag in
+the final TXT record contains the public key. An empty `p=` revokes
+the key.
+
 </div>
 <div class="exhibit">
 
@@ -357,9 +379,7 @@ dig east._domainkey.meridian.example. TXT
 </div>
 </div>
 
-Follow a `CNAME` alias if the key is hosted elsewhere. The `p=` tag in
-the final TXT record contains the public key. An empty `p=` revokes
-the key. Here `a=rsa-sha256` tells us which signature algorithm (RSA)
+Here `a=rsa-sha256` tells us which signature algorithm (RSA)
 and hash function (SHA-256) the signer used. We need two checks.
 
 **First, check the body.** The two parts of `c=simple/simple` specify
@@ -374,23 +394,23 @@ the signature.
 listed in `h=` and includes the DKIM field itself with just the
 signature value `b=` emptied. The field still contains `bh=`. The
 verifier checks the signature over these bytes using the public key.
-That detail ties the two checks together. Anyone can calculate a
-digest. Here the signer has also signed the digest we compare against.
 
 <div class="pair">
 <div class="explain">
+
+What ties the two checks together? Anyone can calculate a digest.
+Here the signer has also signed the value we compare it with, `bh=`.
 
 Predict what happens if the visit moves from 19:00 to 18:00.
 Would the signature on the *headers* still verify? Then put the
 time back and imagine changing the subject to “Visit cancelled”.
 
-In the first case the body hash changes and the header signature
-still verifies. In the second, the body hash agrees and the header
-signature fails. DKIM needs both checks to succeed.
-
 The browser uses Web Crypto with the fixed sample and its supplied
 public key. The gateway’s original `dkim=pass` applies to the message
 it saw at delivery. It cannot vouch for either edited copy.
+
+DKIM needs **both** checks to succeed. Can you account for the
+different results of the two edits?
 
 </div>
 
@@ -472,13 +492,31 @@ a parent policy may apply. Some older implementations use a public
 suffix list. Taking the last two labels would make a great many
 Japanese companies share the domain `co.jp`.
 
+<div class="pair">
+<div class="explain">
+
 The same letter `p` has two jobs today. It introduced a public key
 in DKIM. In DMARC it describes the domain owner’s assessment of
-failures. With `none` the owner expresses no preference. With
-`quarantine` the owner considers the mail suspicious. With `reject`
-the owner considers the use of the domain invalid.
+failures. Can a message pass under `p=none`? Yes. I still test
+authentication and alignment.
 
-A message can pass under `p=none`. Delivery is a separate decision.
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="How the domain owner views a DMARC failure"
+  columns={[['Policy', 'start', 'code'], ['Owner’s position', 'start']]}
+  rows={[
+    ['p=none', 'Expresses no preference.'],
+    ['p=quarantine', 'Considers the mail suspicious.'],
+    ['p=reject', 'Considers this use of the domain invalid.'],
+  ]}
+/>
+
+</div>
+</div>
+
+Delivery is a separate decision.
 For a receiver [fully implementing DMARC][enforcement], the published
 `p=reject` policy alone is insufficient grounds for rejecting a
 message. Forwarding helps explain why.
@@ -575,17 +613,43 @@ leave me with exactly the same problem about `booking.example`.
 
 ## Who holds the reply domain?
 
-Here is where I put the two addresses side by side again. The
-author uses `meridian.example`. The proposed recipient of the names
-uses **booking.example**. Investigating the first domain a second
-time will teach me very little about the second.
+<div class="pair">
+<div class="explain">
 
-I copy the domain from the actual mailbox address and check each
-label. For `visits@news.meridian.example` I would consider the
+I have spent most of this investigation on the author’s domain,
+`meridian.example`. When I press **Reply**, which domain does my
+mail program put in the recipient’s address?
+
+I’ve copied the two addresses from the invitation and picked out
+the part after `@` in each. Which name do I still need to check?
+
+</div>
+<div class="exhibit worksheet">
+<dl>
+{[
+  ['From · Author', delivery.author],
+  ['Reply-To · Proposed recipient', delivery.reply],
+].map(([label, address]) => (
+  <div>
+    <dt>{label}</dt>
+    <dd><code>{address.split(/(?<=[.@])/).map(s => <>{s}<wbr /></>)}</code></dd>
+    <dd><code>{address.split('@')[1]}</code></dd>
+  </div>
+))}
+</dl>
+</div>
+</div>
+
+I need to investigate **booking.example**. I take the name from
+the actual mailbox address and check each label.
+For `visits@news.meridian.example` I would consider the
 registered parent `meridian.example` as well as the full hostname.
 In `meridian.example.someone.example` the name that matters in this
 exercise is `someone.example`. For internationalised names I compare
 the displayed spelling with the ASCII form that uses `xn--` labels.
+
+<div class="pair">
+<div class="explain">
 
 For generic top-level domains such as `.com` and `.org` I start with
 [ICANN Lookup][lookup] and enter the domain alone. The **Registration
@@ -595,19 +659,33 @@ ceased to be required to provide WHOIS as well. You will still see
 “WHOIS” on many search forms, including independent lookup services.
 
 A registration record can name three organisations with quite
-different jobs.
+different jobs. Whose name would help me connect the reply domain
+to the observatory?
 
-- The **registry** maintains the registrations under a top-level
-  domain. Country-code domains have their own procedures. The
-  [IANA Root Zone Database][root-db] identifies the operator. For
-  `.jp` see [JPRS WHOIS][jprs] and for `.fr` see [Afnic][afnic].
-- The **registrar** administers the registration for a customer.
-  Some registrars specialise in one region or language. Others serve
-  customers worldwide. The registrar’s address and abuse contact
-  belong to that service provider.
-- The **registrant** holds the registration rights. An organisation
-  sometimes appears here. Privacy services, proxies and redaction
-  can leave us unable to identify the customer.
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Three roles in a registration"
+  columns={[['Role', 'start'], ['Responsibility', 'start']]}
+  rows={[
+    ['Registry', 'Maintains the register for a top-level domain.'],
+    ['Registrar', 'Manages a registration for a customer.'],
+    ['Registrant', 'Holds the registration rights.'],
+  ]}
+/>
+
+Country-code domains have their own procedures. The
+[IANA Root Zone Database][root-db] identifies the registry operator.
+For `.jp` see [JPRS WHOIS][jprs] and for `.fr` see [Afnic][afnic].
+
+</div>
+</div>
+
+Some registrars specialise in one region or language. Others serve
+customers worldwide. The registrar’s address and abuse contact
+belong to that service provider. Privacy services, proxies and
+redaction can leave us unable to identify the registrant.
 
 <div class="pair" id="exercise-4" tabindex="-1">
 <div class="explain">
@@ -631,24 +709,45 @@ or two copies of one record?
 
 </div>
 
-The registrant is redacted. I can place the start of this registration
+The registrant’s name is redacted. I can identify the registrar,
+South Cape Registrar, but I still cannot connect `booking.example`
+to the observatory. I can place the start of this registration
 on 11 December, just two days before the invitation. If someone
 claimed to have used this exact domain for years, I would ask about
 that date. The change on 12 December could have been routine. Even an
 old registration can change hands and unrelated customers can share
 nameservers.
 
+<div class="pair">
+<div class="explain">
+
 **The IP address has a different registry.** To identify the network
 behind a peer I would use the appropriate Regional Internet Registry
 (RIR) or an IP RDAP service that follows referrals. [IANA lists five
-regions][rir]. APNIC covers Asia Pacific, RIPE NCC covers Europe and
-neighbouring regions, ARIN much of North America, LACNIC Latin America
-and parts of the Caribbean, and AFRINIC Africa.
+regions][rir].
 
 Look for the most specific network assignment, any reassignment and
 the organisation named for that range. A cloud operator could serve
 thousands of customers there. Our `192.0.2.44` belongs to a
 documentation block, so there is no real customer to find.
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Where IP addresses are registered"
+  columns={[['RIR', 'start'], ['Service region', 'start']]}
+  rows={[
+    ['AFRINIC', 'Africa'],
+    ['APNIC', 'Asia Pacific'],
+    ['ARIN', 'Much of North America'],
+    ['LACNIC', 'Latin America and parts of the Caribbean'],
+    ['RIPE NCC', 'Europe and neighbouring regions'],
+  ]}
+/>
+
+</div>
+</div>
 
 ## Does the host name lead back to the peer?
 
@@ -677,15 +776,15 @@ dig smtp.post.example. AAAA
 
 </div>
 
-For IPv4, `-x` constructs `44.2.0.192.in-addr.arpa.`. For IPv6 it
-reverses the individual hexadecimal digits of the expanded address
-under `ip6.arpa.`. To go forward again, use `A` for IPv4 and `AAAA`
-for IPv6.
-
 Our answer contains both `192.0.2.41` and `192.0.2.44`. Stopping at
 the first address would give the wrong result. I want to find the
 original IP anywhere in the set. If several names come back from the
 reverse lookup, check whether at least one leads back to the peer.
+
+For IPv4, `-x` constructs `44.2.0.192.in-addr.arpa.`. For IPv6 it
+reverses the individual hexadecimal digits of the expanded address
+under `ip6.arpa.`. To go forward again, use `A` for IPv4 and `AAAA`
+for IPv6.
 
 When the greeting name differs from the PTR name, resolve the
 greeting name separately and compare it with the same observed IP.
@@ -730,12 +829,33 @@ still needs verification. The `ad` flag reports authenticated data
 when set by a validating resolver. I rely on it only if I trust both
 the resolver and the path to it.
 
+<div class="pair">
+<div class="explain">
+
 BIND’s `delv` can do its own validation with a current root trust
-anchor. A *secure* answer validated. An *insecure* answer can come
-from a legitimately unsigned delegation. A *bogus* result means the
-expected validation failed. Investigate the chain, the clock and the
-resolver’s diagnostics. A generic `SERVFAIL` leaves several possible
-causes.
+anchor. [RFC 4033][states] distinguishes four states. Would I draw
+the same conclusion from an *insecure* answer and a *bogus* one?
+
+If I expected validation and it failed, I would investigate the chain,
+the clock and the resolver’s diagnostics. A generic `SERVFAIL` leaves
+several possible causes.
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="What the DNSSEC validator can establish"
+  columns={[['Result', 'start'], ['Meaning', 'start']]}
+  rows={[
+    ['Secure', 'The answer validated.'],
+    ['Insecure', 'The validator has grounds to accept unsigned data here.'],
+    ['Bogus', 'Expected validation failed.'],
+    ['Indeterminate', 'No trust anchor applies to this part of the tree.'],
+  ]}
+/>
+
+</div>
+</div>
 
 A domain with a misleading name can publish perfectly authentic
 records. The spelling on the original reservation still matters.
@@ -1122,6 +1242,8 @@ original message through the designated reporting channel.
 [roles]: https://www.icann.org/resources/pages/domain-name-registration-process-2023-11-02-en.html
 [rdap]: https://www.icann.org/en/contracted-parties/registry-operators/resources/registration-data-access-protocol
 [bind]: https://bind9.readthedocs.io/en/bind-9.20/manpages.html
+[aliases]: https://www.rfc-editor.org/rfc/rfc2308.html#section-2.1
+[states]: https://www.rfc-editor.org/rfc/rfc4033.html#section-5
 [dnssec]: https://www.rfc-editor.org/rfc/rfc4035.html
 [lists]: https://www.rfc-editor.org/rfc/rfc5782.html
 [dane]: https://www.rfc-editor.org/rfc/rfc7672.html

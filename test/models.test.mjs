@@ -47,10 +47,34 @@ test('field offsets and array strides include internal and trailing padding', ()
   ]);
 });
 
+const text = node => node.type === 'text' ? node.value :
+  node.properties.ariaHidden ? '' : node.children.map(text).join('');
+
+test('the padding section compares both strides before the compiler check', () => {
+  const html = readFileSync('dist/articles/c-data-models/index.html', 'utf8');
+  const document = fromHtml(html);
+  let padding = false;
+  let link = false;
+  const strides = [];
+  visit(document, 'element', node => {
+    if (node.tagName === 'h2') {
+      padding = node.properties.id === 'how-padding-changes-an-array';
+    }
+    if (!padding) return;
+    if (node.properties.href === '#structure-offsets') link = true;
+    if (node.tagName !== 'tr') return;
+    strides.push(node.children.filter(c => c.type === 'element').map(text));
+  });
+  assert.ok(link, 'Link to the full offsets by ABI');
+  assert.deepEqual(strides, [
+    ['Target', 'id first', 'id last'],
+    ...profiles.map(p => [p.target, String(layout(p, false).size),
+      String(layout(p, true).size)]),
+  ]);
+});
+
 test('the example pairs both offsetof calls with the ABI tables', () => {
   const html = readFileSync('dist/articles/c-data-models/index.html', 'utf8');
-  const text = node => node.type === 'text' ? node.value :
-    node.properties.ariaHidden ? '' : node.children.map(text).join('');
   const rows = [];
   const calls = [];
   visit(fromHtml(html), 'element', (node, _, parent) => {

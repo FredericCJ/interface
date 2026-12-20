@@ -4,7 +4,43 @@
 import { views } from '../../logic/numbers';
 import FigureLabel from '../FigureLabel.astro';
 import './numbers.css';
-const first = views(0x80000000);
+const examples = [
+  {
+    word: 0x80000000,
+    question: 'Flip the most significant bit (MSB). Which readings give '
+      + 'zero both before and after?',
+    reason: 'In sign and magnitude, as in binary32, either sign can '
+      + 'represent zero.',
+  },
+  {
+    word: 0x3f800000,
+    question: 'Flip the MSB. Which reading switches between +1 and −1?',
+    reason: 'In binary32 the exponent and fraction still give a magnitude '
+      + 'of one.',
+  },
+  {
+    word: 0xc1540000,
+    question: 'Flip the MSB. Which two readings move by exactly '
+      + '2,147,483,648 in opposite directions?',
+    reason: 'Bit 31 has a positive weight in unsigned arithmetic and '
+      + 'the opposite weight in two’s complement.',
+  },
+  {
+    word: 0xffffffff,
+    question: 'Flip the MSB. Which bit changed, and why do both binary32 '
+      + 'readings still say NaN?',
+    reason: 'The eight exponent bits are still all ones and the fraction '
+      + 'is nonzero. Both words encode a NaN.',
+  },
+  {
+    word: 0x00000001,
+    question: 'Flip the MSB. Which readings stay one step away from zero '
+      + 'on either side?',
+    reason: 'One step is a whole unit in sign and magnitude. In binary32 '
+      + 'it is the smallest positive subnormal.',
+  },
+];
+const first = views(examples[0].word);
 const cleared = views(0);
 const names = [
   'Unsigned', 'Sign and magnitude', 'Two’s complement', 'IEEE 754 binary32',
@@ -13,8 +49,14 @@ const names = [
 <figure class="lab word-view" data-figure="live"
   id="word-interpretations">
   <figcaption><FigureLabel /> Four readings of one register</figcaption>
-  <p class="task-hint">Flip the most significant bit (MSB) of the opening
-    word. Which readings compare equal to zero both before and after?</p>
+  <div class="task-hint" id="word-prompt">
+    <div class="questions">
+      {examples.map(({ word, question, reason }, i) =>
+        <span data-word={word} data-reason={reason}
+          class:list={{ current: i === 0 }}>{question}</span>
+      )}
+    </div>
+  </div>
   <div class="octets">
     {first.bits.map((byte, i) => <div>
       <span class="range">Bits {31 - 8*i}–{24 - 8*i}</span>
@@ -26,12 +68,15 @@ const names = [
     </div>)}
   </div>
   <div class="word-line" hidden>
-    <button type="button" data-sign class="primary">Flip the MSB</button>
+    <button type="button" data-sign class="primary"
+      aria-describedby="word-prompt">Flip the MSB</button>
     <button type="button" data-another>Next word</button>
     <button type="button" data-reset>Reset example</button>
   </div>
-  <p data-bit role="status" aria-atomic="true">The bracket marks bit 31,
-    the most significant bit.</p>
+  <p data-bit role="status" aria-atomic="true">
+    <span data-bit-change>The bracket marks bit 31, the most significant bit.</span>
+    <span data-explanation></span>
+  </p>
   <table aria-label="Interpretations of the register">
     <thead><tr>
       <th scope="col">Reading</th>
@@ -53,7 +98,7 @@ const names = [
       </tr>)}
     </tbody>
   </table>
-  <p class="worked">Clear bit 31 in the opening word and it becomes{' '}
+  <p class="worked">Clear bit 31 in {first.hex} and it becomes{' '}
     {cleared.hex}. All four readings now give zero. Two already had that
     value. Both the sign-and-magnitude reading and the binary32 reading
     change from negative zero to positive zero.</p>
@@ -62,13 +107,12 @@ const names = [
   import { views } from '../../logic/numbers';
   const root = document.querySelector<HTMLElement>('.word-view');
   if (root) {
-    const words = [0x80000000, 0x3f800000, 0xc1540000, 0xffffffff, 1];
+    const prompts = root.querySelectorAll<HTMLElement>('[data-word]');
     const msb = root.querySelector('[data-msb]')!;
-    const note = root.querySelector('[data-bit]')!;
-    const hint = root.querySelector('.task-hint')!;
-    const opening = hint.textContent;
+    const note = root.querySelector('[data-bit-change]')!;
+    const explanation = root.querySelector('[data-explanation]')!;
     let index = 0;
-    let word = words[0];
+    let word = Number(prompts[0].dataset.word);
     // A subnormal can have a long decimal expansion. Keep the same
     // significant digits in each line of both narrow columns.
     const reading = (cell: Element, value: string) => {
@@ -84,11 +128,10 @@ const names = [
       const { hex, bits, outputs } = views(word);
       root.querySelector('[data-hex]')!.textContent = hex;
       const digit = bits[0][0];
-      hint.textContent = index === 0 ? opening
-        : 'Flip the MSB. Which readings change sign?';
       note.textContent = before
         ? `Bit 31 (MSB) changed from ${before.bits[0][0]} to ${digit}.`
-        : `Word ${index + 1} of ${words.length}. Bit 31 (MSB) is ${digit}.`;
+        : `Word ${index + 1} of ${prompts.length}. Bit 31 (MSB) is ${digit}.`;
+      explanation.textContent = before ? ' ' + prompts[index].dataset.reason : '';
       note.classList.toggle('changed', !!before);
       msb.classList.toggle('changed', !!before);
       msb.textContent = digit;
@@ -109,22 +152,27 @@ const names = [
       word = (word ^ 0x80000000) >>> 0;
       draw(before);
     };
-    root.querySelector<HTMLButtonElement>('[data-another]')!.onclick = () => {
-      index = (index + 1) % words.length;
-      word = words[index];
+    const select = (next: number) => {
+      prompts[index].classList.remove('current');
+      index = next;
+      prompts[index].classList.add('current');
+      word = Number(prompts[index].dataset.word);
       draw();
     };
-    root.querySelector<HTMLButtonElement>('[data-reset]')!.onclick = () => {
-      index = 0;
-      word = words[index];
-      draw();
-    };
+    root.querySelector<HTMLButtonElement>('[data-another]')!.onclick =
+      () => select((index + 1) % prompts.length);
+    root.querySelector<HTMLButtonElement>('[data-reset]')!.onclick =
+      () => select(0);
     root.querySelector<HTMLElement>('.word-line')!.hidden = false;
     root.dataset.ready = '';
   }
 </script>
 <style>
   .word-view { break-inside: avoid; }
+  /* Keep the controls still when the next question wraps differently. */
+  .questions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .questions span { grid-area: 1 / 1; }
+  .questions span:not(.current) { visibility: hidden; }
   .word-line {
     display: flex;
     align-items: center;
