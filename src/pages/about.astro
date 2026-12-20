@@ -5,40 +5,81 @@ import Shell from '../components/Shell.astro';
 import Profiles from '../components/Profiles.astro';
 import { author, repository, url } from '../publication';
 ---
-<Shell title="About" section="About" description={'About Interface and its author, ' + author + '.'}>
+<Shell title="About" section="About"
+  description={'About Interface and its author, ' + author + '.'}>
   <div class="reading about">
     <h1>About Interface</h1>
-    <div class="about-copy">
-      <section class="prose">
-        <h2>About the author</h2>
+    <div class="about-grid">
+      <div class="prose">
         <p>I’m <strong>{author}</strong>, an embedded systems engineer. I work
           on control software for software-defined vehicles. I spend a fair
           amount of time asking what happens to a value between the machine
           that sends it and the program that reads it.</p>
         <p>Sometimes the two ends agree on every bit and still disagree on what
           the value means. That’s the kind of question I like to follow here.</p>
-        <Profiles showId />
-      </section>
-      <section class="prose">
         <h2>What I write about</h2>
         <p>Interface is my independent publication about low-level software,
           computer science, computer engineering and their history. Some pieces
           are short enough to explain a single byte. Others follow a question
-          from a hardware manual through a compiler and into a running program.</p>
+          from a hardware manual through a compiler and into a running
+          program.</p>
         <p>I link to the specifications and source material so you can check
           the reasoning yourself. The opinions here are my own.</p>
+      </div>
+      <section class="resources">
+        <h2>Follow my work</h2>
+        <a href={url('topics/')}>Browse topics</a>
+        <a href={url('rss.xml')}>Subscribe via RSS</a>
+        <Profiles showId />
       </section>
-      <section class="prose">
-        <h2>Follow or correct a story</h2>
-        <p>Browse the <a href={url('topics/')}>topics</a> or subscribe
-          via <a href={url('rss.xml')}>RSS</a>. If you spot an
-          error, <a href={repository + '/issues/new'}>open an issue</a> with
-          the article title and a reference or an example.</p>
-        <p>The site and original writing are available under
-          the <a href={repository + '/blob/main/LICENSE'}>GNU AGPLv3</a>.
-          See the <a href={url('fonts.txt')}>font licences</a> for Lato,
-          JetBrains Mono and STIX Two Math.</p>
+      <section class="resources">
+        <h2>Source and corrections</h2>
+        <a href={repository}>Source code and articles</a>
+        <a href={repository + '/blob/main/LICENSE'}>GNU AGPLv3 licence</a>
+        <a href={url('fonts.txt')}>Font licences</a>
+        <a href={repository + '/issues/new'}>Suggest a correction</a>
+        <p>Include the article title and a reference or an example.</p>
       </section>
     </div>
   </div>
 </Shell>
+<style>
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-start: 1.75rem;
+    gap: 2rem var(--gap);
+    align-items: start;
+  }
+  .prose { max-inline-size: 30em; }
+  .prose h2 { margin-block-start: 2rem; }
+  .resources {
+    font-size: 1.1rem;
+    border-block-start: 2px solid;
+    padding-block-start: 1rem;
+  }
+  .resources h2 { font-size: 1.45rem; margin-block-end: .75rem; }
+  .resources :global(a) {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    width: fit-content;
+    font-weight: 700;
+  }
+  .resources :global(.profiles) {
+    flex-direction: column;
+    align-items: start;
+    gap: 0;
+  }
+  @container page (min-width: 52rem) {
+    .about-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+    .prose { grid-row: span 2; }
+  }
+  @container page (min-width: 82rem) {
+    .about-grid {
+      grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    }
+    .prose { grid-row: auto; }
+  }
+</style>

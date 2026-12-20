@@ -9,28 +9,30 @@ const names = [
   'Unsigned', 'Sign and magnitude', 'Two’s complement', 'IEEE 754 binary32',
 ];
 ---
-<figure class="lab word-view" data-figure="live">
+<figure class="lab word-view" data-figure="live"
+  id="word-interpretations" data-example="Four readings of a word">
   <figcaption><FigureLabel /> One word, four interpretations</figcaption>
-  <p class="task-hint">Flip the leftmost bit and compare all four readings.</p>
-  <div role="status" aria-atomic="true">
+  <p class="task-hint">Flip the most significant bit (MSB) and compare
+    the four readings.</p>
+  <div class="word-line">
     <strong data-hex>{first.hex}</strong>
-    <div class="octets">
-      <span><b data-msb>{first.bits[0][0]}</b><span data-low>{
-        first.bits[0].slice(1)
-      }</span></span>
-      {first.bits.slice(1).map(b => <span data-low>{b}</span>)}
-    </div>
-    <p data-bit>Bit 31 is the most significant bit (MSB).</p>
-    <dl aria-label="Values of the word">
-      {names.map((name, i) => <div>
-        <dt>{name}</dt><dd>{first.outputs[i]}</dd>
-      </div>)}
-    </dl>
+    <button type="button" hidden data-sign class="primary">Flip the MSB</button>
+    <button type="button" hidden data-another>Next word</button>
   </div>
-  <div class="actions" hidden>
-    <button type="button" data-sign class="primary">Flip the MSB</button>
-    <button type="button" data-another>Next word →</button>
+  <b>Bit readout</b>
+  <div class="octets">
+    <span><b data-msb>{first.bits[0][0]}</b><span data-low>{
+      first.bits[0].slice(1)
+    }</span></span>
+    {first.bits.slice(1).map(b => <span data-low>{b}</span>)}
   </div>
+  <p data-bit role="status" aria-atomic="true">The bracket marks bit 31,
+    the most significant bit.</p>
+  <dl aria-label="Values of the word">
+    {names.map((name, i) => <div>
+      <dt>{name}</dt><dd>{first.outputs[i]}</dd>
+    </div>)}
+  </dl>
 </figure>
 <script>
   import { views } from '../../logic/numbers';
@@ -47,7 +49,7 @@ const names = [
       const digit = bits[0][0];
       note.textContent = flip
         ? 'Bit 31 (MSB) changed from ' + msb.textContent + ' to ' + digit + '.'
-        : 'Bit 31 is the most significant bit (MSB).';
+        : 'Bit 31 (MSB) is ' + digit + ' in ' + hex + '.';
       note.classList.toggle('changed', flip);
       msb.classList.toggle('changed', flip);
       msb.textContent = digit;
@@ -67,16 +69,23 @@ const names = [
       word = words[index];
       draw(false);
     };
-    root.querySelector<HTMLElement>('.actions')!.hidden = false;
+    root.querySelectorAll('button').forEach(button => button.hidden = false);
     root.dataset.ready = '';
   }
 </script>
 <style>
   .word-view { width: 100%; break-inside: avoid; }
+  .word-line {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
   [data-hex] {
     display: inline-block;
     color: var(--subject);
-    font: 600 2.6rem/1.2 var(--mono);
+    font: 600 2.25rem/1.2 var(--mono);
   }
   .octets {
     display: grid;
@@ -85,39 +94,47 @@ const names = [
     gap: .2rem 1em;
     font: 500 1rem/1.5 var(--mono);
     margin-block: .5rem;
+    padding-inline-start: .5em;
   }
   [data-msb] {
     color: var(--subject);
-    text-decoration: underline;
-    text-underline-offset: .2em;
+    position: relative;
+  }
+  [data-msb]::before {
+    content: '';
+    position: absolute;
+    inset-block: -.05em;
+    inset-inline-start: -.5em;
+    inline-size: .34em;
+    border: 2px solid var(--subject);
+    border-inline-end: none;
   }
   .word-view [data-bit] { margin: 0; font-size: 1rem; }
   .changed { color: var(--change); font-weight: 700; }
   [data-msb].changed { color: var(--paper); background: var(--change); }
-  dl { margin-block: 1rem; }
-  .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+  dl { margin-block: 1rem 0; }
   @container (width < 27rem) {
     .octets { grid-template-columns: repeat(2, auto); }
+    [data-hex] { font-size: 1.75rem; }
   }
   @container (width < 20rem) {
-    [data-hex] { font-size: 1.8rem; }
+    [data-hex] { font-size: 1.4rem; }
   }
   @container (width < 14rem) {
     .octets { grid-template-columns: auto; }
     [data-hex] { font-size: 1rem; }
   }
-  @container (width < 21rem) {
+  @container (width < 17rem) {
     dl div { display: block; }
   }
-  @media (forced-colors: active) {
-    [data-msb].changed { outline: 2px solid Highlight; }
-  }
-  @media print {
-    .actions { display: none; }
+  @media (forced-colors: active), print {
     [data-msb].changed {
       color: var(--ink);
       background: var(--paper);
-      text-decoration-style: double;
+      outline: 2px solid;
     }
+  }
+  @media print {
+    .word-line button { display: none; }
   }
 </style>

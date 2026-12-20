@@ -24,3 +24,5 @@ export function minutes(item: Article) {
 export const dateLabel = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
 });
+
+export { related, topicDirectory } from './discovery';

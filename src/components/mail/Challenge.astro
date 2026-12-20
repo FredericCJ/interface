@@ -5,21 +5,24 @@
 import './lab.css';
 import FigureLabel from '../FigureLabel.astro';
 interface Props {
+  exercise: number;
   title: string;
   options: [string, string][];
   answer: number;
 }
-const { title, options, answer } = Astro.props;
+const { exercise, title, options, answer } = Astro.props;
+const label = `Exercise ${exercise} · ${title}`;
 const technical = options.every(([name]) => name.endsWith('.example'));
 // Prefer wrapping at DNS label boundaries without altering copied text.
 const parts = (name: string) => name.split(/(?<=\.)/);
 ---
 <figure class:list={['mail-lab challenge', { technical }]}
+  id={`exercise-${exercise}`} tabindex="-1" data-example={label}
   data-figure="exercise">
-  <figcaption><FigureLabel /> {title.replace(/^Exercise /, '')}</figcaption>
+  <figcaption><FigureLabel /> {exercise} · {title}</figcaption>
   <slot />
   <p class="task-hint">Choose an answer to check your reasoning.</p>
-  <div class="options segments stacked" role="group" aria-label={title} hidden>
+  <div class="options segments stacked" role="group" aria-label={label} hidden>
     {options.map(([label]) =>
       <button type="button" aria-pressed="false">
         <span>{parts(label).map(part => <>{part}<wbr /></>)}</span>

@@ -5,7 +5,9 @@ import { full } from '../../logic/adders';
 import FigureLabel from '../FigureLabel.astro';
 const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
 ---
-<figure class="lab modes" data-figure="live"
+<figure id="carry-behaviours"
+  data-example="Carry behaviours"
+  class="lab modes" data-figure="live"
   aria-label="Compare carry behaviours">
   <figcaption>
     <FigureLabel /> <span class="fig-id">03</span>
@@ -47,7 +49,8 @@ const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
       group.classList.add("touched");
       group.classList.toggle('low', !input);
       group.querySelector('[data-explain]')!.textContent =
-        'The outputs are 0, ' + input + ' and 1. Only the middle circuit changed its carry out.';
+        'The outputs are 0, ' + input + ' and 1. Only the middle carry '
+        + 'changed from ' + (1 - input) + ' to ' + input + '.';
     };
     button.hidden = false;
   }
@@ -91,7 +94,7 @@ const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
   }
   .touched .case:nth-child(2) [data-out] {
     --signal: var(--change);
-    text-decoration: underline;
+    text-decoration: underline double;
     text-underline-offset: .14em;
   }
   @media (forced-colors: active), print {

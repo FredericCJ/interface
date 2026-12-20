@@ -35,7 +35,8 @@ measure and 1.55 line spacing. On wide screens a diagram can sit alongside
 its introductory paragraph. On narrow screens the paragraph comes first.
 
 Inline mathematics shares the surrounding ink and baseline. Paired rules
-group standalone equations and live calculations. All use annotated MathML.
+set off standalone equations. Live calculations keep the controls and
+result in one frame. Both inline and display maths use annotated MathML.
 Code and aligned bit patterns use JetBrains Mono.
 
 Listings follow the [Go Defensive Coding Standard][gdcs].

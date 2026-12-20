@@ -15,13 +15,14 @@ const labels = [
 const choices = Array.from({ length: 16 }, (_, i) => i);
 ---
 <figure class="lab subtract" data-figure="trace"
+  id="four-bit-subtractor" data-example="Adder and subtractor"
   aria-label="Four-bit adder and subtractor">
   <figcaption>
     <FigureLabel /> <span class="fig-id">02</span>{' '}
     One control wire, two operations
   </figcaption>
   <p class="task-hint">Choose the operands and an operation. Follow the
-    carry from right to left.</p>
+    carry from right to left. A question mark means the bit is pending.</p>
   <div class="input-bar" hidden>
     {['A','B'].map((name,k) =>
       <label>{name}
@@ -42,7 +43,6 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
   <table>
     <caption>
       Carry travels from bit 0 towards bit 3.
-      <span hidden data-pending>A question mark means the bit is pending.</span>
     </caption>
     <thead><tr>
       <th scope="col">Bit</th>
@@ -72,7 +72,6 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
   if (root) {
     const controls =
       root.querySelectorAll<HTMLSelectElement>('.input-bar select');
-    const pending = root.querySelector<HTMLElement>('[data-pending]')!;
     const storage = root.querySelector<HTMLElement>('[data-stored]')!;
     const cells = root.querySelectorAll('tbody td');
     const steps = player(root, 5, step => {
@@ -95,7 +94,6 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
       root.querySelector('[data-state]')!.textContent =
         ready ? 'Result' : 'Calculation';
       const line = rows[0] + ' + ' + rows[2] + ' + ' + m;
-      pending.hidden = ready;
       storage.hidden = !ready || !stored;
       if (stored) storage.textContent = 'Stored as ' + stored + '. ';
       showReadout(root.querySelector('[data-result]')!, ready ? equation :
@@ -107,7 +105,7 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
         : step === 1 ? action + ' Start at bit 0.'
         : 'A and B are the operands. Each bit of B goes to an XOR gate.';
     }, 1850);
-    controls.forEach(el => el.onchange = steps.finish);
+    controls.forEach(el => el.onchange = () => steps.reset());
     root.querySelector<HTMLElement>('.input-bar')!.hidden = false;
     root.dataset.ready = '';
   }
@@ -127,8 +125,8 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
   .subtract tbody tr:nth-last-child(-n+2) { color: var(--result); }
   .subtract td.active {
     color: var(--change);
-    text-decoration: underline;
-    text-underline-offset: .2em;
+    outline: 2px solid;
+    outline-offset: -2px;
     font-weight: 700;
   }
   [data-stored] { color: var(--change); }

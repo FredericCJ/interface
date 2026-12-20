@@ -6,7 +6,9 @@ import { bit } from '../../logic/adders';
 import FigureLabel from '../FigureLabel.astro';
 const names = ['A', 'B'];
 ---
-<figure class="lab challenge" data-figure="exercise"
+<figure id="adder-exercise"
+  data-example="Carry path exercise"
+  class="lab challenge" data-figure="exercise"
   aria-label="Build a carry path">
   <figcaption>
     <FigureLabel /> <span class="fig-id">06</span>
@@ -43,8 +45,8 @@ const names = ['A', 'B'];
     <p>Try <code>1011 + 0001</code>. Bit 0 takes two ones and sends
       a carry into bit 1. That column has one 1 of its own, so it passes
       the carry on. At bit 2, two zeros turn the incoming 1 into a sum
-      bit of 1 with no carry. Bit 3 contributes eight. The answer is
-      <code>1100</code>, or 12.</p>
+      bit of 1 with no carry. Bit 3 contributes eight.
+      The answer is <code>1100</code>, or 12.</p>
   </details>
 </figure>
 <script>

@@ -55,12 +55,151 @@ export async function checkNavigation(browser, base) {
       await page.setViewportSize(narrow);
       await menu.waitFor();
       await links.first().waitFor();
-      assert.ok(await links.first().evaluate(a => a === document.activeElement));
+      await page.locator('#menu nav a:focus').waitFor();
       await page.keyboard.press('Escape');
       await page.setViewportSize(wide);
       await first.waitFor();
     }
     await page.close();
   }
+  await checkContents(browser, article);
+  await checkDiscovery(browser, base);
   console.log('V02/V07 Menu, keyboard, touch, no script, rail and resizing');
+}
+
+async function checkContents(browser, article) {
+  const viewport = { width: 1280, height: 440 };
+  const page = await browser.newPage({ viewport });
+  page.setDefaultTimeout(5000);
+  await page.goto(article);
+  const nav = page.locator('.contents[data-enhanced]');
+  await nav.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const sections = await nav.locator('ol a').evaluateAll(links =>
+    links.map(a => a.hash));
+  const current = hash => page.waitForFunction(hash => {
+    const rail = document.querySelector('.contents');
+    const link = rail.querySelector('a[aria-current="location"]');
+    if (link?.hash !== hash) return false;
+    const item = link.getBoundingClientRect();
+    const frame = rail.getBoundingClientRect();
+    return item.top >= frame.top - 1 && item.bottom <= frame.bottom + 1
+      && item.top >= 0 && item.bottom <= innerHeight;
+  }, hash);
+  const middle = sections[Math.floor(sections.length / 2)];
+  await page.goto(article + sections[0]);
+  await current(sections[0]);
+  await page.goto(article + middle);
+  await current(middle);
+  await page.reload();
+  await current(middle);
+  await page.goBack();
+  await current(sections[0]);
+  await page.goForward();
+  await current(middle);
+  await page.evaluate(() => {
+    document.activeElement.blur();
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
+  await current(sections.at(-1));
+  assert.ok(await page.evaluate(() =>
+    document.activeElement === document.body));
+  await page.setViewportSize({ width: 320, height: 640 });
+  const disclosure = nav.locator(':scope > details > summary');
+  await nav.locator('ol a').first().waitFor({ state: 'hidden' });
+  await disclosure.press('Enter');
+  await nav.locator('.examples summary').press('Space');
+  await nav.locator('[href="#exercise-3"]').press('Enter');
+  await page.waitForFunction(() => {
+    const summary = document.querySelector('.contents').getBoundingClientRect();
+    const target = document.querySelector('#exercise-3');
+    const top = target.getBoundingClientRect().top;
+    return location.hash === '#exercise-3' && summary.top >= 0
+      && top >= summary.bottom - 1 && top < innerHeight;
+  });
+  await disclosure.press('Enter');
+  await nav.locator('ol a').first().waitFor();
+  await page.keyboard.press('Escape');
+  await nav.locator(':scope > details:not([open]) > summary:focus').waitFor();
+  await page.close();
+  console.log('V07 Short rail, section history and mobile exercise jump');
+}
+
+async function checkDiscovery(browser, base) {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  await page.goto(base + 'topics/');
+  await page.evaluate(() => document.fonts.ready);
+  const articles = await checkDirectory(page);
+  for (const article of articles) {
+    await page.goto(article);
+    const next = await page.locator('.related a').evaluate(a => a.href);
+    assert.ok(next !== article && articles.includes(next));
+    const correction = await page.locator('.after > a').first()
+      .evaluate(a => new URL(a.href).searchParams.get('title'));
+    const title = await page.locator('h1').textContent();
+    assert.equal(correction, 'Correction — ' + title);
+    const ids = await page.locator('[id]').evaluateAll(nodes =>
+      nodes.map(node => node.id));
+    assert.equal(new Set(ids).size, ids.length, article);
+    const jumps = await page.locator('.examples a').evaluateAll(links =>
+      links.map(a => a.hash.slice(1)));
+    assert.deepEqual(jumps, await page.locator('[data-example]')
+      .evaluateAll(nodes => nodes.map(node => node.id)));
+  }
+  await page.goto(base + 'about/');
+  const urls = selector => page.locator(selector).evaluateAll(links =>
+    links.map(a => a.href));
+  assert.deepEqual(await urls('.about .profiles a'), [
+    'https://www.linkedin.com/in/fredericferragne/',
+    'https://github.com/FredericCJ',
+    'https://orcid.org/0009-0003-7750-4573',
+  ]);
+  assert.ok((await urls('.about a')).includes(base + 'rss.xml'));
+  await page.goto(base + '404.html');
+  assert.deepEqual(await urls('.not-found a'), [base, base + 'topics/']);
+  await page.close();
+  console.log('V09 Topic aliases, counts, example IDs, next stories and links');
+}
+
+// Start on Topics. Exercise published fragments and the new title targets.
+async function checkDirectory(page) {
+  const aliases = [
+    'computer-arithmetic', 'computer-systems', 'digital-logic',
+    'email-security', 'internet-history', 'storage',
+  ];
+  const base = page.url().split('#')[0];
+  const rem = await page.locator('html').evaluate(root =>
+    parseFloat(getComputedStyle(root).fontSize));
+  for (const [i, slug] of aliases.entries()) {
+    const section = page.locator('.topic#' + slug);
+    const old = '#topic-' + i;
+    await page.goto(base + old);
+    await section.locator('h2' + old).waitFor();
+    await page.locator('.jump a[href="#' + slug + '"]').click();
+    assert.equal(page.url(), base + '#' + slug);
+    const art = await section.locator('.drawing').boundingBox();
+    assert.ok(art.width > 0 && art.width <= 4 * rem + 1, slug);
+  }
+  const destinations = await page.locator('.topic').evaluateAll(topics =>
+    topics.map(topic => {
+      const links = [...topic.querySelectorAll('li a')];
+      return {
+        count: parseInt(topic.querySelector('.topic-count').innerText, 10),
+        urls: links.map(link => link.href),
+        cues: links.every(link => {
+          const title = link.querySelector('.story-title');
+          return getComputedStyle(title).textDecorationLine === 'underline'
+            && title.querySelector('.icon').checkVisibility();
+        }),
+      };
+    }));
+  for (const { count, urls, cues } of destinations) {
+    assert.ok(cues && count > 0);
+    assert.equal(count, urls.length);
+  }
+  const catalogue = await page.locator('#search a').evaluateAll(links =>
+    links.map(a => a.href));
+  assert.deepEqual(destinations.flatMap(t => t.urls).sort(), catalogue.sort());
+  return catalogue;
 }

@@ -84,9 +84,9 @@ also called endianness, is a separate question. It tells us how a
 multibyte quantity is laid out at successive memory addresses. A
 little-endian machine still gives bit 0 weight one.
 
-Try clearing bit 3 in the example. Then press **− 1**. Watch
-the unsigned reading first. We will account for the other two readings
-in a moment.
+What happens if you clear bit 3 of `1000` and then subtract one?
+Follow the unsigned reading first. We will account for the other two
+readings in a moment.
 
 </div>
 
@@ -265,9 +265,9 @@ The gates invert $B$ in parallel when $M$ is high. The first full adder
 introduces the extra one. We have avoided a separate pass to add one
 to the inverted operand.
 
-Try $3 - 5$. Replay the calculation, starting with bit 0 on the
-right. Each outgoing carry becomes the incoming carry one column to
-the left. The steps show the dependencies between columns.
+For $3 - 5$, start with bit 0 on the right. Each outgoing carry becomes
+the incoming carry one column to the left. The steps show the
+dependencies between columns.
 
 </div>
 
@@ -413,13 +413,13 @@ through a hexadecimal digit. It pays to unpack the bits first.
 
 <Floating />
 
-Switch to **binary64**. The significand still starts with `1.10101`
+In **binary64** the significand still starts with `1.10101`
 and the exponent is still 3. The stored exponent is now 1026 and the
 whole word is `0xC02A800000000000`. Thirteen and a quarter is exact
 in both formats. More precision has bought us no improvement for
 this particular number.
 
-Now select **0.1 rounded** and expand the exact decimal value.
+Why does **0.1 rounded** need so many decimal places?
 One tenth is $\frac{1}{2 \times 5}$. Any terminating binary fraction can be
 written with a power of two as its denominator. No power of two
 will cancel that five. In binary the digits repeat indefinitely.
@@ -463,9 +463,9 @@ extreme exponent field patterns for cases outside the normal rule.
 
 ### Getting to zero gradually
 
-In the [word inspector](#word-inspector), select the **smallest positive normal** in
-binary32. $E$ is 1, the fraction is zero and the value is $1 \times 2^{-126}$.
-Now select the **largest positive subnormal**. $E$ has dropped to
+Consider the **smallest positive normal** in binary32. $E$ is 1,
+the fraction is zero and the value is $1 \times 2^{-126}$.
+Compare the **largest positive subnormal**. $E$ has dropped to
 zero, but the effective exponent stays at −126. The implicit leading
 bit changes to zero. Call the smallest positive normal $N_{\min}$,
 the largest subnormal $S_{\max}$ and the distance between them $\Delta$.
@@ -555,8 +555,8 @@ testing the ordinary integer for evenness would be useless.
   and 4. The even significand belongs to the upper neighbour.
   We round up.
 
-Binary64 represents all five of those integers exactly. Switch the
-example to double precision and it moves the starting point to
+Binary64 represents all five of those integers exactly. For double
+precision I move the starting point to
 $2^{53}$, or 9,007,199,254,740,992. The same phenomenon occurs there.
 Each of these formats, with $p$ bits of precision, represents every integer
 from $-2^p$ to $+2^p$ inclusive. Beyond that interval,
@@ -653,8 +653,8 @@ and need not identify a separate chip.
 
 Here is one last word to decode. A debugger shows `0xC1200000`.
 The producer says it wrote a binary32 value. Can you recover that
-number and then make it positive by changing exactly one bit? Try your answer in the
-[word inspector](#word-inspector).
+number and then make it positive by changing exactly one bit?
+The [word inspector](#word-inspector) shows where each field begins.
 
 <details class="solution">
   <summary>Check the sign, exponent and fraction</summary>

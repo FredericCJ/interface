@@ -70,7 +70,8 @@ const navigation = [
             <nav aria-label="Main">
               {navigation.map(([label, path]) => (
                 <a href={url(path)}
-                  aria-current={section === label ? (published ? 'true' : 'page') : undefined}
+                  aria-current={section === label
+                    ? (published ? 'true' : 'page') : undefined}
                 >{label}</a>
               ))}
             </nav>
@@ -78,7 +79,8 @@ const navigation = [
               <a class="rss" href={url('rss.xml')} aria-label="RSS feed">
                 <Icon name="rss" size={20} /><span>RSS</span>
               </a>
-              <button hidden id="theme" aria-label="Dark mode" title="Dark mode">
+              <button hidden id="theme" aria-label="Dark mode"
+                title="Dark mode">
                 <span class="when-light"><Icon name="moon" /></span>
                 <span class="when-dark"><Icon name="sun" /></span>
               </button>

@@ -139,8 +139,8 @@ $$
 
 Follow $1 + 0 + 1$ through the diagram. The first XOR produces a 1.
 The incoming carry meets it at the second half adder, which now has
-two ones to exchange. Replay the evaluation to see the intermediate
-values. A question mark covers an output until its step.
+two ones to exchange. During a trace, a question mark covers an
+output until its step.
 
 <OneBit fullAdder />
 
@@ -235,8 +235,7 @@ the top on a narrow one. Follow the arrows towards the higher weights.
 The vertical bar in the result separates the final carry from the bits
 stored in the word.
 
-Select a stage and expand **Inside bit** to see its gates. Leave
-the diagram open as you step through the columns. Watch the $C_{\mathrm{out}}$
+Expand **Inside bit** to see the gates in a stage. Follow the $C_{\mathrm{out}}$
 of one cell become the $C_{\mathrm{in}}$ of the next. These steps show which bits
 depend on each other. We will measure the delay through the gates
 separately.
@@ -257,7 +256,7 @@ separately.
   the carry, and the fours column gets a different answer even though
   neither of its operand bits changed.
 
-Switch to eight bits. Try $255 + 0$ and toggle the carry input. Every
+With eight bits, try $255 + 0$ with and without a carry input. Every
 operand pair differs. A change to a single input at the right reaches
 the output at the opposite end.
 
@@ -333,7 +332,7 @@ An observer sampling the output at time 3 could read twelve during a
 transition from fifteen to sixteen. A receiving register must allow
 the combinational path to settle before its setup interval begins.
 
-Now select **1011** as $A$. Bit 2 has two zero inputs. $S_2$ still responds
+Now take **1011** as $A$. Bit 2 has two zero inputs. $S_2$ still responds
 to $C_2$ at time 5, but $C_3$ stays low. Bit 3 sees no reason to change.
 This time the same circuit settles sooner.
 

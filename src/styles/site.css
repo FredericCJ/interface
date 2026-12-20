@@ -18,6 +18,11 @@
   --subject: var(--ink);
   --field: var(--ink);
   --on-field: var(--paper);
+  --near: .5rem;
+  --caption-gap: .75rem;
+  --task-gap: 1rem;
+  --after-task: 2rem;
+  --section-gap: 3rem;
   --radius: .45rem;
   --sans: Lato, Arial, sans-serif;
   --mono: 'JetBrains Mono Variable', monospace;
@@ -230,7 +235,10 @@ body.article { --frame: 100rem; }
 .bar nav { display: flex; flex-wrap: wrap; gap: var(--gap); }
 .bar nav a { border-block: .16rem solid transparent; }
 .bar nav [aria-current] { color: var(--accent); border-bottom-color: currentColor; }
-.bar a:hover, .bar button:hover { color: var(--accent); text-decoration: underline; }
+.bar a:hover, .bar button:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
 .utilities { margin-inline-start: auto; gap: 1.5rem; }
 .foot {
   margin-top: 4rem;
@@ -333,7 +341,17 @@ dialog li > span { display: block; color: var(--subject); font-size: 1rem; }
   color: var(--paper);
   border-color: var(--accent);
 }
-.views button[aria-pressed="false"]:hover { text-decoration: underline; }
+.views [aria-pressed=true] span { font-weight: 900; }
+.views button[aria-pressed=false]::before { visibility: hidden; }
+.views button::before {
+  content: '';
+  width: .4em;
+  height: .76em;
+  border: solid;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-.1em) rotate(45deg);
+}
+.views button:hover { outline: 1px solid; outline-offset: -4px; }
 .story {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -393,7 +411,7 @@ a:hover :is(.story-title, .last-word) { text-decoration-thickness: .13em; }
   color: var(--subject);
 }
 .meta span::before { content: '·'; margin-inline-end: 1rem; }
-.stories.grid, .topics, .about-copy {
+.stories.grid, .topics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 var(--gap);
@@ -427,18 +445,6 @@ a:hover :is(.story-title, .last-word) { text-decoration-thickness: .13em; }
 .jump { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin-top: 1.25rem; }
 .jump a { font-size: 1.1rem; font-weight: 700; }
 .topics { row-gap: 1.75rem; }
-.topic > h2 {
-  color: var(--subject);
-  border-top: 2px solid;
-  padding-block: .7rem;
-  font-size: 1.45rem;
-}
-.topic .meta strong { display: none; }
-.about-copy { gap: 2rem var(--gap); margin-top: 2.25rem; }
-.about-copy section { border-top: 2px solid; padding-top: 1.25rem; }
-.about-copy .prose h2 { margin-top: 0; }
-.about-copy .prose p { max-width: var(--measure); }
-.about-copy .profiles { font-size: 1.1rem; }
 .not-found { min-height: 50dvh; }
 .not-found p { margin-top: 1rem; max-width: var(--measure); }
 
@@ -468,7 +474,7 @@ figcaption {
   font-size: 1.22rem;
   font-weight: 700;
   line-height: 1.35;
-  margin-bottom: .75rem;
+  margin-bottom: var(--caption-gap);
 }
 .example p { margin-top: .75em; }
 .feature .fig-id {
@@ -501,10 +507,6 @@ output { display: block; margin-top: .75em; }
   }
   .stories:not(.grid) .story-link { grid-template-columns: 20% minmax(0, 1fr); }
   .stories:not(.grid) .story p { grid-area: auto; }
-  .about-copy {
-    grid-template-columns: repeat(2,minmax(0, 1fr));
-  }
-  .about-copy section:first-child { grid-column: 1/-1; }
 }
 @container page (width < 65rem) {
   .stories.grid, .topics {
@@ -530,8 +532,6 @@ output { display: block; margin-top: .75em; }
   .hero h1 { font-size: 4.15rem; }
   .hero { padding-block: 1.75rem; }
   .intro { font-size: 1.25rem; }
-  .about-copy { display: block; }
-  .about-copy section + section { margin-top: 2rem; }
   h1 { font-size: 2.5rem; }
   h2 { font-size: 1.6rem; }
   .views span { display: none; }
@@ -543,7 +543,7 @@ output { display: block; margin-top: .75em; }
   .byline { margin-top: .7rem; font-size: 1rem; }
   .chip { width: min(70%, 16rem); }
   .stories.grid, .topics { grid-template-columns: minmax(0, 1fr); }
-  .stories .story, .stories:not(.grid) .story, .topic .story {
+  .stories .story, .stories:not(.grid) .story {
     padding-block: 1.25rem;
     border-top: var(--rule);
   }
@@ -594,7 +594,6 @@ output { display: block; margin-top: .75em; }
   }
   button[aria-pressed="true"] {
     border: 4px double ButtonText !important;
-    text-decoration: underline;
   }
   :focus-visible { outline: 4px double Highlight !important; }
   .hero h1 span { display: none; }
@@ -627,8 +626,8 @@ output { display: block; margin-top: .75em; }
   .prose summary { list-style: none; font-weight: 700; }
   .prose :is(a, summary) { color: var(--ink); }
   .truth caption span { display: none; }
-  .topics, .about-copy, .stories.grid, .hero, .stories .story,
-  .stories:not(.grid) .story, .topic .story,
+  .topics, .stories.grid, .hero, .stories .story,
+  .stories:not(.grid) .story,
   .stories .story .story-link { display: block; }
   .story h3 { margin-block: .5rem; }
   .hero h1 { font-size: 30pt; }

@@ -22,6 +22,7 @@ const steps = [
 ];
 ---
 <figure class="lab addition" data-figure="trace"
+  id="binary32-addition" data-example="Binary32 addition"
   aria-label="Floating-point addition in six steps">
   <figcaption>
     <FigureLabel /> <span class="fig-id">05</span> Inside a binary32 addition
@@ -93,8 +94,6 @@ const steps = [
   .addition [aria-current] b {
     color: var(--accent);
     border-color: currentColor;
-    text-decoration: underline;
-    text-underline-offset: .2em;
   }
   @media screen {
     .addition:has(.transport:not([hidden])) [data-reason] { display: none; }

@@ -19,10 +19,12 @@ const values = signals(r, fullAdder);
 const name = (key: string) => key === 'Cin' ? 'C in' : key;
 ---
 <figure class="lab one-bit" data-figure="trace"
+  id={fullAdder ? 'full-adder-trace' : 'half-adder-trace'}
+  data-example={label + ' trace'}
   data-kind={fullAdder ? 'full' : 'half'}
   aria-label={label + ' simulator'}>
   <figcaption>
-    <FigureLabel /> <span class="fig-id">{fullAdder ? '02' : '01'}</span>
+    <FigureLabel /> <span class="fig-id">{fullAdder ? '02' : '01'}</span>{' '}
     {fullAdder ? 'Two half adders and an OR gate' : 'Two gates, two outputs'}
   </figcaption>
   <p class="task-hint">Flip an input or choose a row in the truth table.
@@ -37,8 +39,9 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
     )}
   </div>
   <Circuit cell={r} {fullAdder} />
-  <Transport label={label + ' evaluation'} />
+  <Transport label={label + ' evaluation'} singleStep={!fullAdder} />
   <div class="explanation" role="status">
+    <span data-change hidden></span>
     <strong>Binary sum</strong>
     <strong data-result class="calculation-band" set:html={readout(
       fullAdder ? '1 + 0 + 1 = 10₂' : '1 + 1 = 10₂')} />
@@ -47,13 +50,13 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
       : 'Both inputs are high. XOR gives a sum of 0 and AND gives a carry of 1.'}</span>
   </div>
   <table class="truth">
-    <caption>{label} truth table<span hidden> · Select any input row</span></caption>
+    <caption>{label} truth table</caption>
     <thead>
       <tr>
         {keys.map(k => <th scope="col">{name(k)}</th>)}
         <th scope="col">{fullAdder ? 'C out' : 'C'}</th>
         <th scope="col">S</th>
-        <th scope="col" hidden>Row</th>
+        <th scope="col" data-choice hidden>Row</th>
       </tr>
     </thead>
     <tbody>
@@ -61,10 +64,11 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
         <tr data-row={i} class:list={{ chosen: i === initial }}>
           <td>{a}</td><td>{b}</td>{fullAdder && <td>{cin}</td>}
           <td>{carry}</td><td>{sum}</td>
-          <td hidden>
-            <button type="button" aria-pressed={i === initial}
-              aria-label={`Use A ${a}, B ${b}` + (fullAdder ? ', carry in ' + cin : '')}>
-              Use
+          <td data-choice hidden>
+            <button type="button" aria-pressed={i === initial}>
+              <span>{i === initial ? 'Selected' : 'Use'}</span>
+              <span class="sr-only">A {a}, B {b}{fullAdder &&
+                ', carry in ' + cin}</span>
             </button>
           </td>
         </tr>
@@ -106,16 +110,29 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
     function choose(value: number) {
       selected = value;
       const bits = inputs();
+      const changes: string[] = [];
       buttons.forEach((btn,i) => {
+        const digit = btn.querySelector('b')!;
+        const changed = digit.textContent !== String(bits[i]);
+        btn.classList.toggle('changed', changed);
+        if (changed) {
+          changes.push(btn.getAttribute('aria-label') + ' changed from '
+            + digit.textContent + ' to ' + bits[i] + '.');
+        }
         btn.setAttribute('aria-pressed', String(!!bits[i]));
-        btn.querySelector('b')!.textContent = String(bits[i]);
+        digit.textContent = String(bits[i]);
       });
+      const note = root.querySelector<HTMLElement>('[data-change]')!;
+      note.textContent = changes.join(' ');
+      note.hidden = !changes.length;
       rows.forEach((row,i) => {
         const btn = row.querySelector('button')!;
         row.classList.toggle('chosen', i === selected);
         btn.setAttribute('aria-pressed', String(i === selected));
+        btn.querySelector('span')!.textContent =
+          i === selected ? 'Selected' : 'Use';
       });
-      run.finish();
+      run.reset();
       // Restart the signal pulse after all the new values are in place.
       root.getBoundingClientRect();
       root.querySelectorAll('.net').forEach(net => net.classList.add('flow'));
@@ -123,8 +140,10 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
     buttons.forEach((btn,i) => {
       btn.onclick = () => choose(selected ^ (1 << (buttons.length - i - 1)));
     });
-    rows.forEach((row,i) => { row.onclick = () => choose(i); });
-    root.querySelectorAll<HTMLElement>('.input-bar, .truth [hidden]')
+    rows.forEach((row,i) => {
+      row.querySelector('button')!.onclick = () => choose(i);
+    });
+    root.querySelectorAll<HTMLElement>('.input-bar, .truth [data-choice]')
       .forEach(el => el.hidden = false);
   }
 </script>

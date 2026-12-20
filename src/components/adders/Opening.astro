@@ -6,7 +6,9 @@ import FigureLabel from '../FigureLabel.astro';
 import { ripple } from '../../logic/adders';
 const columns = ripple(7, 1, 0, 4).stages.toReversed();
 ---
-<figure class="column-demo" data-figure="trace" aria-labelledby="opening-label">
+<figure id="column-addition"
+  data-example="Seven plus one"
+  class="column-demo" data-figure="trace" aria-labelledby="opening-label">
   <figcaption id="opening-label">
     <FigureLabel /> Seven plus one in binary
   </figcaption>
@@ -39,7 +41,7 @@ const columns = ripple(7, 1, 0, 4).stages.toReversed();
       'Ones · 1 + 1 = 2. Write 0 and carry 1 to the twos.',
       'Twos · 1 + 0 + 1 = 2. Carry 1 to the fours.',
       'Fours · 1 + 0 + 1 = 2. Carry 1 to the eights.',
-      'Eights · 0 + 0 + 1 = 1. The result is 1000, or 8.',
+      'Eights · 0 + 0 + 1 = 1. The sum is 0111 + 0001 = 1000, or 8.',
     ];
     player(root, 4, (step, forward) => {
       bits.forEach((el, i) => {
@@ -83,16 +85,18 @@ const columns = ripple(7, 1, 0, 4).stages.toReversed();
     border-top: 2px solid var(--result);
     color: var(--result);
   }
-  .small-bit { font-size: 1.3rem; color: var(--change); }
+  .small-bit {
+    font-size: 1.3rem;
+    min-block-size: 1lh;
+    color: var(--change);
+  }
   .pencil .pencil-bit { font-weight: 700; }
   .pencil .current {
     background: var(--change);
     border-top-color: var(--change);
-    border-bottom-right-radius: var(--radius);
-    border-bottom-left-radius: var(--radius);
     color: var(--paper);
-    text-decoration: underline;
-    text-underline-offset: .12em;
+    outline: .08em solid currentColor;
+    outline-offset: -.14em;
   }
   @media (forced-colors: active), print {
     .pencil .current { color: var(--ink); background: var(--paper); }

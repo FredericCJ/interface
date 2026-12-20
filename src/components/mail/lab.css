@@ -5,6 +5,11 @@
 
 @import '../segments.css';
 
+.prose .exercise-title {
+  max-inline-size: 30em;
+  font: 700 1.22rem/1.35 var(--sans);
+}
+.prose .worksheet { max-inline-size: var(--measure); }
 .mail-lab {
   container-type: inline-size;
   min-inline-size: 0;

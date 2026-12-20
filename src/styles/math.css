@@ -30,8 +30,6 @@ math {
   color: var(--ink);
   border-block: 1px solid var(--math);
   padding-block: .55em;
-}
-.formula {
   overflow-x: auto;
 }
 .formula math {
