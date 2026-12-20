@@ -12,7 +12,6 @@ const end = ticks.at(-1)!;
 const solved = traces.map(frames => timeReading(frames, ticks.length - 1));
 ---
 <figure id="timing-diagram"
-  data-example="Timing diagram"
   class="lab timing" data-figure="trace" aria-label="Timing diagram"
   style={`--cursor:${solved[0].cursor}`}>
   <figcaption>

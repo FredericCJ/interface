@@ -139,11 +139,15 @@ async function search(page, check) {
   await page.keyboard.type('bit');
   assert.deepEqual((await page.locator('#search li:visible a').evaluateAll(
     links => links.map(a => a.pathname.split('/').at(-2)))).sort(),
-  ['a-number-in-bits', 'binary-adders']);
+  ['a-number-in-bits', 'binary-adders', 'c-data-models']);
   const hit = page.locator('#search li:visible a');
   await page.locator('#query').fill('autosar');
   assert.equal(await hit.getAttribute('href'),
     '/interface/articles/' + quality + '/');
+  await page.locator('#query').fill('Exercise 4 · Compare registration records');
+  assert.equal(await hit.getAttribute('href'),
+    '/interface/articles/verify-email-senders/#exercise-4');
+  await check('example search');
   await page.locator('#query').fill('dkim');
   assert.match(await hit.innerText(), /Can I trust this email/);
   assert.ok(await hit.locator('.story-title svg').isVisible());

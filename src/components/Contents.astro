@@ -4,6 +4,7 @@
 import type { MarkdownHeading } from 'astro';
 import { fromHtml } from 'hast-util-from-html';
 import { visit } from 'unist-util-visit';
+import { examplesFor } from '../example-labels';
 import { headingAliases } from '../heading-aliases';
 
 interface Props { id: string; headings: MarkdownHeading[] }
@@ -15,12 +16,13 @@ const aliases = Map.groupBy(
   Object.entries(headingAliases.get(article) ?? {}), ([, slug]) => slug,
 );
 const inserts: [offset: number, html: string][] = [];
-// Build native fragment links from the same rendered examples, including
-// repeated components. No parallel list of anchors for editors to maintain.
+// The rendered source determines reading order, including nested exercises.
+// Attach the same short names that Search uses to their native targets.
+const labels = new Map(Object.entries(examplesFor(article)));
 let content = await Astro.slots.render('default');
 const examples = new Map<string, string>();
 visit(fromHtml(content, { fragment: true }), 'element', node => {
-  const { id, dataExample } = node.properties;
+  const { id, dataFigure, tabIndex } = node.properties;
   // Wrap the visible heading text so saved URLs land on the same words
   // with or without scripts. Keep the current slug on the heading itself.
   const old = typeof id === 'string' && aliases.get(id);
@@ -40,12 +42,23 @@ visit(fromHtml(content, { fragment: true }), 'element', node => {
       [end, '</span>'.repeat(saved.length + (number ? 1 : 0))],
     );
   }
-  if (!dataExample) return;
-  if (typeof id !== 'string' || !id || examples.has(id)) {
-    throw new Error('Missing or repeated example ID for ' + dataExample);
+  const label = typeof id === 'string' && labels.get(id);
+  if (!label && (!dataFigure || dataFigure === 'listing')) return;
+  const start = node.position?.start.offset;
+  if (typeof id !== 'string' || !label || examples.has(id)
+      || start === undefined) {
+    throw new Error('Missing or repeated example for ' + article + '#' + id);
   }
-  examples.set(id, String(dataExample));
+  const name = label.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;');
+  const focus = tabIndex === undefined ? ' tabindex="-1"' : '';
+  inserts.push([start + 1 + node.tagName.length,
+    ` data-example="${name}"${focus}`]);
+  examples.set(id, label);
 });
+for (const id of labels.keys()) {
+  if (!examples.has(id)) throw new Error('Missing target ' + article + '#' + id);
+}
 // Work backwards to preserve source offsets and leave the rest of the
 // rendered MDX, including highlighted code and MathML, byte for byte intact.
 for (const [offset, html] of inserts.reverse()) {
@@ -122,8 +135,14 @@ for (const [offset, html] of inserts.reverse()) {
     fit();
     new ResizeObserver(fit).observe(document.body);
     nav.dataset.enhanced = '';
-    details.addEventListener('click', event => {
-      if (!wide && (event.target as Element).closest('a')) details.open = false;
+    // A same-page search result may land under an expanded sticky menu.
+    document.addEventListener('click', event => {
+      if (event.button || event.ctrlKey || event.metaKey || event.shiftKey
+        || event.altKey) return;
+      if (!wide && details.open
+        && (event.target as Element).closest('.contents a, #search a')) {
+        details.open = false;
+      }
     });
     details.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !wide && details.open) {

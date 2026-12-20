@@ -11,7 +11,6 @@ const lanes = lockComparison();
 const strategies = ['Lock each field', 'Lock the pair'];
 ---
 <Panel id="whole-command" number={12} kind="trace"
-  example="One mutex, two scopes"
   title="When can the writer take the mutex?"
   hint="The writer tries after the first read. Predict where it waits,
     then choose Trace from start.">

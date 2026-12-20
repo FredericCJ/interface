@@ -181,6 +181,7 @@ async function checkDiscovery(browser, base) {
   await page.goto(base + 'topics/');
   await page.evaluate(() => document.fonts.ready);
   const articles = await checkDirectory(page);
+  const examples = [];
   for (const mode of ['light', 'dark', 'forced']) {
     if (mode === 'dark') await page.locator('#theme').press('Enter');
     if (mode === 'forced') await page.emulateMedia({ forcedColors: 'active' });
@@ -231,10 +232,12 @@ async function checkDiscovery(browser, base) {
       nodes.map(node => node.id));
     assert.equal(new Set(ids).size, ids.length, article);
     const jumps = await page.locator('.examples a').evaluateAll(links =>
-      links.map(a => a.hash.slice(1)));
-    assert.deepEqual(jumps, await page.locator('[data-example]')
+      links.map(a => ({ url: a.href, id: a.hash.slice(1), label: a.textContent })));
+    examples.push(...jumps);
+    assert.deepEqual(jumps.map(jump => jump.id), await page.locator('[data-example]')
       .evaluateAll(nodes => nodes.map(node => node.id)));
   }
+  await checkSearch(page, base, articles, examples);
   await page.goto(base + 'about/');
   const urls = selector => page.locator(selector).evaluateAll(links =>
     links.map(a => a.href));
@@ -248,6 +251,80 @@ async function checkDiscovery(browser, base) {
   assert.deepEqual(await urls('.not-found a'), [base, base + 'topics/']);
   await page.close();
   console.log('V09 Topic aliases, counts, example IDs, next stories and links');
+}
+
+async function checkSearch(page, base, articles, examples) {
+  await page.goto(base);
+  const find = page.locator('#find');
+  const input = page.locator('#query');
+  const links = page.locator('#search li:visible a');
+  const results = async query => {
+    await input.fill(query);
+    const urls = await links.evaluateAll(items => items.map(a => a.href));
+    assert.equal(await page.locator('#matches').innerText(), urls.length
+      ? urls.length + (urls.length === 1 ? ' article' : ' articles')
+      : 'No matches. Try a shorter search.');
+    return urls;
+  };
+  const article = slug => base + 'articles/' + slug + '/';
+  const gates = article('binary-adders');
+  const numbers = article('a-number-in-bits');
+  await find.press('Enter');
+  assert.deepEqual(await results(''), articles);
+  assert.deepEqual(await results('no-such-article'), []);
+  assert.deepEqual(await results('The cost of one more bit'), [gates]);
+  assert.deepEqual(await results('How bits become numbers'), [numbers]);
+  const ripple = await results('ripple carry');
+  assert.deepEqual([...ripple].sort(), [numbers, gates]);
+  for (const variant of ['ripple-carry', 'ripple‑carry', ' Ripple  Carry ']) {
+    assert.deepEqual(await results(variant), ripple);
+  }
+  for (const variant of ["two's complement", 'two’s complement']) {
+    assert.deepEqual(await results(variant), [numbers]);
+  }
+  assert.equal((await results('timing diagram'))[0], gates + '#timing-diagram');
+  assert.deepEqual(await results(''), articles);
+  await input.press('Escape');
+  await page.locator('#find:focus-visible').waitFor();
+
+  // Test the displayed names, including same-page jumps when the reader
+  // has already expanded the sticky Contents in a short, narrow window.
+  await page.setViewportSize({ width: 390, height: 700 });
+  for (const { url, label, id } of examples) {
+    if (id === 'timing-diagram') {
+      await page.locator('.contents > details > summary').press('Enter');
+      await page.locator('.contents ol a').first().waitFor();
+    }
+    await find.press('Enter');
+    assert.equal((await results(label))[0], url, label);
+    assert.equal(await links.first().locator('.example-name').innerText(), label);
+    if (id === 'timing-diagram') {
+      // Cancel only the browser's default navigation. A modified click
+      // should leave both menus as the reader found them.
+      await links.first().evaluate(link => {
+        link.addEventListener('click', event => event.preventDefault(), { once: true });
+        link.dispatchEvent(new MouseEvent('click', {
+          bubbles: true, cancelable: true, ctrlKey: true,
+        }));
+      });
+      assert.equal(await page.locator('.contents > details[open]').count(), 1);
+      assert.ok(await input.isVisible());
+    }
+    await input.press('Tab');
+    assert.ok(await links.first().evaluate(a => a === document.activeElement));
+    await page.keyboard.press('Enter');
+    await page.waitForURL(url);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(id => {
+      const target = document.querySelector(':target');
+      if (target?.id !== id || target !== document.activeElement) return false;
+      const top = target.getBoundingClientRect().top;
+      const inset = Math.max(...['.mast', '.contents'].map(selector =>
+        document.querySelector(selector).getBoundingClientRect().bottom));
+      return top >= inset - 1 && top < innerHeight;
+    }, id);
+  }
+  console.log('R05 Search and keyboard jumps to', examples.length, 'examples');
 }
 
 // Start on Topics. Exercise published fragments and the new title targets.
@@ -299,6 +376,6 @@ async function checkDirectory(page) {
   }
   const catalogue = await page.locator('#search a').evaluateAll(links =>
     links.map(a => a.href));
-  assert.deepEqual(destinations.flatMap(t => t.urls).sort(), catalogue.sort());
+  assert.deepEqual(destinations.flatMap(t => t.urls).sort(), [...catalogue].sort());
   return catalogue;
 }

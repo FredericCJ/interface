@@ -25,9 +25,6 @@ import Chain from '../components/adders/Chain.astro';
 import Timing from '../components/adders/Timing.astro';
 import Challenge from '../components/adders/Challenge.astro';
 
-<div class="pair opening">
-<div class="explain">
-
 How can a column with two zeros in it give a sum of one?
 
 Write `0111` above `0001`. Cover the rightmost three columns with a
@@ -37,13 +34,10 @@ the only 1 in the answer goes in that very column.
 What do I need to know about the six digits under the paper to get
 that bit right?
 
-</div>
-
-<Opening />
-
-</div>
-
 ## What reaches the eights column?
+
+<div class="pair opening">
+<div class="explain">
 
 Each hidden row is a three-bit number between zero and seven.
 Together they can add up to fourteen. That leaves just two
@@ -54,9 +48,17 @@ I could ask you to do the hidden part of the addition and tell me
 just this much. **Did the total reach eight?** Your yes or no fits
 on a single wire. We call this bit the **carry**.
 
-In our example, the hidden numbers are seven and one. Lift the paper
-and read the columns from right to left. Their weights are 1, 2, 4
-and 8. Exchange two ones for a two. Pair it with the two already in
+Lift the paper. The hidden numbers are seven and one. Where
+does the first carry come from? How does it reach the eights?
+
+</div>
+
+<Opening />
+
+</div>
+
+Read the weights from right to left. They double at each step.
+Exchange two ones for a two. Pair it with the two already in
 the next column and we have a four. The fours column also has a four
 waiting. Together they make the eight we were looking for.
 

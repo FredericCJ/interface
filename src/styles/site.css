@@ -297,6 +297,11 @@ dialog a {
   min-height: 44px;
 }
 dialog li > span { display: block; color: var(--subject); font-weight: 700; }
+dialog a .example-name { display: block; font-weight: 900; }
+dialog a:has(.example-name:not([hidden])) .story-title {
+  font-size: 1rem;
+  font-weight: 400;
+}
 
 /* Use the same pigments and outline on every editorial illustration.
    Technical figures use the separate semantic palette above. */
@@ -643,6 +648,8 @@ output { display: block; margin-top: .75em; }
   #menu summary { gap: .22em; }
   #find { min-inline-size: 44px; }
   #menu summary::after { margin-inline-end: .25em; }
+  /* Let long example names use the full line at doubled text size. */
+  dialog { max-inline-size: 94%; padding-inline: .5rem; }
 }
 @media (forced-colors: active) {
   :root, :root[data-theme] {
