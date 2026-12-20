@@ -45,8 +45,10 @@ const failures = [];
 
 // Give ResizeObserver a layout cycle to replace overlong MathML with the
 // equivalent wrapped factors when a font, size or spacing override changes.
-async function settleLayout() {
+async function settleLayout(scriptsEnabled) {
   await document.fonts.ready;
+  // Chromium suppresses animation frame callbacks in the no-script run.
+  if (!scriptsEnabled || !document.querySelector('.floating')) return;
   await new Promise(done =>
     requestAnimationFrame(() => requestAnimationFrame(done)));
 }
@@ -204,7 +206,7 @@ async function review(browser, base, display, theme) {
       if (!plain) await page.locator(sample[3]).waitFor();
     }
     async function check(state) {
-      await page.evaluate(settleLayout);
+      await page.evaluate(settleLayout, !plain);
       const key = theme + ' /' + route + ' ' + state;
       const where = id + ' ' + key;
       const paired = !!(display.reference || references.has(id));
@@ -225,7 +227,7 @@ async function review(browser, base, display, theme) {
       }
       if (!plain && !forcedColors) {
         const style = await page.addStyleTag({ content: spacing });
-        await page.evaluate(settleLayout);
+        await page.evaluate(settleLayout, !plain);
         const spaced = await page.evaluate(measureLayout, { spaced: true });
         for (const problem of spaced.problems) {
           failures.push(where + ' spacing ' + problem);
