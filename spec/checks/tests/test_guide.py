@@ -1,0 +1,137 @@
+# SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Exercise the public command and the model-to-review mapping offline."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import guide
+
+
+def ids(report, section='practices'):
+    return {item['id'] for item in report[section]}
+
+
+class GuideTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.book = guide.Catalogue()
+
+    def test_contrast_and_article_isolation(self):
+        query = self.book.resolve('binary-adders', 'timing-diagram', theme=['dark'])
+        self.assertTrue({'P067', 'P082', 'P083', 'P092'} <= ids(query))
+        self.assertFalse({'P084', 'P017', 'P059'} & ids(query))
+        self.assertIn('D71', ids(query, 'readings'))
+        rules = {r['ID']: r for r in query['requirements']}
+        self.assertIn('IF-ADD-05', rules)
+        self.assertEqual(rules['IF-CON-01']['Verification'], 'IV-CON')
+        self.assertEqual(rules['IF-REC-04']['Level'], 'Advisory')
+        self.assertNotIn('IF-ABI-01', rules)
+        other = self.book.resolve('plain-text-rfcs', 'rfc-page-break')
+        self.assertTrue({'P005', 'P059'} <= ids(other))
+        self.assertNotIn('P067', ids(other))
+
+    def test_articles_keep_their_own_requirements(self):
+        for slug, family in [('drive-capacity', 'CAP'), ('plain-text-rfcs', 'RFC'),
+                             ('binary-adders', 'ADD'), ('a-number-in-bits', 'NUM'),
+                             ('c-data-models', 'ABI'), ('verify-email-senders', 'MAIL')]:
+            report = self.book.resolve(slug)
+            rules = {r['ID'] for r in report['requirements']}
+            self.assertEqual({rule.split('-')[1] for rule in rules
+                              if rule in self.book.owners}, {family})
+            self.assertIn('IF-TYP-03', rules)
+        panel = self.book.resolve('drive-capacity', 'drive-readings')
+        self.assertIn('IF-TYP-05', {r['ID'] for r in panel['requirements']})
+
+    def test_comments_cannot_supply_a_reading(self):
+        commented = '/*\n    metadata <D01> sample : Digest\n*/'
+        self.assertNotIn('D01', guide.uncomment(commented))
+        url = '"https://example.org/path"'
+        self.assertIn(url, guide.uncomment(url + ' // example'))
+
+    def test_all_current_panels(self):
+        for article, fragment in self.book.panels:
+            query = self.book.resolve(article, fragment)
+            self.assertEqual(len(query['briefs']), 1)
+            self.assertFalse(query['warnings'])
+            self.assertTrue(any('family=' in r['selector'] for r in query['practices']),
+                            fragment)
+            self.assertTrue({'P041', 'P049'} <= ids(query))
+            for row in query['practices']:
+                if row['evidence'] != 'project':
+                    self.assertTrue(set(row['evidence'].split()) <= ids(query, 'readings'))
+        self.assertNotIn('P061', ids(self.book.resolve(
+            'a-number-in-bits', 'four-bit-integers')))
+
+    def test_whole_article_folds_panel_results_without_cross_matching(self):
+        query = self.book.resolve('binary-adders', topic=['networks'])
+        self.assertIn('P018', ids(query))
+        self.assertIn('P006', ids(query))
+        timing = next(r for r in query['practices'] if r['id'] == 'P067')
+        self.assertEqual(timing['panels'], ['timing-diagram'])
+        self.assertEqual(len(query['briefs']), 7)
+        # Only the subtractor has a digital-logic topic in this article.
+        numbers = self.book.resolve('a-number-in-bits')
+        carry = next(r for r in numbers['practices'] if r['id'] == 'P061')
+        self.assertEqual(carry['panels'], ['four-bit-subtractor'])
+
+    def test_static_media_and_script_states(self):
+        for arg in (dict(medium=['print']), dict(scripts=['off'])):
+            query = self.book.resolve('binary-adders', 'timing-diagram', **arg)
+            self.assertIn('P091', ids(query))
+            self.assertFalse({'P048', 'P092'} & ids(query))
+            if 'medium' in arg:
+                self.assertIn('P093', ids(query))
+                self.assertNotIn('P084', ids(query))
+        self.assertNotIn('P093', ids(self.book.resolve(medium=['print'])))
+        self.assertNotIn('P006', ids(self.book.resolve(form=['home'])))
+
+    def test_new_and_unknown_subjects(self):
+        query = self.book.resolve(topic=['computer-arithmetic', 'digital-logic'],
+                                  task=['compare'], family=['truth-table'])
+        self.assertIn('P061', ids(query))
+        self.assertFalse(set(self.book.owners) & {r['ID'] for r in query['requirements']})
+        query = self.book.resolve(topic=['photometry'])
+        self.assertIn('photometry', query['warnings'][0])
+        self.assertIn('P086', ids(query))
+        self.assertIn('IF-CON-01', {r['ID'] for r in query['requirements']})
+
+    def test_invalid_inputs(self):
+        for options in [dict(figure='timing-diagram'),
+                        dict(article='c-data-models', figure='timing-diagram'),
+                        dict(article='binary-adders', feature=['listing']),
+                        dict(article='drive-capacity', feature=['prose figure']),
+                        dict(task=['compare predict']), dict(topic=['']),
+                        dict(medium=['print'], theme=['dark']),
+                        dict(medium=['projection'], scripts=['on'])]:
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                self.book.resolve(**options)
+        for invalid in ['task=none', 'unknown=any', 'family=circuit feature=listing',
+                        'theme=dark theme=light', 'theme=dark medium=print',
+                        'medium=print scripts=on', 'medium=projection width=narrow']:
+            with self.subTest(selector=invalid), self.assertRaises(ValueError):
+                guide.selector(invalid, self.book.facets)
+
+    def test_broken_relationships(self):
+        for field, broken in [('target', 'Wrong'), ('evidence', 'D99'),
+                              ('related', 'IF-UNKNOWN-00')]:
+            records = list(guide.annotations())
+            next(r for kind, r in records if kind == 'Practice')[field] = broken
+            with patch.object(guide, 'annotations', return_value=records):
+                with self.assertRaises(ValueError):
+                    guide.Catalogue()
+
+    def test_public_json(self):
+        def invoke(*args):
+            result = subprocess.check_output(
+                [sys.executable, '-B', guide.__file__, '--json', *args])
+            return json.loads(result)
+        self.assertEqual(invoke('--source', 'D49')['standing'], 'changed')
+        self.assertIn('IF-', invoke('--practice', 'P067')['related'])
+        query = invoke('--topic', 'computer-arithmetic', '--task', 'compare')
+        self.assertIn('P022', ids(query))
+        self.assertIn('D72', ids(query, 'readings'))

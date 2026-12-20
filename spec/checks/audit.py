@@ -5,6 +5,7 @@ from collections import Counter
 from pathlib import Path
 import csv
 import re
+from guide import Catalogue
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,7 +32,7 @@ text = "\n".join(model.values())
 reqs = rows("Requirements.csv")
 plan = rows("Verification.csv")
 sources = read("Sources.md")
-check(len(model) == 16, "Unexpected model file count")
+check(len(model) == 19, "Unexpected model file count")
 check(len(reqs) == 171 and len(plan) == 24, "Review baseline counts")
 ids = [r["ID"] for r in reqs]
 check(len(set(ids)) == len(ids), "Duplicate requirement ID")
@@ -127,3 +128,16 @@ for exp in ["informativeTextContrast >= 7.0", "essentialNonTextContrast >= 3.0",
             "lineHeightFactor == 1.5", "paragraphFactor == 2.0", "letterEm == 0.12", "wordEm == 0.16"]:
     check(exp in text, exp)
 print("PASS | 171 leaf IDs | 24 verification cases | 26 directive rules | 10 profiles | 4 scale pairs")
+
+# Every annotation is read from the model, including its primary target.
+book = Catalogue()
+check(set(book.readings) == {f'D{i:02}' for i in range(1, 75)},
+      'Incomplete reading inventory')
+practices = {*range(1, 36), *range(41, 74), *range(81, 97)}
+check(set(book.practices) == {f'P{i:03}' for i in practices},
+      'Incomplete practice inventory')
+check(len(book.articles) == 6 and len(book.panels) == 27,
+      'Review article and panel coverage')
+check({r for r in ids if r.split('-')[1] in {'CAP','RFC','ADD','NUM','ABI','MAIL'}}
+      == set(book.owners), 'Incomplete article-specific coverage')
+print("PASS | 74 readings | 84 editorial practices | 6 articles | 27 briefs")

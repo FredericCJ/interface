@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # Interface system requirements
 
-**Pilot baseline of 20 December 2026** · OMG SysML 2.0 · KerML 1.0 · UTF-8
+**Authoring baseline of 20 December 2026** · OMG SysML 2.0 · KerML 1.0 · UTF-8
 
 The system of interest is Frédéric C. J. Ferragne’s entire engineering
 publication. Its pages, articles, technical figures, interactive examples,
@@ -26,6 +26,83 @@ provisions is mandatory.
 | [Verification plan](Verification.csv) | Select a procedure and its covered requirements. |
 | [Verification model](model/99_InterfaceVerification.sysml) | Inspect typed verification cases, method metadata and explicit `verify` relationships. |
 | [Validation record](Validation.md) | See the checks performed on the specification, their limits and tool version. |
+
+## Prepare an article or review a figure
+
+Run these commands from the checkout root. The guide works offline
+once the specification image has been built.
+
+```sh
+./scripts/interface guide --list
+./scripts/interface guide --topic computer-arithmetic --task compare
+./scripts/interface guide --article binary-adders --figure timing-diagram --theme dark
+./scripts/interface guide --article plain-text-rfcs --medium print --full
+./scripts/interface guide --practice P067
+./scripts/interface guide --source D71
+```
+
+The timing query starts with a check a reader can run. It then lists
+techniques for that trace, including P067 on the value at a transition.
+Follow its links to the readings. Inspect the locator and limits of a
+worked example before applying it. Use `--full` for the methods, IF
+statements, conditions, IV procedures and readings. Use `--json` for the
+complete structured report including matching panel IDs.
+
+Use `--list` for the vocabulary. Repeat `--topic` to add subjects.
+Repeat `--task` or `--feature` to select several tasks or representations.
+Proposals default to prose for a tutorial and the task of understanding.
+A family or kind selects a figure. An unclassified topic carries a review
+warning and retains general guidance. A proposed article about adders
+does not inherit the six obligations specific to `binary-adders`.
+
+For existing work, choose a slug and optionally a fragment without its
+leading hash. The article profile supplies subjects, forms and features.
+Each [figure brief](Figures.csv) contributes its own subjects, kind,
+family and tasks. The guide evaluates each panel separately before
+combining the results. A timing panel cannot acquire a subject from a
+different figure in the same article.
+
+Screen review starts in the light theme with scripts enabled. Request
+`--theme dark`, `--theme forced`, `--width narrow` or `--scripts off`
+to inspect another condition. Print and projection use static proofs.
+Select `--basis measurement` to include sampling advice for comparisons.
+An omitted audience or width leaves that specialisation out.
+
+### Authority and evidence
+
+The guide focuses attention. It cannot certify acceptance or waive any
+condition of IF-BASE. Review IF-ADVICE separately and record why an
+alternative serves the task. Practice entries describe editorial methods.
+Their related IDs are cross-references, including related work outside
+the current view. Their evidence links give examples and reasons to
+investigate. A value of `project` identifies an editorial judgement.
+
+The 74 readings cover 58 original entries, two separately cited extensions
+and fourteen additional sources. D59 distinguishes a later edition from
+D07. D60 distinguishes two demonstrations from the book in D45.
+The status applies to the cited material and edition. A verified passage
+does not establish the effectiveness of its proposed application. D49
+records a changed online resource. D61 states the scope of its abstract.
+When evidence is incomplete use `partial` or `unverified`. A practice
+cannot rely on an unverified reading.
+
+### Extend the model
+
+Keep each annotation in the layout of its neighbours. Use one quoted
+string per field. Continuation lines fold to spaces in the guide. The
+first related leaf is the SysML `about` target. Use space-separated IDs
+and vocabulary terms. A selector such as `kind=live|trace scripts=on`
+requires scripts and either kind of figure. A star selects all contexts.
+The guide reads this limited convention directly from the three SysML
+packages. The language processor checks the complete model.
+
+For a new technical figure, add one line to the brief register. Match
+the article slug, fragment and rendered kind. Use ` / ` to separate
+at least two rejected compositions and explain the trade-off. Review
+the choices in the [private proofs](../docs/docker.md#inspect-the-figures).
+Update the inventory expectations, review the model and refresh the
+manifest as described below. Check that a clean checkout can run both
+jobs without access to the cited works.
 
 ## Validate the specification
 
@@ -70,7 +147,7 @@ combined source.
 
 ## Maintain the baseline
 
-Open all 16 files in [model/](model/) together with the SysML 2.0 and
+Open all 19 files in [model/](model/) together with the SysML 2.0 and
 KerML 1.0 libraries. For sequential loading use ascending filenames.
 Each file declares a distinct top-level package.
 
@@ -111,6 +188,9 @@ and validator. It excludes itself, hidden files and Python bytecode caches.
 | [ComputingArticles](model/19_ComputingArticles.sysml) | Adders, number representation and programming data models | ADD, NUM, ABI |
 | [SenderGuide](model/20_SenderGuide.sysml) | Sender verification, DNS, transport, reputation and registration | MAIL |
 | [Pilot](model/21_Pilot.sysml) | Exposition, figure practice, reading and reproducibility | STORY, PLATE, READ, RUN |
+| [Authoring](model/22_Authoring.sysml) | Editorial dimensions, profiles and applicability | V, A, F |
+| [Reading](model/23_Reading.sysml) | Informative evidence by edition and locator | D01–D74 |
+| [Workshop](model/24_Workshop.sysml) | 84 review techniques for writing, figures and reading surfaces | P001–P035, P041–P073, P081–P096 |
 | [InterfaceBaseline](model/90_InterfaceBaseline.sysml) | Whole-system requirement assemblies | IF-BASE, IF-ADVICE |
 | [InterfaceVerification](model/99_InterfaceVerification.sysml) | Twenty-four planned cases covering every leaf | IV-* |
 

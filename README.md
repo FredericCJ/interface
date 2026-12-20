@@ -66,6 +66,10 @@ Use at least 1rem on screen and 8pt in print. Keep first-level scripts at
 70% of the surrounding type or larger. Check the separate backgrounds of
 interactive figures, selected values and highlighted lines in both themes.
 
+Use the [authoring guide](spec/README.md#prepare-an-article-or-review-a-figure)
+to plan a piece or review a figure. Run `./scripts/interface guide --list`
+to see the subjects, article slugs and figure IDs.
+
 Run `./scripts/interface test` in Docker. The browser suite reads
 [the display profiles](spec/Displays.csv) and exercises the built site.
 

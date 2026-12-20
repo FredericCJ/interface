@@ -82,6 +82,7 @@ case "${1:-help}" in
     compose up -d --build --wait --wait-timeout 120 dev
     echo 'Development  http://127.0.0.1:4326/interface/'
     ;;
+  guide) shift; exec ./spec/validate --guide "$@" ;;
   spec) specification ;;
   verify) build verified ;;
   test) specification; build verified ;;
@@ -98,7 +99,7 @@ case "${1:-help}" in
     ;;
   down) compose down --volumes ;;
   help|-h|--help)
-    echo 'Usage: ./scripts/interface dev|spec|verify|test|preview|compare|down'
+    echo 'Usage: ./scripts/interface dev|spec|guide [options]|verify|test|preview|compare|down'
     ;;
   *) echo 'Unknown command. Try ./scripts/interface --help' >&2; exit 2 ;;
 esac
