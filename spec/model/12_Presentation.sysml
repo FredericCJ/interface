@@ -125,28 +125,32 @@ package Presentation {
 
         requirement <'IF-COL-01'> foundation : BlogRequirement {
             doc /*
-             * The authored palette shall use a black-and-white foundation with a limited set of
-             * strong, clearly distinguishable functional colours.
+             * The publication shall pair warm off-white paper and dark ink
+             * with a complementary dark theme and distinguishable functional
+             * colours.
              */
-            attribute :>> sourceRefs = "P1";
+            attribute :>> sourceRefs = "P1 U11 DAAS-C";
             require constraint {
                 doc /*
-                 * The visual structure is legible in black and white. Additional colours serve
-                 * specific information or actions.
+                 * Select foregrounds for each actual surface. Keep the reading
+                 * ground quiet and allow vivid subject colours in editorial
+                 * illustrations.
                  */
             }
         }
 
         requirement <'IF-COL-02'> paletteExclusions : BlogRequirement {
             doc /*
-             * Authors shall exclude pastel palettes, dull or deliberately muted chromatic
-             * styling, washed-out accents and faint informative marks or text.
+             * Technical figures shall reserve their strongest contrast for the
+             * focal evidence while keeping all essential context and labels
+             * legible.
              */
-            attribute :>> sourceRefs = "P1 P3";
+            attribute :>> sourceRefs = "P1 P3 U11 DAAS-C";
             require constraint {
                 doc /*
-                 * Palette review examines the actual rendering and its surroundings without
-                 * inventing a numeric saturation threshold.
+                 * Use tone, position, pattern and words to support colour.
+                 * Check adjacent rendered pairs in both themes, including
+                 * focus, changes and selected states.
                  */
             }
         }

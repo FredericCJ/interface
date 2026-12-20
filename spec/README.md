@@ -5,14 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 # Interface system requirements
 
-**Baseline of 13 December 2026** · OMG SysML 2.0 · KerML 1.0 · UTF-8
+**Pilot baseline of 20 December 2026** · OMG SysML 2.0 · KerML 1.0 · UTF-8
 
 The system of interest is Frédéric C. J. Ferragne’s entire engineering
 publication. Its pages, articles, technical figures, interactive examples,
 publication source and delivery obligations share one system subject.
 
 **Start with [the baseline](model/90_InterfaceBaseline.sysml).** It assembles
-19 mandatory groups under `InterfaceBaseline::mandatory`. A separate group
+23 mandatory groups under `InterfaceBaseline::mandatory`. A separate group
 under `InterfaceBaseline::recommendations` preserves the advisory status of
 six design practices. The rule requiring a reason for departures from SHOULD
 provisions is mandatory.
@@ -20,7 +20,7 @@ provisions is mandatory.
 | Contents | How to use them |
 | --- | --- |
 | [System](model/01_InterfaceSystem.sysml) | Find `part def Interface` and its sole whole-blog usage, `InterfaceSystem::blog`. |
-| [Requirements register](Requirements.csv) | Filter all 151 leaf requirements by ID, level, subject area, source or planned verification. |
+| [Requirements register](Requirements.csv) | Filter all 171 leaf requirements by ID, level, subject area, source or planned verification. |
 | [Display matrix](Displays.csv) | Inspect the ten screen allocations, operating-system scales, exact CSS viewports and four comparison pairs. |
 | [Source index](Sources.md) | Trace requests and directive clauses to requirement IDs. Review interpretations, guidance and OMG references. |
 | [Verification plan](Verification.csv) | Select a procedure and its covered requirements. |
@@ -41,7 +41,7 @@ The first command verifies the [checksums](SHA256SUMS), audits the review
 indexes and validates the model twice. The second exercises the validator
 on valid and deliberately broken examples in temporary directories.
 GitHub Actions runs both commands before deployment. Passing them leaves
-the 20 site verification cases open. Each case requires its own evidence.
+the 24 site verification cases open. Each case requires its own evidence.
 
 | Command | Use |
 | --- | --- |
@@ -70,7 +70,7 @@ combined source.
 
 ## Maintain the baseline
 
-Open all 15 files in [model/](model/) together with the SysML 2.0 and
+Open all 16 files in [model/](model/) together with the SysML 2.0 and
 KerML 1.0 libraries. For sequential loading use ascending filenames.
 Each file declares a distinct top-level package.
 
@@ -110,8 +110,9 @@ and validator. It excludes itself, hidden files and Python bytecode caches.
 | [ShortArticles](model/18_ShortArticles.sysml) | Storage units and plain-text RFCs | CAP, RFC |
 | [ComputingArticles](model/19_ComputingArticles.sysml) | Adders, number representation and programming data models | ADD, NUM, ABI |
 | [SenderGuide](model/20_SenderGuide.sysml) | Sender verification, DNS, transport, reputation and registration | MAIL |
+| [Pilot](model/21_Pilot.sysml) | Exposition, figure practice, reading and reproducibility | STORY, PLATE, READ, RUN |
 | [InterfaceBaseline](model/90_InterfaceBaseline.sysml) | Whole-system requirement assemblies | IF-BASE, IF-ADVICE |
-| [InterfaceVerification](model/99_InterfaceVerification.sysml) | Twenty planned cases covering every leaf | IV-* |
+| [InterfaceVerification](model/99_InterfaceVerification.sysml) | Twenty-four planned cases covering every leaf | IV-* |
 
 ## Read a requirement
 
@@ -123,7 +124,7 @@ addressed by `IV-CON`.
 
 A group’s subject is the blog. Its nested requirements inherit the subject
 binding according to SysML 2.0 clause 7.21.2. An explicit assignment binds
-both root usages to the same `blog` part. The 145 mandatory and six advisory
+both root usages to the same `blog` part. The 165 mandatory and six advisory
 leaf usages each have an ID, documentation, a source reference and at least
 one required constraint. The group and root usages are excluded from the leaf
 count.

@@ -538,4 +538,101 @@ package InterfaceVerification {
     verification <'IV-MAIL'> checkSenderInvestigation : CheckSenderInvestigation {
         subject candidate : Interface = blog;
     }
+
+    verification def CheckExposition {
+        doc /*
+         * Read each opening and conclusion together. Reproduce the example,
+         * check the cited edition and assumptions, and trace each new term to
+         * its explanation. Review the same lesson with scripting disabled.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.exposition.readerQuestion;
+            verify InterfaceBaseline::mandatory.exposition.authorVoice;
+            verify InterfaceBaseline::mandatory.exposition.reasoning;
+            verify InterfaceBaseline::mandatory.exposition.authority;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::inspect;
+        }
+    }
+
+    verification <'IV-STORY'> checkExposition : CheckExposition {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckFigurePractice {
+        doc /*
+         * For each figure compare alternative sketches and record the first
+         * intended reading. Inspect the delivered screen and print proof
+         * before consulting the caption. Try the task with that caption
+         * covered. Match every mark, number and state to its source, including
+         * boundary values and controls without scripts. Report misleading
+         * inferences, collisions and exceptions.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.figurePractice.readerTask;
+            verify InterfaceBaseline::mandatory.figurePractice.attention;
+            verify InterfaceBaseline::mandatory.figurePractice.scales;
+            verify InterfaceBaseline::mandatory.figurePractice.routing;
+            verify InterfaceBaseline::mandatory.figurePractice.reproduction;
+            verify InterfaceBaseline::mandatory.figurePractice.canonicalData;
+            verify InterfaceBaseline::mandatory.figurePractice.manipulation;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::analyze;
+        }
+    }
+
+    verification <'IV-PLATE'> checkFigurePractice : CheckFigurePractice {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckReadingExperience {
+        doc /*
+         * Inspect every route, both themes and both catalogue views. Follow
+         * saved fragments and exercise links, use the keyboard and a touch
+         * viewport, and compare actual typography and emphasis with the same
+         * task under zoom, grayscale, blocked scripts and print.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.readingExperience.frontPage;
+            verify InterfaceBaseline::mandatory.readingExperience.readingColumn;
+            verify InterfaceBaseline::mandatory.readingExperience.notation;
+            verify InterfaceBaseline::mandatory.readingExperience.actions;
+            verify InterfaceBaseline::mandatory.readingExperience.continuity;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::test;
+        }
+    }
+
+    verification <'IV-READ'> checkReadingExperience : CheckReadingExperience {
+        subject candidate : Interface = blog;
+    }
+
+    verification def CheckLocalDelivery {
+        doc /*
+         * Build from a clean checkout using Docker. Run the same container
+         * commands used in Actions and inspect the exported files and served
+         * Pages base. Start separate reference and candidate previews,
+         * exercise them and verify the publication guard.
+         */
+        subject candidate : Interface;
+        objective {
+            verify InterfaceBaseline::mandatory.localDelivery.repository;
+            verify InterfaceBaseline::mandatory.localDelivery.parity;
+            verify InterfaceBaseline::mandatory.localDelivery.preview;
+            verify InterfaceBaseline::mandatory.localDelivery.review;
+        }
+        metadata VerificationMethod {
+            kind = VerificationMethodKind::test;
+        }
+    }
+
+    verification <'IV-RUN'> checkLocalDelivery : CheckLocalDelivery {
+        subject candidate : Interface = blog;
+    }
 }

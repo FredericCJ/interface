@@ -31,8 +31,8 @@ text = "\n".join(model.values())
 reqs = rows("Requirements.csv")
 plan = rows("Verification.csv")
 sources = read("Sources.md")
-check(len(model) == 15, "Unexpected model file count")
-check(len(reqs) == 151 and len(plan) == 20, "Review baseline counts")
+check(len(model) == 16, "Unexpected model file count")
+check(len(reqs) == 171 and len(plan) == 24, "Review baseline counts")
 ids = [r["ID"] for r in reqs]
 check(len(set(ids)) == len(ids), "Duplicate requirement ID")
 check(Counter(re.findall(r"requirement <'(IF-[A-Z]+-\d+)'>", text)) == Counter(ids),
@@ -41,7 +41,7 @@ check(Counter(re.findall(r"verify ([\w:.]+);", text)) ==
       Counter(r["Qualified usage"] for r in reqs), "Verification coverage")
 check(Counter(i for v in plan for i in v["Requirements"].split()) == Counter(ids),
       "Verification plan coverage")
-check(Counter(r["Level"] for r in reqs) == {"Mandatory": 145, "Advisory": 6}, "Levels")
+check(Counter(r["Level"] for r in reqs) == {"Mandatory": 165, "Advisory": 6}, "Levels")
 seen = set()
 for r in reqs:
     leaf = r["Qualified usage"].split(".")[-1]
@@ -54,6 +54,11 @@ for r in reqs:
     doc = re.search(r"doc /\*(.*?)\*/", block, re.S).group(1)
     statement = " ".join(re.sub(r"\n *\* ?", " ", doc).split())
     check(r["Requirement"] == statement, "Requirement text " + r["ID"])
+    if re.match(r"IF-(STORY|PLATE|READ|RUN)-", r["ID"]):
+        condition = block.split("require constraint {")[1].split("doc /*")[1]
+        condition = re.sub(r"\n *\* ?", " ", condition.split("*/")[0])
+        check(" ".join(condition.split()) == r["Required condition"],
+              "Pilot acceptance " + r["ID"])
     mode = "mandatory" if r["Level"] == "Mandatory" else "recommendations"
     check(r["Qualified usage"].startswith("InterfaceBaseline::" + mode + "."), r["ID"])
     for key in r["Source keys"].split():
@@ -75,9 +80,11 @@ rules = {key for key in seen if re.fullmatch(r"[PCSTGAV]\d+", key)}
 check(rules == expected_rules, "Visual directive coverage")
 check({"D-SCOPE", "D-OBJ", "D-MODE"} <= seen, "Visual design scope")
 references = re.findall(r"metadata <(R\d+)> \w+ : DesignReference", text)
-check(Counter(references) == Counter(f"R{i:02d}" for i in range(1, 25)),
+check(Counter(references) == Counter(f"R{i:02d}" for i in range(1, 31)),
       "Design reference coverage")
-check({f"U{i:02d}" for i in range(1, 11)} <= seen, "Author request coverage")
+check({f"U{i:02d}" for i in range(1, 13)} <= seen, "Author request coverage")
+
+check({"DAAS-" + key for key in "MCFLSV"} <= seen, "Course coverage")
 
 # Independent transcription of the supplied configurations, including CSS rounding.
 expected = {
@@ -119,4 +126,4 @@ for exp in ["informativeTextContrast >= 7.0", "essentialNonTextContrast >= 3.0",
             "reflowTestWidthCssPx == 320", "textResizeTestPercent == 200",
             "lineHeightFactor == 1.5", "paragraphFactor == 2.0", "letterEm == 0.12", "wordEm == 0.16"]:
     check(exp in text, exp)
-print("PASS | 151 leaf IDs | 20 verification cases | 26 directive rules | 10 profiles | 4 scale pairs")
+print("PASS | 171 leaf IDs | 24 verification cases | 26 directive rules | 10 profiles | 4 scale pairs")
