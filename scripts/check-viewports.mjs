@@ -12,6 +12,8 @@ import { checkMail } from './check-mail.mjs';
 import { checkNumbers } from './check-numbers.mjs';
 import { checkNavigation } from './check-navigation.mjs';
 import { measurePlates } from './check-plates.mjs';
+import { measureFigures } from './check-figure-briefs.mjs';
+import { readBriefs } from './figure-briefs.mjs';
 import { measureContrast } from './check-contrast.mjs';
 import { checkGeometry, measureGeometry } from './check-geometry.mjs';
 import { measureLayout } from './measure-layout.mjs';
@@ -49,6 +51,16 @@ const baseline = new Map();
 const contrasts = new Map();
 const failures = [];
 const frames = [];
+const briefs = readBriefs();
+const totals = { figures: 0, labels: 0, wires: 0, samples: 0 };
+
+async function checkBriefs(page, route, where) {
+  const group = briefs.filter(b => route === 'articles/' + b.article + '/');
+  if (!group.length) return;
+  const { counts, problems } = await page.evaluate(measureFigures, group);
+  for (const key of Object.keys(totals)) totals[key] += counts[key];
+  failures.push(...problems.map(issue => where + ' IV-PLATE ' + issue));
+}
 
 // Give ResizeObserver a layout cycle to replace overlong MathML with the
 // equivalent wrapped factors when a font, size or spacing override changes.
@@ -325,6 +337,7 @@ async function review(browser, base, display, theme) {
       const paired = !!(display.reference || references.has(id));
       const result = await page.evaluate(measureLayout, { paired });
       const plates = await page.evaluate(measurePlates);
+      await checkBriefs(page, route, where);
       if (route.includes('binary-adders')) {
         assert.ok(plates.labels && plates.scripts, where + ' missing samples');
       }
@@ -347,6 +360,7 @@ async function review(browser, base, display, theme) {
         const style = await page.addStyleTag({ content: spacing });
         await page.evaluate(settleLayout, !plain);
         const spaced = await page.evaluate(measureLayout, { spaced: true });
+        await checkBriefs(page, route, where + ' spacing');
         for (const problem of spaced.problems) {
           failures.push(where + ' spacing ' + problem);
         }
@@ -399,12 +413,17 @@ async function review(browser, base, display, theme) {
         assert.match(await result.innerText(), /^0 bytes/);
         await page.locator('.multiply input').check();
         assert.match(await result.innerText(), /4,294,967,296/);
+        await page.locator('#structure-layout')
+          .getByRole('button', { name: 'id last' }).press('Enter');
+        await check('id last');
       }
       if (route === 'articles/a-number-in-bits/') {
         const bit = page.locator('.integers [data-place="0"]');
         await bit.press('Space');
         assert.equal(await bit.getAttribute('aria-pressed'), 'true');
         await check('changed bit');
+        await page.locator('#word-inspector [data-width]').selectOption('64');
+        await check('binary64');
       }
       if (route === 'articles/binary-adders/') {
         await page.locator('.timing input[type=range]').press('ArrowLeft');
@@ -415,6 +434,8 @@ async function review(browser, base, display, theme) {
         await page.locator('.timing [data-result]').filter({ hasText: 't = 7' })
           .waitFor();
         await check('timing cursor');
+        await page.locator('.timing .input-bar select').selectOption('1');
+        await check('second timing operand');
       }
     }
     const contents = page.locator('.contents > details:not([open]) > summary');
@@ -465,6 +486,7 @@ async function checkPrint(browser, base) {
   for (const route of routes) {
     await page.goto(base + route);
     await page.evaluate(() => document.fonts.ready);
+    await checkBriefs(page, route, route + ' print');
     assert.deepEqual((await page.evaluate(measurePlates)).problems, [],
       route + ' print labels');
     const figures = await page.evaluate(() => {
@@ -544,6 +566,7 @@ try {
   await review(browser, base, { viewport: enlarged, screen: enlarged,
     id: '200% text', scale: 1, enlarge: true, view: 'IF-QA-04' }, 'light');
   await checkGeometry(browser, base, displays, routes, frames);
+  console.log('IV-PLATE', briefs.length, 'briefs, rendered observations', totals);
   for (const p of contrasts.values()) {
     console.log('IV-CON', p.kind, p.foreground, 'on', p.background,
       p.ratio, p.where, p.location);

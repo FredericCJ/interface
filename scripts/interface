@@ -39,7 +39,10 @@ build() (
 
   compose run --build --name "$job" --no-deps -T runner sh -ec '
     tar -xf -
-    if [ "$1" = verified ]; then
+    if [ "$1" = proofs ]; then
+      npm run build
+      node scripts/figure-proofs.mjs
+    elif [ "$1" = verified ]; then
       export INTERFACE_TRACKED=.tracked
       npm run verify
       npm run test:viewports
@@ -47,6 +50,16 @@ build() (
       npm run build
     fi
   ' sh "$target" < "$stage/files.tar"
+
+  if [[ $target == proofs ]]; then
+    mkdir -p .codex/notes
+    local directory
+    directory=$(mktemp -d .codex/notes/proofs-XXXXXXXX)
+    docker cp "$job:/workspace/proofs/." "$directory"
+    test -s "$directory/index.html"
+    echo "Review sheets  $PWD/$directory/index.html"
+    exit
+  fi
 
   # Extract only the output of a successful run. Never package an old build.
   docker cp "$job:/workspace/dist" "$stage/site"
@@ -83,6 +96,7 @@ case "${1:-help}" in
     echo 'Development  http://127.0.0.1:4326/interface/'
     ;;
   guide) shift; exec ./spec/validate --guide "$@" ;;
+  proofs) build proofs ;;
   spec) specification ;;
   verify) build verified ;;
   test) specification; build verified ;;
@@ -99,7 +113,7 @@ case "${1:-help}" in
     ;;
   down) compose down --volumes ;;
   help|-h|--help)
-    echo 'Usage: ./scripts/interface dev|spec|guide [options]|verify|test|preview|compare|down'
+    echo 'Usage: ./scripts/interface dev|spec|guide [options]|proofs|verify|test|preview|compare|down'
     ;;
   *) echo 'Unknown command. Try ./scripts/interface --help' >&2; exit 2 ;;
 esac
