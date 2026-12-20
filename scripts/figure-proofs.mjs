@@ -10,7 +10,8 @@ import { readBriefs } from './figure-briefs.mjs';
 
 const groups = Object.groupBy(readBriefs(), brief => brief.article);
 const views = [
-  ['none', 'Screen'],
+  ['none', '1920 px'],
+  ['narrow', '1280 px'],
   ['achromatopsia', 'Grayscale'],
   ['protanopia', 'Protanopia'],
   ['deuteranopia', 'Deuteranopia'],
@@ -19,7 +20,8 @@ const views = [
   ['print', 'Print'],
 ];
 const articles = [];
-const desktop = { width: 1280, height: 1260 };
+const desktop = { width: 1920, height: 900 };
+const narrow = { width: 1280, height: 1260 };
 const phone = { width: 320, height: 780 };
 const paper = { width: 665, height: 1009 };
 
@@ -103,7 +105,8 @@ async function photograph(page, items, boxes, variant, label) {
 async function render(browser, url, slug, items, viewport, theme, plain) {
   const page = await browser.newPage({
     viewport, colorScheme: theme, reducedMotion: 'reduce',
-    screen: viewport === desktop ? { width: 1280, height: 1440 } : viewport,
+    screen: viewport === desktop ? { width: 1920, height: 1080 }
+      : viewport === narrow ? { width: 1280, height: 1440 } : viewport,
     javaScriptEnabled: !plain,
   });
   const errors = [];
@@ -147,10 +150,13 @@ async function render(browser, url, slug, items, viewport, theme, plain) {
     } else if (viewport === phone) {
       await photograph(page, items, boxes, plain ? 'fallback' : 'enhanced',
         plain ? 'Scripts blocked' : 'Scripts enabled');
+    } else if (viewport === narrow) {
+      await photograph(page, items, boxes, 'narrow-' + theme,
+        theme === 'light' ? 'Light' : 'Dark');
     } else {
       const cdp = await page.context().newCDPSession(page);
       for (const [mode] of views) {
-        if (mode === 'phone' || mode === 'print') continue;
+        if (['narrow', 'phone', 'print'].includes(mode)) continue;
         await cdp.send('Emulation.setEmulatedVisionDeficiency', { type: mode });
         await page.evaluate(() => new Promise(done =>
           requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -188,6 +194,9 @@ function picture({ src, label, width, height, top, bottom }, name) {
 function panel(item, canonical) {
   const { shots, name, article, figure } = item;
   const key = article + '--' + figure;
+  const link = item.provenance === 'proposed'
+    ? `<a href="${canonical}" rel="noreferrer">Published article</a>`
+    : `<a href="${canonical}#${figure}" rel="noreferrer">Published figure</a>`;
   const buttons = views.map(([mode, title], i) =>
     `<label><input type="radio" name="${key}" value="${mode}"
      ${i ? '' : 'checked'}>${title}</label>`).join('\n');
@@ -201,7 +210,7 @@ function panel(item, canonical) {
     <h3>${esc(name)}</h3>
     <div class="links">
       <a href="#index">Index</a>
-      <a href="${canonical}#${figure}" rel="noreferrer">Published figure</a>
+      ${link}
       <a href="${article}/article.pdf">Paged A4 proof</a>
     </div>
     <fieldset><legend>Compare</legend>${buttons}
@@ -210,9 +219,17 @@ function panel(item, canonical) {
     ${pairs}
     <details>
       <summary>Check the intended reading</summary>
-      <p>${esc(item.claim)}</p>
-      <p><strong>Possible misreading</strong> · ${esc(item.risk)}</p>
-      <p><strong>Review</strong> · ${esc(item.check)}</p>
+      <p>${esc(item.question)}</p>
+      ${[
+        ['Initial reference', item.reference], ['Reader action', item.action],
+        ['Expected observation', item.claim], ['Possible misreading', item.risk],
+        ['Source', item.source], ['Data', item.data],
+        ['Omissions', item.omissions], ['Encoding', item.encodings],
+        ['Alternatives', item.alternatives], ['Rationale', item.rationale],
+        ['Design record', item.provenance], ['Fallback', item.fallback],
+        ['Review', item.check],
+      ].map(([label, value]) =>
+        `<p><strong>${label}</strong> · ${esc(value)}</p>`).join('')}
     </details>
   </section>`;
 }
@@ -282,8 +299,8 @@ function sheet() {
   <p>Captions start covered. Can you explain the result from the marks
     alone? Uncover the captions and compare your reading with the brief.
     Full-size images, published figures and PDFs show the captions.</p>
-  <p>Initial states at 1280 × 1260 CSS px in Chromium.
-    Grayscale and colour vision modes use Chromium simulations.
+  <p>Initial states at 1920 × 900 and 1280 × 1260 CSS px in Chromium.
+    Grayscale and colour vision modes use simulations at 1920 px.
     The 320 px view compares scripts enabled and blocked in light mode.
     Use the A4 PDFs to inspect page breaks.</p>
   <nav aria-label="Figures">${nav}</nav>
@@ -317,6 +334,8 @@ try {
     });
     articles.push(article);
     await capture(desktop, 'dark');
+    await capture(narrow);
+    await capture(narrow, 'dark');
     await capture(phone);
     await capture(phone, 'light', true);
     await capture(paper);

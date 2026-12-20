@@ -48,17 +48,17 @@ index printed by the command. Each run creates a fresh directory under
 caption covered. Write down the first comparison you see. Reveal the
 caption and the brief, then check whether the panel supports that reading.
 
-Compare the two themes, simulated colour vision, narrow layout, static
-fallback and print. Check the A4 document for page breaks. Full images,
-links to published panels and PDFs show the captions. The sheets capture
-initial states. Exercise controls separately in the running site.
+Compare the two themes at 1920 × 900 and 1280 × 1260 CSS pixels. Check
+the simulated colour vision views at 1920 px, then compare the initial
+example with its script-free fallback at 320 px. Check the A4 document
+for page breaks. Full images and PDFs show the captions. Exercise
+controls separately in the running site.
 
-The site tests check every brief against the generated article and probe
+The site tests match each section and figure brief to the generated
+article, check word boundaries in captions and results, then probe
 rendered text, circuit paths, timing and field widths in Chromium.
-The text checks recognise four precise joins present in the baseline.
-New symptoms and repeated occurrences fail. Remove the relevant entry
-from the test when a repair lands. Record an editorial assessment of
-legibility and explanation separately from the measurements.
+Record an editorial assessment of legibility and explanation separately
+from the measurements.
 
 ## Verify a change
 
