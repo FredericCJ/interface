@@ -56,7 +56,7 @@ const navigation = [
       } catch {}
     </script>
   </head>
-  <body id="top">
+  <body id="top" class:list={{ article: published }}>
     <a class="skip" href="#main">Skip to content</a>
     <header class="mast">
       <div class="wrap bar">
@@ -64,24 +64,31 @@ const navigation = [
           <img src={url('mark.svg')} alt="" width="48" height="48" />
           {title && <span>Interface</span>}
         </a>
-        <nav aria-label="Main">
-          {navigation.map(([label, path]) => (
-            <a href={url(path)}
-              aria-current={section === label ? (published ? 'true' : 'page') : undefined}
-            >{label}</a>
-          ))}
-        </nav>
-        <div class="utilities">
-          <a class="rss" href={url('rss.xml')} aria-label="RSS feed">
-            <Icon name="rss" size={20} /><span>RSS</span>
-          </a>
-          <button hidden id="find" aria-label="Search articles" aria-haspopup="dialog"
-            title="Search articles"><Icon name="search" size={20} /><span>Search</span></button>
-          <button hidden id="theme" aria-label="Dark mode" title="Dark mode">
-            <span class="when-light"><Icon name="moon" /></span>
-            <span class="when-dark"><Icon name="sun" /></span>
-          </button>
-        </div>
+        <details id="menu">
+          <summary>Menu</summary>
+          <div class="site-links">
+            <nav aria-label="Main">
+              {navigation.map(([label, path]) => (
+                <a href={url(path)}
+                  aria-current={section === label ? (published ? 'true' : 'page') : undefined}
+                >{label}</a>
+              ))}
+            </nav>
+            <div class="utilities">
+              <a class="rss" href={url('rss.xml')} aria-label="RSS feed">
+                <Icon name="rss" size={20} /><span>RSS</span>
+              </a>
+              <button hidden id="theme" aria-label="Dark mode" title="Dark mode">
+                <span class="when-light"><Icon name="moon" /></span>
+                <span class="when-dark"><Icon name="sun" /></span>
+              </button>
+            </div>
+          </div>
+        </details>
+        <button hidden id="find" aria-label="Search articles"
+          aria-haspopup="dialog" title="Search articles">
+          <Icon name="search" size={20} /><span>Search</span>
+        </button>
       </div>
     </header>
     <main class="wrap" id="main" tabindex="-1">
@@ -128,6 +135,27 @@ const navigation = [
         catch { /* Reading never depends on persistent storage. */ }
       };
 
+      const menu = document.querySelector<HTMLDetailsElement>('#menu')!;
+      const summary = menu.querySelector('summary')!;
+      const compact = () => getComputedStyle(summary).display !== 'none';
+      let small = compact();
+      menu.open = !small;
+      new ResizeObserver(() => {
+        if (small === compact()) return;
+        small = !small;
+        // Leave the group open across a resize while it contains focus.
+        menu.open = !small || menu.contains(document.activeElement);
+        if (!small && document.activeElement === summary) {
+          menu.querySelector('a')!.focus();
+        }
+      }).observe(document.body);
+      menu.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && small && menu.open) {
+          event.preventDefault();
+          menu.open = false;
+          summary.focus();
+        }
+      });
       const find = document.querySelector<HTMLButtonElement>('#find')!;
       const dialog = document.querySelector<HTMLDialogElement>('#search')!;
       const input = document.querySelector<HTMLInputElement>('#query')!;
@@ -146,7 +174,12 @@ const navigation = [
       }
       dialog.addEventListener('close', () => find.focus());
       find.hidden = false;
-      find.onclick = () => { search(); dialog.showModal(); input.select(); };
+      find.onclick = () => {
+        if (small) menu.open = false;
+        search();
+        dialog.showModal();
+        input.select();
+      };
       input.addEventListener('input', search);
       input.addEventListener('keydown', event => {
         if (event.key === 'Escape') {

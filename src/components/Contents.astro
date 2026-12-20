@@ -26,10 +26,12 @@ const chapters = Astro.props.headings.filter(h => h.depth === 2);
     const sections = links.map(link =>
       document.getElementById(decodeURIComponent(link.hash.slice(1))));
     let previous = -1;
-    let wide = false;
+    let wide: boolean | undefined;
     const fit = () => {
       const side = getComputedStyle(nav).position === 'sticky';
-      if (wide !== side) details.open = wide = side;
+      if (wide === side) return;
+      wide = side;
+      details.open = side || details.contains(document.activeElement);
     };
     fit();
     new ResizeObserver(fit).observe(document.body);
@@ -74,6 +76,7 @@ const chapters = Astro.props.headings.filter(h => h.depth === 2);
   ol { list-style: none; padding: 0; margin: .55rem 0; }
   a {
     display: flex;
+    min-block-size: 44px;
     align-items: baseline;
     padding-block: .48rem;
     gap: .75rem;
@@ -106,7 +109,7 @@ const chapters = Astro.props.headings.filter(h => h.depth === 2);
   @container page (width < 52rem) {
     .contents { border-bottom: 1px solid; margin-bottom: 1.25rem; }
     ol { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); }
-    a { min-block-size: 44px; }
+
   }
   @media print { .contents { display: none; } }
 </style>

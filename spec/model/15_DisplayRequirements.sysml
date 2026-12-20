@@ -17,9 +17,12 @@ package DisplayRequirements {
             attribute :>> sourceRefs = "U07 S3 T2";
             require constraint {
                 doc /*
-                 * The outer layout spans the usable viewport. Internal columns, margins and
-                 * gutters may control the reading measure. Extra-wide unallocated side bands or
-                 * clipping do not constitute use of the width.
+                 * The outer layout spans the usable CSS viewport. Header, main
+                 * and footer content share a centred inner frame on each page.
+                 * When the frame reaches its defined maximum, equal additional
+                 * inline margins absorb further width. Prose and figures keep
+                 * their own maximum measures. No essential content or control
+                 * is clipped, hidden or displaced outside the usable area.
                  */
             }
         }

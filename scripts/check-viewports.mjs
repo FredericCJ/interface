@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { preview } from 'astro';
 import { chromium } from 'playwright-core';
+import { checkNavigation } from './check-navigation.mjs';
 import { measureContrast } from './check-contrast.mjs';
+import { checkGeometry, measureGeometry } from './check-geometry.mjs';
 import { measureLayout } from './measure-layout.mjs';
 
 const displays = readFileSync('spec/Displays.csv', 'utf8').trim()
@@ -42,6 +44,7 @@ const spacing = `
 const baseline = new Map();
 const contrasts = new Map();
 const failures = [];
+const frames = [];
 
 // Give ResizeObserver a layout cycle to replace overlong MathML with the
 // equivalent wrapped factors when a font, size or spacing override changes.
@@ -273,7 +276,11 @@ async function review(browser, base, display, theme) {
     const response = await page.goto(base + route);
     assert.ok(response.ok(), route + ' HTTP ' + response.status());
     if (theme === 'dark' && route === routes[0]) {
+      const menu = page.locator('#menu > summary');
+      const narrow = await menu.isVisible();
+      if (narrow) await menu.press('Space');
       await page.locator('#theme').press('Enter');
+      if (narrow) await page.keyboard.press('Escape');
     }
     if (!plain) {
       const dark = await page.locator('#theme').getAttribute('aria-pressed');
@@ -325,6 +332,10 @@ async function review(browser, base, display, theme) {
       }
     }
     await check('initial');
+    if (displays.includes(display)) {
+      const reading = await page.evaluate(measureGeometry);
+      frames.push({ id, theme, route, ...reading });
+    }
     if (!route && !enlarge) await storyTargets(page);
     if (!route) {
       assert.equal(await page.locator('#stories.grid').count(), 1,
@@ -469,6 +480,7 @@ let server;
 try {
   server = await preview({ server: { host: '127.0.0.1' }, logLevel: 'silent' });
   const base = 'http://127.0.0.1:' + server.port + '/interface/';
+  await checkNavigation(browser, base);
   await checkPrint(browser, base);
   const narrow = { width: 320, height: 780 };
   const reflow = { id: 'reflow', viewport: narrow, screen: narrow,
@@ -486,6 +498,7 @@ try {
   const enlarged = { width: 1280, height: 900 };
   await review(browser, base, { viewport: enlarged, screen: enlarged,
     id: '200% text', scale: 1, enlarge: true, view: 'IF-QA-04' }, 'light');
+  await checkGeometry(browser, base, displays, routes, frames);
   for (const p of contrasts.values()) {
     console.log('IV-CON', p.kind, p.foreground, 'on', p.background,
       p.ratio, p.where, p.location);
