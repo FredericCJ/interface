@@ -13,7 +13,10 @@ const output = readdirSync('dist', { recursive: true });
 const pages = output.filter(file => file.endsWith('.html'));
 
 test('all tracked sources have SPDX headers and LICENSE is verbatim', () => {
-  const paths = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' });
+  const paths = process.env.INTERFACE_TRACKED
+    ? read(process.env.INTERFACE_TRACKED)
+    : execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' });
+  assert.ok(paths.split('\0').includes('LICENSE'), 'Missing source inventory');
   for (const file of paths.split('\0').filter(Boolean)) {
     const header = read(file).split('\n').slice(0, 10).join('\n');
     if (file === 'LICENSE') {

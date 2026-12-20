@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+# SPDX-License-Identifier: AGPL-3.0-only
+
+name: interface-pilot
+
+x-tools: &tools
+  build: ${INTERFACE_CONTEXT:-.}
+  init: true
+  shm_size: 1gb
+
+x-static: &static
+  image: nginx:stable-alpine
+  user: nginx
+  entrypoint: [nginx, -g, "daemon off;"]
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  healthcheck:
+    test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/interface/"]
+    interval: 5s
+    timeout: 3s
+    retries: 6
+    start_period: 2s
+
+services:
+  dev:
+    <<: *tools
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "4326"]
+    ports: ["127.0.0.1:4326:4326"]
+    volumes:
+      - ./src:/workspace/src:ro
+      - ./public:/workspace/public:ro
+      - ./astro.config.mjs:/workspace/astro.config.mjs:ro
+      - ./tsconfig.json:/workspace/tsconfig.json:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:4326/interface/')
+          .then(r => process.exit(r.ok ? 0 : 1))
+          .catch(() => process.exit(1))
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+  runner:
+    <<: *tools
+    network_mode: none
+    profiles: [test]
+  preview:
+    <<: *static
+    ports: ["127.0.0.1:4325:8080"]
+    volumes:
+      - ./scripts/preview.conf:/etc/nginx/nginx.conf:ro
+      - ./dist/pilot:/site/interface:ro
+  baseline:
+    <<: *static
+    ports: ["127.0.0.1:4324:8080"]
+    volumes:
+      - ./scripts/preview.conf:/etc/nginx/nginx.conf:ro
+      - ./dist/baseline:/site/interface:ro

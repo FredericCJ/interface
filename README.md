@@ -14,6 +14,8 @@ through its history, specification and implementation.
 
 The [SysML v2 specification](spec/README.md) describes the publication’s
 requirements, their sources and how to verify them.
+See the [Docker guide](docs/docker.md) for side-by-side local previews
+and the verification commands shared with GitHub Actions.
 
 The site and original articles are licensed under the
 [GNU Affero General Public License, version 3 only](LICENSE).
