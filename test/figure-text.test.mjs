@@ -9,14 +9,6 @@ import { visit } from 'unist-util-visit';
 
 // IV-STORY, IV-PLATE. CSS margins can hide missing word boundaries when
 // captions are copied. A script can also replace a broken initial result.
-// Each known join on the reference site is allowed once, at its own address.
-const existing = new Set([
-  'binary-adders#carry-behaviours caption 03Only',
-  'binary-adders#timing-diagram caption 05How',
-  'binary-adders#adder-exercise caption 06Make',
-  'a-number-in-bits#four-bit-subtractor result gives1110',
-]);
-
 function text(node) {
   if (node.type === 'text') return node.value;
   if (node.type !== 'element' || node.properties.hidden) return '';
@@ -28,14 +20,12 @@ function text(node) {
 }
 
 function regressions(article, html) {
-  const remaining = new Set(existing);
   const issues = [];
   visit(fromHtml(html), { type: 'element', tagName: 'figure' }, figure => {
     const { id, dataFigure } = figure.properties;
     if (dataFigure === 'listing') return;
     function record(symptom) {
-      const issue = article + '#' + id + ' ' + symptom;
-      if (!remaining.delete(issue)) issues.push(issue);
+      issues.push(article + '#' + id + ' ' + symptom);
     }
     visit(figure, 'element', (node, index, parent) => {
       if (node.properties.className?.includes('fig-id')) {
@@ -58,25 +48,28 @@ function regressions(article, html) {
   return issues;
 }
 
-test('a known join cannot cover another figure, value or occurrence', () => {
+test('every joined result is reported, including repeated values', () => {
   const sample = '<figure id="four-bit-subtractor">'
     + '<span data-step>In binary32 the result gives1110.</span></figure>';
   const slug = 'a-number-in-bits';
-  assert.deepEqual(regressions(slug, sample), []);
+  const issue = slug + '#four-bit-subtractor result gives1110';
+  assert.deepEqual(regressions(slug, sample), [issue]);
   assert.deepEqual(regressions(slug, sample.replace('gives', 'gives ')), []);
   for (const other of [
     sample.replace('subtractor', 'counter'),
     sample.replace('1110', '11101'),
     sample.replace('1110', '1110and'),
-    sample.replace('1110', '1110 or gives1110'),
   ]) assert.equal(regressions(slug, other).length, 1);
+  const repeated = sample.replace('1110', '1110 or gives1110');
+  assert.deepEqual(regressions(slug, repeated), [issue, issue]);
   assert.equal(regressions('other', sample).length, 1);
 });
 
 test('caption numbers need a separator before inline text', () => {
   const sample = '<figure id="timing-diagram"><figcaption>'
     + '<span class="fig-id">05</span><b>How</b> long?</figcaption></figure>';
-  assert.deepEqual(regressions('binary-adders', sample), []);
+  assert.deepEqual(regressions('binary-adders', sample),
+    ['binary-adders#timing-diagram caption 05How']);
   assert.deepEqual(regressions('other', sample),
     ['other#timing-diagram caption 05How']);
   assert.deepEqual(regressions('other', sample.replace('<b>', ' <b>')), []);

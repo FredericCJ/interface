@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { timeline } from '../../logic/timeline';
+
 const labels = {
   ready: 'Trace from start',
   running: 'Pause',
@@ -8,79 +10,138 @@ const labels = {
   completed: 'Replay',
 };
 
-// Each figure owns its timeline. The initial solved view and the final
-// animation frame have the same index, but only the latter offers Replay.
+// Render logical changes once per event. Only figures with a continuously
+// moving quantity need a second callback, for the marker between events.
 export function player(root: HTMLElement, total: number,
-  render: (index: number, forward: boolean) => void, duration = 1450) {
+  render: (index: number, forward: boolean, printing: boolean) => void,
+  duration = 1450,
+  move?: (position: number) => void) {
   const bar = root.querySelector<HTMLElement>('.transport')!;
   const play = bar.querySelector<HTMLButtonElement>('[data-play]')!;
   const prev = bar.querySelector<HTMLButtonElement>('[data-prev]');
   const next = bar.querySelector<HTMLButtonElement>('[data-next]');
   const count = bar.querySelector<HTMLElement>('[data-count]');
   const speed = bar.querySelector('select');
-  let state: keyof typeof labels = 'ready';
-  let index = total;
-  let timer: number | undefined;
-
-  function pause() {
-    if (state === 'running') {
-      state = 'paused';
-      paint();
-    }
-  }
+  const clock = timeline(total, duration, () => performance.now());
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let index = -1;
+  let displayed = total;
+  let frame: number;
+  let watching: AbortController | undefined;
   const visibility = new IntersectionObserver(entries => {
     if (!entries.at(-1)!.isIntersecting) pause();
   });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
-  });
 
-  function paint(forward = false) {
-    window.clearTimeout(timer);
-    if (state === 'running') {
-      visibility.observe(root);
-      timer = window.setTimeout(() => {
-        index++;
-        if (index === total) state = 'completed';
-        paint(true);
-      }, duration / Number(speed?.value ?? 1));
-    } else {
+  function pause() {
+    if (clock.state !== 'running') return;
+    clock.pause();
+    paint();
+  }
+
+  function tick() {
+    if (!root.isConnected || document.hidden) return pause();
+    clock.sample();
+    paint();
+  }
+
+  function watch() {
+    watching = new AbortController();
+    const { signal } = watching;
+    visibility.observe(root);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pause();
+    }, { signal });
+    window.addEventListener('pagehide', pause, { signal });
+    reduced.addEventListener('change', pause, { signal });
+  }
+
+  function paint() {
+    cancelAnimationFrame(frame);
+    const running = clock.state === 'running';
+    if (running) {
+      if (!watching) watch();
+      frame = requestAnimationFrame(tick);
+    } else if (watching) {
+      watching.abort();
+      watching = undefined;
       visibility.disconnect();
     }
-    render(index, forward);
-    const label = labels[state];
-    play.querySelector('span')!.textContent = label;
-    play.dataset.play = label;
-    if (count) count.textContent = `Step ${index} of ${total}`;
-    // Keep focus on the button that just reached the end of the sequence.
-    prev?.setAttribute('aria-disabled', String(index === 0));
-    next?.setAttribute('aria-disabled', String(index === total));
+
+    const event = clock.event;
+    if (event !== index) {
+      render(event, event === index + 1, false);
+      index = event;
+      if (count) count.textContent = `Step ${index} of ${total}`;
+      next?.setAttribute('aria-disabled', String(index === total));
+    }
+    displayed = !move || (running && reduced.matches) ? event : clock.position;
+    move?.(displayed);
+    if (prev) {
+      const disabled = String(displayed === 0);
+      if (prev.getAttribute('aria-disabled') !== disabled) {
+        prev.setAttribute('aria-disabled', disabled);
+      }
+    }
+    const label = labels[clock.state];
+    if (play.dataset.play !== label) {
+      play.querySelector('span')!.textContent = label;
+      play.dataset.play = label;
+    }
   }
 
   function reset(length = total) {
     total = length;
-    index = total;
-    state = 'ready';
+    index = -1; // A new input can produce different data at the same event.
+    clock.reset(length);
     paint();
   }
   function seek(to: number) {
-    const forward = to === index + 1;
-    index = Math.max(0, Math.min(to, total));
-    state = index === total ? 'ready' : 'paused';
-    paint(forward);
+    clock.seek(to);
+    paint();
   }
+  function step(direction: -1 | 1) {
+    clock.step(direction, displayed);
+    paint();
+  }
+  // Borrow the solved rendering for print without seeking the clock,
+  // changing the speed or replacing the control that owns keyboard focus.
+  let focus: HTMLElement | null = null;
+  window.addEventListener('beforeprint', () => {
+    pause();
+    const active = document.activeElement;
+    focus = active instanceof HTMLElement && root.contains(active)
+      ? active : null;
+    if (index !== total) {
+      render(total, false, true);
+      move?.(total);
+    }
+  });
+  window.addEventListener('afterprint', () => {
+    if (index !== total) {
+      render(index, false, false);
+      move?.(displayed);
+    }
+    if (document.activeElement === document.body) {
+      focus?.focus({ preventScroll: true });
+    }
+    focus = null;
+  });
   play.onclick = () => {
-    if (state === 'running') return pause();
-    if (state !== 'paused') index = 0;
-    state = 'running';
+    if (clock.state === 'running') return pause();
+    clock.play();
     paint();
   };
-  if (prev) prev.onclick = () => { if (index > 0) seek(index - 1); };
-  if (next) next.onclick = () => { if (index < total) seek(index + 1); };
+  if (prev) prev.onclick = () => {
+    if (prev.getAttribute('aria-disabled') !== 'true') step(-1);
+  };
+  if (next) next.onclick = () => {
+    if (next.getAttribute('aria-disabled') !== 'true') step(1);
+  };
   speed?.addEventListener('change', () => {
-    if (state === 'running') paint();
+    clock.setSpeed(Number(speed.value));
+    paint();
   });
   paint();
   bar.hidden = false;
-  return { seek, reset };
+  return { seek, reset, step, pause };
 }

@@ -427,14 +427,17 @@ async function review(browser, base, display, theme) {
       }
       if (route === 'articles/binary-adders/') {
         await page.locator('.timing input[type=range]').press('ArrowLeft');
-        // The extra slider label is omitted on narrow plots. Both the
-        // selected tick and the result must remain visible at every size.
-        await page.locator('.timing .ticks .now').filter({ hasText: /^7$/ })
-          .waitFor();
-        await page.locator('.timing [data-result]').filter({ hasText: 't = 7' })
-          .waitFor();
+        // The two cases share the gate-delay axis, even when stacked.
+        const selected = page.locator('.timing .ticks .now:visible');
+        assert.deepEqual(await selected.allInnerTexts(), ['7', '7']);
+        const results = page.locator('.timing [data-result]:visible');
+        assert.deepEqual(await results.allInnerTexts(), [
+          't = 7 · C4 | S = 0 | 0000', 't = 7 · C4 | S = 0 | 1100',
+        ]);
         await check('timing cursor');
         await page.locator('.timing .input-bar select').selectOption('1');
+        assert.deepEqual(await results.allInnerTexts(),
+          ['t = 7 · C4 | S = 0 | 1100']);
         await check('second timing operand');
       }
     }
@@ -522,7 +525,8 @@ async function checkPrint(browser, base) {
       else count++;
     }
   }
-  assert.ok(count >= 27 && listings >= 35, 'Missing printable examples');
+  assert.equal(count, briefs.length, 'Printable figure inventory');
+  assert.ok(listings >= 35, 'Missing printable listings');
   console.log('IV-LAY print', routes.length, 'pages,', count, 'figures,',
     listings, 'listings');
   await page.close();

@@ -20,8 +20,9 @@ const maximum = 2 ** width - 1;
   <figcaption>
     <FigureLabel /> <span class="fig-id">04</span> Where does the carry stop?
   </figcaption>
-  <p class="task-hint">Flip a bit or enter a decimal value for A or B.
-    Start at bit 0. Select a stage to see its gates.</p>
+  <p class="task-hint">Start with 7 + 1. Where does the carry stop? Trace it from bit 0.
+    Enter other values in decimal or flip their bits.
+    Select a stage, then open <strong>Inside bit</strong> to inspect its gates.</p>
   <div class="input-bar" hidden>
     <label>Width
       <select data-width>
@@ -97,7 +98,7 @@ const maximum = 2 ** width - 1;
     <span data-explain>{initial.note}</span>
   </div>
   <details class="inspect-gates">
-    <summary>Inside bit <span data-inspected>{width - 1}</span>
+    <summary>Inside bit <span data-inspected>{width - 1}</span>{' '}
       · gate diagram</summary>
     <Circuit cell={initial.stages[width - 1]} fullAdder />
   </details>
@@ -148,19 +149,37 @@ const maximum = 2 ** width - 1;
     let width: 4 | 8 = chainStart.width;
     let a: number = chainStart.a, b: number = chainStart.b;
     let c: number = chainStart.cin;
+    let progress: number = width;
     let inspect = width - 1;
-    const run = player(root, width, (step, forward) => {
+
+    function drawInspection(step = progress,
+      reading = chainReading(a, b, c, width, step, inspect)) {
+      const index = Math.max(0, inspect);
+      slices.forEach((cell, i) => {
+        cell.classList.toggle('inspected', index === i);
+        cell.querySelector('[data-inspect]')!
+          .setAttribute('aria-pressed', String(index === i));
+      });
+      find('[data-inspected]').textContent = String(index);
+      showCircuit(schematic, reading.stages[index], true,
+        index < step ? 3 : 0, false, index <= step);
+      find('[data-explain]').textContent = reading.note;
+    }
+
+    const run = player(root, width, (step, forward, printing) => {
+      if (!printing && progress !== step) {
+        inspect = step - 1;
+        progress = step;
+      }
       const done = step === width;
-      if (forward && done) inspect = width - 1;
-      const index = done ? inspect : step - 1;
-      const reading = chainReading(a, b, c, width, step, index);
+      const selected = printing ? Math.max(0, inspect) : inspect;
+      const reading = chainReading(a, b, c, width, step, selected);
       const { stages, overflow, carry } = reading;
       slices.forEach((cell, i) => {
         cell.hidden = i >= width;
         if (cell.hidden) return;
         const stage = stages[i];
         const known = i < step;
-        cell.classList.toggle('inspected', index === i);
         cell.classList.toggle('passing', forward && i === step - 1);
         for (const key of ['a','b'] as const) {
           const btn = cell.querySelector<HTMLButtonElement>(
@@ -170,7 +189,6 @@ const maximum = 2 ** width - 1;
         const gate = cell.querySelector<HTMLButtonElement>('[data-inspect]')!;
         gate.textContent = stage.mode[0];
         gate.setAttribute('aria-label', 'Inspect bit ' + i + ', ' + stage.mode);
-        gate.setAttribute('aria-pressed', String(index === i));
         const out = cell.querySelector<HTMLElement>('.outgoing')!;
         out.querySelector('b')!.textContent = known ? String(stage.carry) : '?';
         out.dataset.bit = known ? String(stage.carry) : '?';
@@ -181,11 +199,8 @@ const maximum = 2 ** width - 1;
           + `sum ${known ? stage.sum : 'pending'}, `
           + `carry out ${known ? stage.carry : 'pending'}.`;
       });
-      const stage = stages[index];
-      find('[data-inspected]').textContent = String(Math.max(0, index));
-      showCircuit(schematic, stage ?? stages[0], true, stage ? 3 : 0, false);
+      drawInspection(step, reading);
       find('[data-result]').textContent = reading.result;
-      find('[data-explain]').textContent = reading.note;
       const unsignedStored = find('[data-unsigned-stored]');
       const signedStored = find('[data-signed-stored]');
       unsignedStored.hidden = !done || !carry;
@@ -204,7 +219,12 @@ const maximum = 2 ** width - 1;
       }
     });
 
-    function set(x: number, y: number, input: number, index = width - 1) {
+    function set(x: number, y: number, input: number, index = width - 1,
+      bits = width) {
+      left.value = String(x);
+      right.value = String(y);
+      warning.hidden = true;
+      if (x === a && y === b && input === c && bits === width) return;
       const changes: string[] = [];
       if (a !== x) changes.push(`A changed from ${a} to ${x}.`);
       if (b !== y) changes.push(`B changed from ${b} to ${y}.`);
@@ -220,21 +240,19 @@ const maximum = 2 ** width - 1;
           .toggle('changed', !!((b ^ y) & (1 << i)));
       });
       a = x; b = y; c = input; inspect = index;
-      left.value = String(x);
-      right.value = String(y);
-      warning.hidden = true;
+      width = progress = bits;
       cin.setAttribute('aria-pressed', String(!!c));
       cin.querySelector('b')!.textContent = String(c);
       run.reset(width);
     }
     function changeWidth() {
-      width = widthSelect.value === '8' ? 8 : 4;
-      find('.skip-bits').hidden = width !== 8;
-      const max = 2 ** width - 1;
+      const bits = widthSelect.value === '8' ? 8 : 4;
+      find('.skip-bits').hidden = bits !== 8;
+      const max = 2 ** bits - 1;
       left.max = right.max = String(max);
       find('[data-preset=sign]').textContent = (max >> 1) + ' + 1';
       find('[data-preset=all]').textContent = max + ' + 1';
-      set(a & max,b & max,c);
+      set(a & max, b & max, c, bits - 1, bits);
     }
     widthSelect.onchange = changeWidth;
     for (const field of [left, right]) {
@@ -258,7 +276,10 @@ const maximum = 2 ** width - 1;
         cell.querySelector<HTMLButtonElement>('[data-' + key + ']')!;
       button('flip=a').onclick = () => set(a ^ (1 << i), b, c, i);
       button('flip=b').onclick = () => set(a, b ^ (1 << i), c, i);
-      button('inspect').onclick = () => set(a, b, c, i);
+      button('inspect').onclick = () => {
+        inspect = i;
+        drawInspection();
+      };
     });
     changeWidth();
     root.querySelectorAll<HTMLElement>('.input-bar, .presets, .slice button')
@@ -401,6 +422,8 @@ const maximum = 2 ** width - 1;
     .slice .outgoing[data-bit] i { border: 0; height: .8em; }
     .outgoing i::before { left: -.3em; top: 0; transform: rotate(-45deg); }
     .passing .outgoing b { animation: none; }
+  }
+  @container (max-width: 25rem) {
     .totals { grid-template-columns: 1fr; }
   }
   @container (14rem < width <= 25rem) {

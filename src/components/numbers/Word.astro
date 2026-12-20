@@ -5,6 +5,7 @@ import { views } from '../../logic/numbers';
 import FigureLabel from '../FigureLabel.astro';
 import './numbers.css';
 const first = views(0x80000000);
+const cleared = views(0);
 const names = [
   'Unsigned', 'Sign and magnitude', 'Two’s complement', 'IEEE 754 binary32',
 ];
@@ -12,13 +13,8 @@ const names = [
 <figure class="lab word-view" data-figure="live"
   id="word-interpretations" data-example="Four readings of a word">
   <figcaption><FigureLabel /> Four readings of one register</figcaption>
-  <p class="task-hint">Flip the most significant bit (MSB). Which readings
-    compare equal to zero both before and after?</p>
-  <div class="word-line">
-    <strong data-hex>{first.hex}</strong>
-    <button type="button" hidden data-sign class="primary">Flip the MSB</button>
-    <button type="button" hidden data-another>Next word</button>
-  </div>
+  <p class="task-hint">Flip the most significant bit (MSB) of the opening
+    word. Which readings compare equal to zero both before and after?</p>
   <div class="octets">
     {first.bits.map((byte, i) => <div>
       <span class="range">Bits {31 - 8*i}–{24 - 8*i}</span>
@@ -29,13 +25,38 @@ const names = [
       </span>
     </div>)}
   </div>
+  <div class="word-line" hidden>
+    <button type="button" data-sign class="primary">Flip the MSB</button>
+    <button type="button" data-another>Next word</button>
+    <button type="button" data-reset>Reset example</button>
+  </div>
   <p data-bit role="status" aria-atomic="true">The bracket marks bit 31,
     the most significant bit.</p>
-  <dl aria-label="Interpretations of the register">
-    {names.map((name, i) => <div>
-      <dt>{name}</dt><dd>{first.outputs[i]}</dd>
-    </div>)}
-  </dl>
+  <table aria-label="Interpretations of the register">
+    <thead><tr>
+      <th scope="col">Reading</th>
+      <th scope="col" data-before hidden>Previous</th>
+      <th scope="col">Current</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <th scope="row">Word</th>
+        <td data-before hidden>
+          <span>Previous</span> <strong data-old-hex></strong>
+        </td>
+        <td><span>Current</span> <strong data-hex>{first.hex}</strong></td>
+      </tr>
+      {names.map((name, i) => <tr>
+        <th scope="row">{name}</th>
+        <td data-before hidden><span>Previous</span> <b data-old></b></td>
+        <td><span>Current</span> <b data-value>{first.outputs[i]}</b></td>
+      </tr>)}
+    </tbody>
+  </table>
+  <p class="worked">Clear bit 31 in the opening word and it becomes{' '}
+    {cleared.hex}. All four readings now give zero. Two already had that
+    value. Both the sign-and-magnitude reading and the binary32 reading
+    change from negative zero to positive zero.</p>
 </figure>
 <script>
   import { views } from '../../logic/numbers';
@@ -44,35 +65,61 @@ const names = [
     const words = [0x80000000, 0x3f800000, 0xc1540000, 0xffffffff, 1];
     const msb = root.querySelector('[data-msb]')!;
     const note = root.querySelector('[data-bit]')!;
+    const hint = root.querySelector('.task-hint')!;
+    const opening = hint.textContent;
     let index = 0;
     let word = words[0];
-    const draw = (flip: boolean) => {
+    // A subnormal can have a long decimal expansion. Keep the same
+    // significant digits in each line of both narrow columns.
+    const reading = (cell: Element, value: string) => {
+      const parts = value.match(/^(.+?\.\d{6})(\d+)(e[+-]\d+)$/);
+      if (!parts) {
+        cell.textContent = value;
+        return;
+      }
+      cell.replaceChildren(parts[1], document.createElement('wbr'),
+        parts[2], document.createElement('wbr'), parts[3]);
+    };
+    const draw = (before?: ReturnType<typeof views>) => {
       const { hex, bits, outputs } = views(word);
       root.querySelector('[data-hex]')!.textContent = hex;
       const digit = bits[0][0];
-      note.textContent = flip
-        ? 'Bit 31 (MSB) changed from ' + msb.textContent + ' to ' + digit + '.'
-        : 'Bit 31 (MSB) is ' + digit + ' in ' + hex + '.';
-      note.classList.toggle('changed', flip);
-      msb.classList.toggle('changed', flip);
+      hint.textContent = index === 0 ? opening
+        : 'Flip the MSB. Which readings change sign?';
+      note.textContent = before
+        ? `Bit 31 (MSB) changed from ${before.bits[0][0]} to ${digit}.`
+        : `Word ${index + 1} of ${words.length}. Bit 31 (MSB) is ${digit}.`;
+      note.classList.toggle('changed', !!before);
+      msb.classList.toggle('changed', !!before);
       msb.textContent = digit;
       root.querySelectorAll('[data-low]').forEach((el, i) => {
         el.textContent = i ? bits[i] : bits[0].slice(1);
       });
-      root.querySelectorAll('dd').forEach((el, i) => {
-        el.textContent = outputs[i];
+      root.querySelectorAll<HTMLElement>('[data-before]').forEach(el => {
+        el.hidden = !before;
       });
+      root.querySelector('[data-old-hex]')!.textContent = before?.hex ?? '';
+      root.querySelectorAll('[data-old]').forEach((el, i) =>
+        reading(el, before?.outputs[i] ?? ''));
+      root.querySelectorAll('[data-value]').forEach((el, i) =>
+        reading(el, outputs[i]));
     };
     root.querySelector<HTMLButtonElement>('[data-sign]')!.onclick = () => {
+      const before = views(word);
       word = (word ^ 0x80000000) >>> 0;
-      draw(true);
+      draw(before);
     };
     root.querySelector<HTMLButtonElement>('[data-another]')!.onclick = () => {
       index = (index + 1) % words.length;
       word = words[index];
-      draw(false);
+      draw();
     };
-    root.querySelectorAll('button').forEach(button => button.hidden = false);
+    root.querySelector<HTMLButtonElement>('[data-reset]')!.onclick = () => {
+      index = 0;
+      word = words[index];
+      draw();
+    };
+    root.querySelector<HTMLElement>('.word-line')!.hidden = false;
     root.dataset.ready = '';
   }
 </script>
@@ -85,10 +132,36 @@ const names = [
     flex-wrap: wrap;
     margin-bottom: 1rem;
   }
-  [data-hex] {
-    display: inline-block;
-    color: var(--subject);
-    font: 600 1.8rem/1.2 var(--mono);
+  .word-view table { margin-block-start: .65rem; table-layout: fixed; }
+  .word-view :is(th, td) {
+    padding: .45rem .2rem;
+    border-block-end: 1px solid var(--rule-ink);
+    text-align: end;
+  }
+  .word-view th:first-child { text-align: start; }
+  .word-view tbody th { font-weight: 400; }
+  .word-view td span { display: none; }
+  .word-view td b { font-size: 1.15rem; color: var(--result); }
+  .word-view strong { color: var(--subject); font: 600 1.1rem var(--mono); }
+  .word-view [data-before] :is(b, strong) { color: var(--secondary); }
+  @media screen {
+    .word-view[data-ready] .worked { display: none; }
+  }
+  @container (width < 25rem) {
+    .word-view thead { display: none; }
+    .word-view :is(table, tbody, tr) { display: block; }
+    .word-view tr { border-block-start: 1px solid var(--rule-ink); }
+    .word-view :is(th, td) {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0 .5rem;
+      padding: .15rem 0;
+      border: 0;
+    }
+    .word-view tbody th { font-weight: 700; padding-top: .45rem; }
+    .word-view td span { display: block; color: var(--secondary); }
+    .word-view td:last-child { padding-block-end: .45rem; }
   }
   .octets {
     display: grid;
@@ -128,11 +201,9 @@ const names = [
   [data-msb].changed { color: var(--paper); background: var(--change); }
   @container (width < 33rem) {
     .octets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    [data-hex] { font-size: 1.55rem; }
   }
   @container (width < 17rem) {
     .octets { grid-template-columns: auto; }
-    [data-hex] { font-size: 1rem; }
   }
   @media (forced-colors: active), print {
     [data-msb].changed {
@@ -142,6 +213,6 @@ const names = [
     }
   }
   @media print {
-    .word-line button { display: none; }
+    .word-line { display: none; }
   }
 </style>

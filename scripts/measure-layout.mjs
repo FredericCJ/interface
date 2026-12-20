@@ -12,8 +12,12 @@ export function measureLayout({ paired, spaced }) {
   const bounds = el => el.getBoundingClientRect();
   // Apply DPR to numeric CSS sizes before rounding for comparison.
   const size = el => el.computedStyleMap().get('font-size').value;
-  const width = document.documentElement.clientWidth;
-  if (document.documentElement.scrollWidth > width) {
+  // With a reserved scrollbar the root clientWidth includes the gutter
+  // but its bounding box, like the full-width page wrappers, excludes it.
+  const root = document.documentElement;
+  const width = getComputedStyle(root).scrollbarGutter.includes('stable')
+    ? bounds(root).width : root.clientWidth;
+  if (root.scrollWidth > root.clientWidth) {
     problems.push('Document overflows horizontally');
   }
   for (const selector of ['.bar.wrap', 'main.wrap', '.foot.wrap']) {
@@ -35,9 +39,16 @@ export function measureLayout({ paired, spaced }) {
     if (dx > 0 && !arrow && !el.matches('input, select, textarea')) {
       problems.push(name(el) + ' overflows by ' + dx + 'px');
     }
-    if (el.scrollHeight > el.clientHeight &&
-        /hidden|clip/.test(style.overflowY)) {
+    const dy = el.scrollHeight - el.clientHeight;
+    if (dy > 0 && /hidden|clip/.test(style.overflowY)) {
       problems.push(name(el) + ' clipped vertically');
+    }
+    // Setting overflow-x:auto also makes the vertical axis scrollable.
+    // Even a 1px range can put scrollbar arrows beside a short equation.
+    if (dy > 0 && /auto|scroll/.test(style.overflowY) &&
+        el.matches('.prose :is(.lab *, .formula, .inline-math)')) {
+      problems.push(name(el) + ' scrolls vertically by ' + dy + 'px in ' +
+        name(el.closest('figure') ?? el.parentElement));
     }
   }
   const stories = all('#stories .story');
@@ -77,6 +88,21 @@ export function measureLayout({ paired, spaced }) {
       problems.push('Target below 44px ' + name(input) + ' ' + input.innerText);
     }
   }
+  // A gutter rule replaces the side frame at phone widths. Check the
+  // full height of the task, including with forced colours and zoom.
+  for (const el of all('.prose figure[data-figure]')) {
+    if (!el.matches('[data-ready], :has(> button:not([hidden]), ' +
+        '.transport:not([hidden]))')) continue;
+    const frame = getComputedStyle(el);
+    if (parseFloat(frame.borderLeftWidth)) continue;
+    const cue = getComputedStyle(el, '::before');
+    const start = bounds(el).left + parseFloat(cue.left);
+    if (cue.content === 'none' || !(parseFloat(cue.borderLeftWidth) > 0) ||
+        !(start >= 0 && start < bounds(el).left) ||
+        !(parseFloat(cue.height) >= el.clientHeight - 1)) {
+      problems.push('Missing task boundary ' + name(el));
+    }
+  }
   for (const button of all('button[data-place-name]').filter(visible)) {
     const label = button.dataset.placeName + ', value ' + button.innerText;
     if (label !== button.getAttribute('aria-label')) {
@@ -101,19 +127,48 @@ export function measureLayout({ paired, spaced }) {
       problems.push('Missing visible ' + selector);
     }
   }
-  for (const el of all('.contents a span')) {
+  const chapters = all('.contents ol a');
+  const sections = all('.feature-grid .prose h2');
+  if (sections.length !== chapters.length) {
+    problems.push('Contents count differs from article sections');
+  }
+  for (const [i, heading] of sections.entries()) {
+    const label = heading.querySelector('.section-number');
+    const title = heading.querySelector('.section-name');
+    const link = chapters[i];
+    const number = link?.querySelector('span')?.textContent;
+    if (!label || !title || !visible(label) || !visible(title) ||
+        label.getAttribute('aria-hidden') !== 'true' ||
+        !heading.id || !link || !title.textContent.trim() ||
+        decodeURIComponent(link.hash.slice(1)) !== heading.id ||
+        label.textContent !== number) {
+      problems.push('Missing or mismatched chapter ' + name(heading));
+    }
+  }
+  for (const alias of all('.prose :is(h2, h3, h4, h5, h6) span[id]')) {
+    const title = alias.closest('.section-name, h3, h4, h5, h6');
+    if (!visible(alias) || !bounds(alias).height ||
+        alias.textContent !== title?.textContent) {
+      problems.push('Detached historical fragment ' + name(alias));
+    }
+  }
+  for (const el of all('.contents a span, .section-number')) {
     const range = document.createRange();
     range.selectNodeContents(el);
     if (visible(el) && range.getClientRects().length > 1) {
       problems.push('Wrapped section number ' + el.textContent);
     }
   }
-  // A companion can move below its explanation. It must not cover it
-  // or appear before it. This is independent of the CSS layout mechanism.
-  for (const pair of all('.pair')) {
+  // A stack keeps the authored sequence, including when the reader
+  // inspects the figure before reading its explanation.
+  for (const pair of all('.pair, .inspect-first')) {
     const [lead, ...items] = [...pair.children].filter(visible);
-    if (!lead?.matches('.explain') || !items.length) {
+    const inspect = pair.matches('.inspect-first');
+    if (!lead?.matches(inspect ? 'figure' : '.explain') || !items.length ||
+        (inspect && !items[0].matches('.explain')) ||
+        pair.querySelector('h2')) {
       problems.push('Missing explanation or companion');
+      continue;
     }
     for (const item of items) {
       const a = bounds(lead);
@@ -123,7 +178,8 @@ export function measureLayout({ paired, spaced }) {
       }
     }
   }
-  const prose = all('.prose > p, .explain > p, p.prose').filter(visible);
+  const prose = all('.prose > p, .exhibit > p, .explain > p, p.prose, ' +
+    '.reading-only p, .inspect-first > p').filter(visible);
   const measure = Math.max(0, ...prose.map(p => bounds(p).width / size(p)));
   for (const p of prose) {
     // Chromium layout coordinates are quantised in 1/64 CSS pixel units.

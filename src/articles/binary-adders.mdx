@@ -16,6 +16,7 @@ keywords: [
 ]
 ---
 
+import { timingRows } from '../logic/adder-readings';
 import Comparison from '../components/Comparison.astro';
 import Opening from '../components/adders/Opening.astro';
 import OneBit from '../components/adders/OneBit.astro';
@@ -65,14 +66,23 @@ the way down to the question of whether two bits add up to two.
 
 ## The half adder
 
+<div class="pair">
+<div class="explain">
+
 I want a circuit with two inputs, $A$ and $B$. One output, $S$, is the
 sum bit I write under this column. A second output, $C$, goes to the
 next column, where a 1 is worth twice as much. In units of the
 current column, that gives us an ordinary integer equation.
 
+</div>
+<div class="exhibit">
+
 $$
 A + B = S + 2C
 $$
+
+</div>
+</div>
 
 I use low for a signal at 0 and high for a signal at 1. With both
 inputs low, both outputs must be zero. With one high, we have a single
@@ -86,7 +96,11 @@ Suppose I use an OR gate for $S$. It gives a 1 whenever at least one
 input is high. Which of the four rows in the truth table would I get
 wrong?
 
+<div class="inspect-first">
+
 <OneBit />
+
+<div class="explain">
 
 The last one. With two high inputs the carry alone accounts for the
 whole sum. An OR gate would leave an extra 1 behind and give us
@@ -115,7 +129,13 @@ sum we write 1. In the second we write 0 and carry 1 to the fours.
 No choice of gates can give those two answers with only those two
 inputs. We need a third input for the carry from the ones column.
 
+</div>
+</div>
+
 ## The full adder
+
+<div class="pair">
+<div class="explain">
 
 In the twos column, the incoming carry is worth two, just like
 either operand bit set to 1. Call the carry arriving here
@@ -123,14 +143,26 @@ $C_{\mathrm{in}}$ and the one leaving $C_{\mathrm{out}}$. Even with three
 ones to count, the largest answer is `11`. We can keep the same two
 outputs.
 
+</div>
+<div class="exhibit">
+
 $$
 A + B + C_{\mathrm{in}} = S + 2C_{\mathrm{out}}
 $$
+
+</div>
+</div>
+
+<div class="pair">
+<div class="explain">
 
 I can do this addition in two instalments. The first half adder adds
 $A$ and $B$, giving a provisional sum $P$ and a carry $G$. The second
 adds the incoming carry to $P$, giving the sum bit $S$ and another
 possible carry $H$.
+
+</div>
+<div class="exhibit">
 
 $$
 \begin{aligned}
@@ -139,21 +171,34 @@ S &= P \oplus C_{\mathrm{in}} & H &= P \land C_{\mathrm{in}}
 \end{aligned}
 $$
 
-Follow our twos column through the [full adder][full]. For inputs
-1, 0 and 1, which half adder supplies the outgoing carry? The trace
-uses a question mark for a signal whose value has yet to be revealed.
+</div>
+</div>
+
+Follow our twos column through the [full adder][full]. Compare
+the rows for `101` and `111`, reading $A$, $B$ and the incoming carry
+in that order. When I change $B$, does the carry come from the same
+half adder?
 
 <OneBit fullAdder />
 
-The first pair gives $P = 1$ and $G = 0$. The second half adder now
-has two ones, so $S = 0$ and $H = 1$. The carry comes from the second
-half. Try setting $B$ to 1 as well. Now the first half supplies the
-carry. Its sum is zero, so the incoming 1 ends up in $S$.
+For the original inputs 1, 0, 1, the first pair gives $P = 1$ and
+$G = 0$. The second half adder has two ones, so $S = 0$ and $H = 1$.
+The carry comes from the second half.
+
+With 1, 1, 1, the first half supplies the carry. Now $G = 1$ and
+$P = 0$, so $H = 0$. The incoming 1 ends up in $S$. Both rows send
+a 1 to the next column.
 
 ### Why the carries can share an OR gate
 
+<div class="pair">
+<div class="explain">
+
 What if both halves produce a carry? We can check exactly what the
 last gate has to do by substituting the two half-adder equations.
+
+</div>
+<div class="exhibit">
 
 $$
 \begin{aligned}
@@ -162,14 +207,26 @@ A + B + C_{\mathrm{in}} &= P + 2G + C_{\mathrm{in}} \\
 \end{aligned}
 $$
 
+</div>
+</div>
+
+<div class="pair">
+<div class="explain">
+
 The outgoing carry has to equal $G + H$. Whenever $G = 1$, both
 operand bits are 1, which forces $P = 0$. That in turn forces
 $H = 0$. The two carries are mutually exclusive. Their integer sum
 therefore fits in a bit, and an inclusive OR gate ($\lor$) computes it.
 
+</div>
+<div class="exhibit">
+
 $$
 C_{\mathrm{out}} = G \lor H
 $$
+
+</div>
+</div>
 
 A quick way to check all eight rows is to count the high inputs.
 $S$ tells us whether that count is odd. This is **parity**.
@@ -206,9 +263,8 @@ Only a mixed pair leaves the question open.
 </div>
 </div>
 
-Set the shared carry input to 1. Two circuits give a high output.
-Which of those outputs will stay high when you take the input back
-to zero?
+The shared carry input starts at 1. Two circuits give a high output.
+Which one will stay high when you switch the input to zero?
 
 <Modes />
 
@@ -217,13 +273,22 @@ The pair of ones **generates** its own carry. The mixed pair
 **kills** the carry. In that last case an incoming 1 still contributes
 to the sum bit.
 
+<div class="pair">
+<div class="explain">
+
 We already have signals for generating and propagating. $G$ detects
 a pair of ones and $P$ detects a mixed pair. Substitute for $H$ in
 the last gate and we get the rule we will use between columns.
 
+</div>
+<div class="exhibit">
+
 $$
 C_{\mathrm{out}} = G \lor (P \land C_{\mathrm{in}})
 $$
+
+</div>
+</div>
 
 You may encounter $P = A \lor B$ in a carry circuit. The only change
 is for two high inputs, where $G$ already forces the carry high. The
@@ -241,25 +306,43 @@ For seven plus one, set $C_0 = 0$. We could use a half adder at bit 0
 if that input were always zero. A full adder lets us connect another
 word below this one and take its final carry as our $C_0$.
 
+### Three experiments with four bits
+
+<div class="pair">
+<div class="explain">
+
 Start at bit 0, on the right in the horizontal layout or at the top
 in the vertical one. Follow the carry arrows. The bar in the result
 separates the final carry from the stored word. Open **Inside bit**
 to inspect the gates at the selected stage.
 
+1. **Seven plus one.** Start with `0111 + 0001`. Where does the
+   carry stop? Trace it from bit 0 to check.
+2. **Fifteen plus one.** Change just bit 3 of $A$ to 1. Will the
+   carry get through?
+3. **Five plus three.** Select `5 + 3`. Look at the operand pairs in
+   columns 1 and 2. What will happen if you clear bit 1 of $B$?
+
+</div>
+
 <Chain />
 
-### Three experiments with four bits
+</div>
 
-1. **Seven plus one.** Read the stages in order of increasing weight.
-   Bit 0 generates. Bits 1 and 2 propagate. Bit 3 kills. The carry
-   into bit 3 becomes the eights digit, giving `0 | 1000`.
-2. **Fifteen plus one.** Change just bit 3 of $A$ to 1. The carry
-   arriving there is the same. This time it meets another eight.
+<details>
+<summary>Check the three results</summary>
+
+1. **Seven plus one.** Bit 0 generates. Bits 1 and 2 propagate.
+   Bit 3 kills. The carry into bit 3 becomes the eights digit,
+   giving `0 | 1000`.
+2. **Fifteen plus one.** The same carry now meets another eight.
    Bit 3 propagates and we get `1 | 0000`. The final 1 weighs sixteen.
-3. **Five plus three.** Start from `0101 + 0011`. The operand bits
-   at positions 1 and 2 are in opposite orders. Both pairs propagate,
-   giving eight again. Clear bit 1 of $B$. That stage now kills the
+3. **Five plus three.** In `0101 + 0011` the two pairs are in
+   opposite orders. Both propagate, giving eight again. Clearing bit 1
+   of $B$ turns the pair in that column into two zeros. It kills the
    carry. Bit 2 keeps its four and the result is `0110`, or six.
+
+</details>
 
 For a longer path, select eight bits and add 255 to zero. Raise
 $C_0$. Every pair propagates, so all eight sum bits fall to zero and
@@ -267,19 +350,34 @@ the final carry rises to one. The whole answer is 256.
 
 ### Why one wire suffices at every boundary
 
+<div class="pair">
+<div class="explain">
+
 The largest value in the bottom $i$ bits of either word is $2^i - 1$.
 Even if we allow a carry in, the largest total below bit $i$ is
+
+</div>
+<div class="exhibit">
 
 $$
 2(2^i - 1) + 1 = 2^{i+1} - 1
 $$
 
+</div>
+</div>
+
 That is one short of *two* units of weight $2^i$. A single carry
 bit therefore suffices for any number of hidden columns.
+
+<div class="pair">
+<div class="explain">
 
 We can also check that connecting the cells preserves the value of
 the entire addition. Write the full-adder equation for bit $i$ and
 multiply both sides by its weight.
+
+</div>
+<div class="exhibit">
 
 $$
 \begin{aligned}
@@ -288,14 +386,26 @@ $$
 \end{aligned}
 $$
 
+</div>
+</div>
+
+<div class="pair">
+<div class="explain">
+
 Add these equations for all $n$ columns. The first column contributes
 $2C_1$ on the right. The next contributes the same $2C_1$ on the left.
 Every internal carry cancels this way. Writing $A$, $B$ and $S$ for
 the unsigned values of the words leaves
 
+</div>
+<div class="exhibit">
+
 $$
 A + B + C_0 = S + 2^n C_n
 $$
+
+</div>
+</div>
 
 Keep $C_n$ alongside $S$ for the exact unsigned total. Store only the
 $n$ bits of $S$ and the result is the total modulo $2^n$.
@@ -346,17 +456,23 @@ To build an [overflow detector][overflow], look at the sign column.
   makes the result nonnegative. Again the carries disagree precisely
   when we overflow.
 
+<div class="pair">
+<div class="explain">
+
 One XOR gate comparing the carries into and out of the sign column
 gives the signed overflow flag $V$.
+
+</div>
+<div class="exhibit">
 
 $$
 V = C_{n-1} \oplus C_n
 $$
 
-## When can I trust the result?
+</div>
+</div>
 
-<div class="pair">
-<div class="explain">
+## When can I trust the result?
 
 So far we have read the outputs after the gates have settled. Suppose
 I watch a four-bit adder go from fifteen to sixteen. Could I see it
@@ -369,34 +485,53 @@ the inputs alone.
 I give each two-input gate one unit of delay and the wires none.
 Every stage has already computed $P = 1$ and $G = 0$. From the carry
 input of a cell, the path to the sum crosses one XOR. The path to
-the carry out crosses an AND and then an OR. Which output changes
-first?
+the carry out crosses an AND and then an OR.
 
-</div>
+Compare this path with a second case in which $A$ is `1011`.
+In both plots, start at tick 8 and go back one tick. What changes
+between ticks 7 and 8, if anything?
 
 <Timing />
 
-</div>
-
 ### Two different readings of twelve
 
-The top trace shows $C_0$. Below it, each pair of traces shows the
-sum bit and the carry leaving a stage. Time −1 shows the initial
-state. Each sample includes the changes at its tick.
+Both plots use the same time scale. The top trace of each shows
+$C_0$. Below it, each pair of traces shows the sum bit and the carry
+leaving a stage. Time −1 shows the initial state. Each sample includes
+the changes at its tick.
 
-At time 1, $S_0$ falls and the word reads `1110`. At time 2, $C_1$
-rises. At time 3, $S_1$ falls. **The word now reads `1100`, or
-twelve.** The two low bits have responded. The two high bits still
-hold their old values.
+<div class="pair">
+<div class="explain">
+
+Start with $A$ at `1111`. At time 1, $S_0$ falls and the word reads
+`1110`. At time 2, $C_1$ rises. At time 3, $S_1$ falls.
+**The word now reads `1100`, or twelve.** The two low bits have
+responded. The two high bits still hold their old values.
 
 The next sum bits fall at times 5 and 7. For one delay the entire
 output reads `0 | 0000`. At time 8 the last carry rises and we have
 `1 | 0000`, or sixteen.
 
-Now change $A$ to `1011` and repeat the experiment. Bit 2 has two
-zero operands. The incoming carry changes $S_2$ at time 5 while
-$C_3$ stays low. Bit 3 keeps its eight. We read `1100` again, and
-this time twelve **is** the final answer.
+Compare the second plot, with $A$ set to `1011`, at the same ticks.
+Bit 2 has two zero operands. The incoming carry changes $S_2$ at
+time 5 while $C_3$ stays low. Bit 3 keeps its eight. We read `1100`
+again, and this time twelve **is** the final answer.
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Carry and sum at the same three ticks"
+  columns={[
+    ['Tick', 'center'],
+    ['A = 1111', 'center', 'code'],
+    ['A = 1011', 'center', 'code'],
+  ]}
+  rows={timingRows()}
+/>
+
+</div>
+</div>
 
 A snapshot of the output alone cannot tell us whether it has settled.
 A register taking the result needs the data stable for its setup
@@ -444,9 +579,15 @@ boundary.
 
 ## Looking ahead across two columns
 
+<div class="pair">
+<div class="explain">
+
 Can we find the carry into the eights column sooner? Consider the
 twos and fours as one block. Starting with $C_1$ from the ones
 column, write down what each stage does.
+
+</div>
+<div class="exhibit">
 
 $$
 \begin{aligned}
@@ -455,7 +596,16 @@ C_3 &= G_2 \lor (P_2 \land C_2)
 \end{aligned}
 $$
 
+</div>
+</div>
+
+<div class="pair">
+<div class="explain">
+
 Substitute the first line into the second.
+
+</div>
+<div class="exhibit">
 
 $$
 \begin{aligned}
@@ -463,6 +613,9 @@ C_3 &= G_2 \lor (P_2 \land G_1) \\
 &\quad {}\lor (P_2 \land P_1 \land C_1)
 \end{aligned}
 $$
+
+</div>
+</div>
 
 The first two terms say when the block generates its own carry.
 Either the fours generate one, or the twos generate one and the

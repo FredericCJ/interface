@@ -152,22 +152,40 @@ export function measureFigures(briefs) {
     }
   }
 
-  // Compare the selected operand's fallback table with the visible bits
-  // and the actual trace, including hidden tick labels on narrow screens.
+  // Both cases share a clock. Keep checking the complete pair without JS
+  // and in print, even when a reader isolated a single plot on screen.
   function timing(fig, report) {
-    const ticks = all(fig, '.ticks span');
+    const slider = fig.querySelector('input[type=range]');
+    const operand = fig.querySelector('.input-bar select').value;
+    const both = operand === 'both' || matchMedia('print').matches;
+    const plots = shown(fig, '.plot');
+    const tables = all(fig, '[data-samples]');
+    if (tables.length !== 2 || plots.length !== (both ? 2 : 1)) {
+      report('missing timing comparison');
+    }
+    for (const [i, graph] of plots.entries()) {
+      const id = both ? String(i) : operand;
+      if (graph.dataset.case !== id) report('unexpected timing operand');
+      const position = Number(slider.value) - Number(slider.min);
+      timingPlot(graph, tables[id], position, report);
+    }
+  }
+
+  // Check the wires against the event table, including hidden tick labels
+  // on narrow screens. Only the cursor interpolates between ticks.
+  function timingPlot(graph, table, position, report) {
+    const ticks = all(graph, '.ticks span');
     const selected = ticks.findIndex(t => t.matches('.now'));
-    const operand = fig.querySelector('.input-bar select').selectedIndex;
-    const table = all(fig, '[data-samples]')[operand];
     const rows = table && !table.hidden ? all(table, 'tbody tr') : [];
-    const traces = shown(fig, '.waves .trace');
-    if (selected < 0 || !visible(ticks[selected]) ||
-        all(fig, '.ticks .now').length !== 1 ||
+    const traces = shown(graph, '.waves .trace');
+    if (selected !== Math.floor(position) || !visible(ticks[selected]) ||
+        all(graph, '.ticks .now').length !== 1 ||
         rows.length !== ticks.length || traces.length !== 9) {
       report('incomplete timing diagram');
       return;
     }
-    const x = centre(rect(ticks[selected]));
+    const x = centre(rect(ticks[selected])) +
+      (position - selected) * rect(traces[0]).width / ticks.length;
     for (const [i, trace] of traces.entries()) {
       const wire = shown(trace, '.wire')[0];
       if (!wire || getComputedStyle(wire).stroke === 'none' ||
@@ -206,6 +224,53 @@ export function measureFigures(briefs) {
         }
         counts.samples++;
       }
+    }
+  }
+
+  function ports(fig, report) {
+    const ticks = shown(fig, '.ruler i');
+    const pair = shown(fig, '.ports > div');
+    const sequence = shown(fig, '.sequence')[0];
+    if (ticks.length !== 32 || pair.length !== 2 || !sequence) {
+      report('incomplete TCP bit ruler');
+      return;
+    }
+    const row = rect(sequence);
+    const middle = centre(row);
+    // A single pixel allows for the common outer border and grid rounding.
+    if (ticks.some((tick, i) => {
+      const expected = row.left + row.width * i / 32;
+      return !parseFloat(getComputedStyle(tick).borderLeftWidth)
+        || rect(tick).height === 0 || Math.abs(rect(tick).left - expected) > 1;
+    })) {
+      report('uneven or missing TCP bit marks');
+    }
+    if (!parseFloat(getComputedStyle(pair[1]).borderLeftWidth)
+      || Math.abs(rect(pair[0]).left - row.left) > 1
+      || Math.abs(rect(pair[0]).right - middle) > 1
+      || Math.abs(rect(pair[1]).left - middle) > 1
+      || Math.abs(rect(pair[1]).right - row.right) > 1) {
+      report('port boundary disagrees with bit 16');
+    }
+  }
+
+  function addresses(fig, report) {
+    const lines = shown(fig, '.lines span');
+    const bar = shown(fig, '.address-range')[0];
+    const end = shown(fig, '.address-range i')[0];
+    const bracket = shown(fig, '.bracket')[0];
+    if (lines.length !== 10 || lines.map(text).join('') !== (1000).toString(2)
+      || !bar || !end || !bracket) {
+      report('missing address lines or incorrect address');
+      return;
+    }
+    const row = rect(bar);
+    const split = row.left + row.width * 1000 / (2 ** lines.length);
+    if (row.width === 0 || rect(end).height === 0
+      || !parseFloat(getComputedStyle(bracket).borderBottomWidth)
+      || [end, bracket].some(mark => Math.abs(rect(mark).left - split) > 1
+        || Math.abs(rect(mark).right - row.right) > 1)) {
+      report('address bracket must span the final 24 locations');
     }
   }
 
@@ -288,6 +353,12 @@ export function measureFigures(briefs) {
     }
     counts.figures++;
     const boxes = labels(fig, report);
+    if (article === 'plain-text-rfcs' && figure === 'port-fields') {
+      ports(fig, report);
+    }
+    if (article === 'drive-capacity' && figure === 'address-lines') {
+      addresses(fig, report);
+    }
     if (article === 'binary-adders' && figure === 'timing-diagram') {
       timing(fig, report);
     }

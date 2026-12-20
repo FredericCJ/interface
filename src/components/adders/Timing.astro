@@ -4,160 +4,225 @@
 import { binary, timing, tracePath } from '../../logic/adders';
 import Transport from './Transport.astro';
 import FigureLabel from '../FigureLabel.astro';
-
-import {
-  operands, stimulus, timeReading, wireNames,
-} from '../../logic/adder-readings';
+import { operands, timeReading, wireNames } from '../../logic/adder-readings';
 
 const traces = operands.map(a => timing(a, 0));
 const ticks = traces[0].map(frame => frame.time);
-const end = traces[0].at(-1)!;
-const initial = timeReading(traces[0], traces[0].length - 1);
+const end = ticks.at(-1)!;
+const solved = traces.map(frames => timeReading(frames, ticks.length - 1));
 ---
 <figure id="timing-diagram"
   data-example="Timing diagram"
   class="lab timing" data-figure="trace" aria-label="Timing diagram"
-  style={`--cursor:${initial.cursor}`}>
+  style={`--cursor:${solved[0].cursor}`}>
   <figcaption>
-    <FigureLabel /> <span class="fig-id">05</span>
+    <FigureLabel /> <span class="fig-id">05</span>{' '}
     How long does a carry take to travel four bits?
   </figcaption>
-  <p class="task-hint">Follow the rising carry down the diagram. Move the
-    cursor back one tick. Which wire has yet to switch?</p>
+  <p class="task-hint">Move back one tick. What changes between ticks 7
+    and 8, if anything?</p>
+  <div class="key">
+    <p>B stays at 0000. At t = −1 the circuit has settled. At t = 0,
+      C<sub>0</sub> rises. The cursor marks time. The readouts show the last
+      whole tick.</p>
+    <p>High means 1 and low means 0. Read the carry out to the left of
+      the bar and the sum bits to its right.</p>
+  </div>
   <div class="input-bar" hidden>
-    <label>Operand A
-      <select>
-        {operands.map((a, i) => <option value={i}>{binary(a, 4)}</option>)}
+    <label>Show
+      <select aria-label="Show operand A">
+        <option value="both">Both cases</option>
+        {operands.map((a, i) =>
+          <option value={i}>A = {binary(a, 4)}</option>
+        )}
       </select>
     </label>
+    <button type="button" data-reset>Reset comparison</button>
   </div>
-  <p data-stimulus>{stimulus(operands[0])}</p>
-  <p>Each bit includes any change at the tick. A high line means 1.
-    A low line means 0.</p>
-  <div class="plot">
-    <div class="waves" aria-hidden="true">
-      <strong class="axis">Time in gate delays</strong>
-      <span>Wire</span><span>Bit</span>
-      <div class="ticks">
-        {ticks.map(t =>
-          <span class:list={{ now: t === end.time }}>{t < 0 ? '−1' : t}</span>
-        )}
-      </div>
-      {wireNames.map((name, i) => <>
-        <span class="symbol">{name[0]}<sub>{name[1]}</sub></span>
-        <b data-reading class:list={{ changed: initial.changed[i] }}>
-          {end.signals[i]}
-        </b>
-        <div class="trace">
-          <svg viewBox="0 0 100 30" preserveAspectRatio="none">
-            {['wire', 'high'].map(layer =>
-              <path class={layer} d={tracePath(traces[0], i)}
-                data-alt={tracePath(traces[1], i)}
-                vector-effect="non-scaling-stroke" />
+  <div class="comparison-grid">
+    {traces.map((frames, index) =>
+      <div class="plot" data-case={index}>
+        <strong class="operand">A = {binary(operands[index], 4)}</strong>
+        <div class="waves" aria-hidden="true">
+          <strong class="axis">Time in gate delays</strong>
+          <span>Wire</span><span>Bit</span>
+          <div class="ticks">
+            {ticks.map(t =>
+              <span class:list={{ now: t === end }}>{t < 0 ? '−1' : t}</span>
             )}
-          </svg>
+          </div>
+          {wireNames.map((name, i) => <>
+            <span class="symbol">{name[0]}<sub>{name[1]}</sub></span>
+            <b data-reading class:list={{ changed: solved[index].changed[i] }}>
+              {frames.at(-1)!.signals[i]}
+            </b>
+            <div class="trace">
+              <svg viewBox="0 0 100 30" preserveAspectRatio="none">
+                {['wire', 'high'].map(layer =>
+                  <path class={layer} d={tracePath(frames, i)}
+                    vector-effect="non-scaling-stroke" />
+                )}
+              </svg>
+            </div>
+          </>)}
         </div>
-      </>)}
-    </div>
-    <label hidden class="scrub">
-      <span data-time>{initial.label}</span>
-      <input type="range" aria-label="Time in gate delays"
-        min={ticks[0]} max={end.time} step="1" value={end.time} />
-    </label>
+      </div>
+    )}
   </div>
+  <label hidden class="scrub">
+    <span data-time>{solved[0].label}</span>
+    <input type="range" aria-label="Time in gate delays"
+      min={ticks[0]} max={end} step=".01" value={end} />
+  </label>
   <Transport label="Step through gate delays" />
-  <div class="explanation" role="status">
-    <strong>Time and output · carry out | sum bits</strong>
-    <strong data-result>{initial.result}</strong>
-    <span data-explain>{initial.note}</span>
+  <div class="outputs">
+    {solved.map(({ result, note }, index) =>
+      <div class="explanation" data-case={index}>
+        <strong class="operand">A = {binary(operands[index], 4)}</strong>
+        <strong data-result>{result}</strong>
+        <span data-explain>{note}</span>
+      </div>
+    )}
   </div>
+  <span class="sr-only" role="status" aria-atomic="true"></span>
   <details>
     <summary>Read the wire values at each gate delay</summary>
-    {traces.map((frames, index) =>
-      <table data-samples>
-        <caption>
-          A = {binary(operands[index], 4)}, B = 0000. Time in gate delays.
-        </caption>
-        <thead><tr>
-          <th scope="col">Time</th>
-          <th scope="col">C4…C0</th>
-          <th scope="col">S3…S0</th>
-        </tr></thead>
-        <tbody>
-          {frames.map(({ signals, word, time }) =>
-            <tr>
-              <th scope="row">{time < 0 ? '−1' : time}</th>
-              <td>
-                {signals.filter((_, i) => i % 2 === 0).reverse().join('')}
-              </td>
-              <td>{binary(word, 4)}</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    )}
+    <div class="samples">
+      {traces.map((frames, index) =>
+        <table data-samples>
+          <caption>
+            A = {binary(operands[index], 4)}, B = 0000. Time in gate delays.
+          </caption>
+          <thead><tr>
+            <th scope="col">Time</th>
+            <th scope="col">C4…C0</th>
+            <th scope="col">S3…S0</th>
+          </tr></thead>
+          <tbody>
+            {frames.map(({ signals, word, time }) =>
+              <tr>
+                <th scope="row">{time < 0 ? '−1' : time}</th>
+                <td>
+                  {signals.filter((_, i) => i % 2 === 0).reverse().join('')}
+                </td>
+                <td>{binary(word, 4)}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      )}
+    </div>
   </details>
 </figure>
 <script>
-  import { timing } from '../../logic/adders';
-  import { operands, stimulus, timeReading } from '../../logic/adder-readings';
+  import { binary, timing } from '../../logic/adders';
+  import { operands, timeReading } from '../../logic/adder-readings';
   import { player } from './player';
 
   const root = document.querySelector<HTMLElement>('.timing');
   if (root) {
     const select = root.querySelector('select')!;
     const slider = root.querySelector('input')!;
-    const readings = root.querySelectorAll('[data-reading]');
-    const paths = root.querySelectorAll<SVGPathElement>('.waves path');
-    const initial = [...paths].map(p => p.getAttribute('d')!);
-    const ticks = root.querySelectorAll('.ticks span');
-    const tables = root.querySelectorAll<HTMLTableElement>('[data-samples]');
-    tables[1].hidden = true;
-    let frames = timing(operands[0], 0);
-    const run = player(root, frames.length - 1, step => {
-      const { signals, time } = frames[step];
-      const { label, result, changed, note, cursor } =
-        timeReading(frames, step);
-      slider.value = String(time);
-      root.querySelector('[data-time]')!.textContent = label;
-      root.style.setProperty('--cursor', cursor);
-      ticks.forEach((tick,i) => tick.classList.toggle('now', step === i));
-      readings.forEach((el,i) => {
-        el.textContent = String(signals[i]);
-        el.classList.toggle('changed', changed[i]);
+    const time = root.querySelector('[data-time]')!;
+    const status = root.querySelector('[role=status]')!;
+    const outputs = root.querySelectorAll('.outputs .explanation');
+    const plots = [...root.querySelectorAll('.plot')].map((plot, i) => ({
+      frames: timing(operands[i], 0),
+      ticks: plot.querySelectorAll('.ticks span'),
+      readings: plot.querySelectorAll('[data-reading]'),
+      result: outputs[i].querySelector('[data-result]')!,
+      explain: outputs[i].querySelector('[data-explain]')!,
+    }));
+    const start = plots[0].frames[0].time;
+    const total = plots[0].frames.length - 1;
+
+    function render(step: number) {
+      const messages = plots.map((plot, i) => {
+        const { frames, ticks, readings } = plot;
+        const { signals, carry, word } = frames[step];
+        const { result, changed, note } = timeReading(frames, step);
+        ticks.forEach((tick,i) => tick.classList.toggle('now', step === i));
+        readings.forEach((el,i) => {
+          el.textContent = String(signals[i]);
+          el.classList.toggle('changed', changed[i]);
+        });
+        plot.result.textContent = result;
+        plot.explain.textContent = note;
+        return `${binary(operands[i], 4)} gives ${carry} | ${binary(word, 4)}`;
       });
-      root.querySelector('[data-result]')!.textContent = result;
-      root.querySelector('[data-explain]')!.textContent = note;
-    }, 1050);
+      const visible = select.value === 'both'
+        ? messages.join('. ') : messages[Number(select.value)];
+      status.textContent = `Tick ${step + start}. ${visible}.`;
+    }
+
+    let marker = total;
+    function move(position: number) {
+      marker = position;
+      // Keep the slider and its text on the same side of each gate event.
+      const t = Math.floor(position * 100 + 1e-9) / 100 + start;
+      slider.value = t.toFixed(2);
+      time.textContent = 't = ' + String(Number(slider.value)).replace('-', '−');
+      const cursor = (position + .5) / (total + 1) * 100;
+      root!.style.setProperty('--cursor', cursor + '%');
+    }
+
+    const run = player(root, total, render, 1050, move);
     select.onchange = () => {
-      const a = operands[select.selectedIndex];
-      frames = timing(a, 0);
-      tables.forEach((table, i) => table.hidden = i !== select.selectedIndex);
-      paths.forEach((line, i) =>
-        line.setAttribute('d', select.selectedIndex
-          ? line.dataset.alt! : initial[i]));
-      root.querySelector('[data-stimulus]')!.textContent = stimulus(a);
-      run.reset(frames.length - 1);
+      root.dataset.show = select.value;
+      render(Math.floor(marker));
     };
-    slider.oninput = () => run.seek(Number(slider.value) - frames[0].time);
+    root.querySelector('button[data-reset]')!.addEventListener('click', () => {
+      select.value = 'both';
+      root.dataset.show = select.value;
+      run.reset();
+    });
+    slider.oninput = () => run.seek(Number(slider.value) - start);
+    slider.onkeydown = event => {
+      // Arrows land on named events. Dragging can pause between them.
+      if (!['ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown']
+        .includes(event.key)) return;
+      event.preventDefault();
+      run.step(event.key === 'ArrowUp' || event.key === 'ArrowRight' ? 1 : -1);
+    };
     root.querySelectorAll<HTMLElement>('.input-bar,.scrub')
       .forEach(el => el.hidden = false);
   }
 </script>
 <style>
   .input-bar label {
+    min-inline-size: 0;
+    max-inline-size: 100%;
     display: flex;
     gap: .55rem;
     align-items: baseline;
     flex-wrap: wrap;
   }
-  .plot {
+  .comparison-grid, .outputs, .samples, .key {
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr);
-    column-gap: .75rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem 2rem;
     margin-block: 1rem;
   }
-  .waves, .scrub {
+  @container (min-width: 41rem) {
+    .comparison-grid, .outputs, .samples, .key {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media screen {
+    [data-show='0'] [data-case='1'],
+    [data-show='1'] [data-case='0'] { display: none; }
+    [data-show]:not([data-show=both]) [data-case] { grid-column: 1 / -1; }
+  }
+  .plot {
+    display: grid;
+    align-content: start;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    column-gap: .75rem;
+  }
+  .operand { grid-column: 1 / -1; font: 700 1.1rem/1.55 var(--mono); }
+  .timing .explanation, .timing .key p { margin-block: 0; text-wrap: pretty; }
+  .timing .key p { max-width: 30em; }
+  .waves {
     display: grid;
     grid-template-columns: subgrid;
     grid-column: 1 / -1;
@@ -227,19 +292,23 @@ const initial = timeReading(traces[0], traces[0].length - 1);
     transform: translateX(-50%);
     border-left: 2px solid var(--accent);
   }
-  .scrub { margin-top: .6rem; }
+  .scrub {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-bottom: .75rem;
+  }
   .scrub span {
-    grid-column: 1 / 3;
-    min-inline-size: 6ch;
+    min-inline-size: 9ch;
     color: var(--accent);
-    font-weight: 700;
+    font: 700 1rem var(--mono);
   }
   .scrub input {
-    justify-self: center;
+    flex: 1 1 10rem;
     margin: 0;
     min-width: 0;
-    /* Match the thumb centres to the first and last ticks at 5% and 95%. */
-    width: min(100%, calc(90% + 20px));
+    max-width: 100%;
     min-height: 44px;
     accent-color: var(--accent);
   }
@@ -277,9 +346,8 @@ const initial = timeReading(traces[0], traces[0].length - 1);
       outline: 2px solid var(--paper);
     }
   }
-  .timing table { font: 500 1rem var(--mono); }
+  .timing table { font: 500 1rem var(--mono); max-inline-size: 32rem; }
   .timing caption { font: 700 1rem/1.5 var(--sans); text-align: start; }
-  .timing table + table { margin-block-start: 1rem; }
   .timing :is(td, th) { text-align: end; padding: .35em .1em; }
   .timing tbody :is(th, td) { border: none; }
   @container (max-width: 24rem) {
@@ -288,8 +356,6 @@ const initial = timeReading(traces[0], traces[0].length - 1);
   }
   @container (max-width: 17rem) {
     .plot { column-gap: .25rem; }
-    .scrub span { display: none; }
-    .scrub input { grid-column: 3; }
     .waves > span:not(.symbol) { display: none; }
     .axis { grid-column: 1 / -1; }
     .ticks { grid-column: 3; }

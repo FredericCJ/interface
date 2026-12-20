@@ -19,11 +19,17 @@ export function gateReading(cell: ReturnType<typeof full>, isFull: boolean,
         + 'Read C first because it carries twice the weight of S.',
     `The second half adder takes P = ${p} and a carry of ${cin}. `
       + `It produces S = ${sum} and H = ${h}.`,
-    `The second half adder gives S = ${sum}. `
+    `The sum bit is S = ${sum}. `
       + `The OR gate combines G = ${g} and H = ${h} `
       + `to give a carry of ${carry}.`,
   ];
-  return { result: terms.join(' + ') + ' = ' + output, note: notes[step] };
+  const source = g ? 'First half carries (G).'
+    : h ? 'Second half carries (H).' : 'Neither half carries.';
+  return {
+    result: terms.join(' + ') + ' = ' + output,
+    note: notes[step],
+    source: isFull && done ? source : '',
+  };
 }
 
 export const chainStart = { width: 4, a: 7, b: 1, cin: 0 } as const;
@@ -36,12 +42,15 @@ export function chainReading(a: number, b: number, c: number, width: 4 | 8,
   const bits = '?'.repeat(pending) + binary(sum, width).slice(pending);
   const result = `${equation} = ${step === width ? carry : '?'} | ${bits}`;
   const stage = stages[index];
-  const note = stage
-    ? `Bit ${index} · ${stage.mode}. ${stage.a} + ${stage.b} + ${stage.cin} `
-      + `gives sum ${stage.sum} and carry ${stage.carry}. `
-      + `P = ${stage.p}, G = ${stage.g}, H = ${stage.h}.`
-    : `Begin at bit 0 with a carry of ${c}. `
-      + 'A question mark means the output is pending.';
+  const note = !stage
+    ? `Begin at bit 0 with a carry of ${c}. `
+      + 'A question mark means the output is pending.'
+    : index >= step
+      ? `Bit ${index} · ${stage.mode}. Sum and carry out are pending. `
+        + `Advance to step ${index + 1} to see both outputs.`
+      : `Bit ${index} · ${stage.mode}. ${stage.a} + ${stage.b} + ${stage.cin} `
+        + `gives sum ${stage.sum} and carry ${stage.carry}. `
+        + `P = ${stage.p}, G = ${stage.g}, H = ${stage.h}.`;
   const sa = signed(a, width), sb = signed(b, width);
   const extra = c ? ' + 1' : '';
   const right = sb < 0 ? '(' + fmt(sb) + ')' : sb;
@@ -56,6 +65,18 @@ export function chainReading(a: number, b: number, c: number, width: 4 | 8,
 }
 
 export const operands = [0b1111, 0b1011];
+// The article compares the transient twelve with both final samples.
+export function timingRows() {
+  const plots = operands.map(a => timing(a, 0));
+  return [3, 7, 8].map(t => [
+    String(t),
+    ...plots.map(frames => {
+      const { carry, word } = frames[t + 1]; // The first tick is −1.
+      return carry + ' | ' + binary(word, 4);
+    }),
+  ]);
+}
+
 export const stimulus = (a: number) =>
   `A = ${binary(a, 4)}, B = 0000. C0 rises at t = 0.`;
 

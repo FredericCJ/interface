@@ -27,11 +27,13 @@ export function describeCircuit(values: Record<string, number | string>) {
 
 // Drive the wide schematic and its narrow, split equivalent from one state.
 export function showCircuit(root: HTMLElement, cell: Cell, fullAdder: boolean,
-  step: number, forward: boolean) {
+  step: number, forward: boolean, carryKnown = true) {
   const values = signals(cell, fullAdder);
   const stage: Record<string, number> = {
     A: 0, B: 0, Cin: 0, P: 1, G: 1, H: 2, S: fullAdder ? 2 : 1, C: 1, Cout: 3,
   };
+  // A ripple stage can still be waiting for the preceding carry.
+  if (!carryKnown) stage.Cin = Infinity;
   const read = (key: string) => stage[key] <= step ? String(values[key]) : '?';
   const spoken = Object.fromEntries(Object.keys(values).map(key =>
     [key, stage[key] <= step ? values[key] : 'pending']));
