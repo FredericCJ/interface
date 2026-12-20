@@ -2,9 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readout } from '../../logic/readout';
-import { bit } from '../../logic/adders';
+import { bit, ripple } from '../../logic/adders';
 import FigureLabel from '../FigureLabel.astro';
-const names = ['A', 'B'];
+const a = 7;
+const b = 1;
+const start = ripple(a, b, 0, 4);
+const places = start.stages.map((_, i) => i).toReversed();
 ---
 <figure id="adder-exercise"
   data-example="Carry path exercise"
@@ -14,77 +17,100 @@ const names = ['A', 'B'];
     <FigureLabel /> <span class="fig-id">06</span>
     Make a carry travel exactly two places
   </figcaption>
-  <p>Start with carry in = 0. Make bit 0 generate, bit 1 propagate,
-    and bit 2 kill. Leave bit 3 free of any carry out. The sum must be 12.</p>
-  <p class="task-hint">Flip bits in A or B, then check the path.</p>
+  <p>Start with carry in = 0. Generate a carry at bit 0, pass it
+    through bit 1 and stop it at bit 2. Bit 3 must produce no further
+    carry. Can you make the sum equal 12?</p>
   <div class="attempt" hidden>
+    <p class="task-hint">Flip a bit in A or B. Read the carry leaving
+      each column in the Out row, then check your circuit.</p>
     <div class="pad">
-      <span>Bit</span>{[3,2,1,0].map(i => <span>{i}</span>)}<span>Value</span>
-      {names.map((name,j) => <>
-        <strong>{name}</strong>
-        {[3,2,1,0].map(i =>
-          <button type="button" aria-label={name + ' bit ' + i}
-            aria-pressed={!!bit(j ? 1 : 7,i)}>{bit(j ? 1 : 7,i)}</button>
+      <strong>Bit</strong>
+      {places.map(i => <span>{i}</span>)}
+      <span class="value">Value</span>
+      {[a, b].map((word, j) => <>
+        <strong>{j ? 'B' : 'A'}</strong>
+        {places.map(i =>
+          <button type="button" aria-label={(j ? 'B' : 'A') + ' bit ' + i}
+            data-word={j} data-index={i}
+            aria-pressed={!!bit(word, i)}>{bit(word, i)}</button>
         )}
-        <span data-decimal>{j ? 1 : 7}</span>
+        <span class="value" data-decimal>{word}</span>
       </>)}
+      <strong class="out">Out</strong>
+      {places.map(i => <b class="out" data-carry={i}>
+        <span class="sr-only">Carry out of bit {i} </span>
+        <span>{start.stages[i].carry}</span>
+      </b>)}
     </div>
     <div class="input-bar">
       <button type="button" class="primary" data-check>Check my circuit</button>
       <button type="button" data-reset>Reset</button>
     </div>
   </div>
-  <div role="status" class="explanation">
+  <div role="status" aria-atomic="true" class="explanation">
     <strong>Current sum</strong>
     <strong data-result class="calculation-band"
-      set:html={readout('7 + 1 = 8')} />
+      set:html={readout(a + ' + ' + b + ' = ' + start.sum)} />
     <span data-tip></span>
   </div>
   <details>
     <summary>Show a worked solution</summary>
-    <p>Try <code>1011 + 0001</code>. Bit 0 takes two ones and sends
-      a carry into bit 1. That column has one 1 of its own, so it passes
-      the carry on. At bit 2, two zeros turn the incoming 1 into a sum
-      bit of 1 with no carry. Bit 3 contributes eight.
-      The answer is <code>1100</code>, or 12.</p>
+    <p>Try <code>1011 + 0001</code>. At bit 0 the two ones give a
+      carry. At bit 1 a single 1 passes it on. Bit 2 has two zeros,
+      so the arriving carry becomes a 1 in the sum and goes no further.
+      The last column adds eight. The result is <code>1100</code>,
+      or 12. Read the outgoing carries from left to right and you get
+      <code>0011</code>.</p>
   </details>
 </figure>
 <script>
   import { showReadout } from '../../logic/readout';
   import { bit, ripple } from '../../logic/adders';
 
-  const root = document.querySelector<HTMLElement>('.challenge');
+  const root = document.querySelector<HTMLElement>('#adder-exercise');
   if (root) {
-    const operands = [7,1];
     const keys = root.querySelectorAll<HTMLButtonElement>('.pad button');
-    const values = root.querySelectorAll('[data-decimal]');
+    const values = [...root.querySelectorAll('[data-decimal]')];
+    const initial = values.map(el => Number(el.textContent));
+    const outputs = root.querySelectorAll<HTMLElement>('[data-carry]');
     const feedback = root.querySelector('[data-tip]')!;
+    const result = root.querySelector('[data-result]')!;
+    let operands = initial.slice();
+
     function update(check: boolean) {
-      keys.forEach((button,i) => {
-        const value = bit(operands[i >> 2],3 - i % 4);
-        button.textContent = String(value);
-        button.setAttribute('aria-pressed', String(!!value));
+      for (const key of keys) {
+        const value = bit(operands[Number(key.dataset.word)],
+          Number(key.dataset.index));
+        key.textContent = String(value);
+        key.setAttribute('aria-pressed', String(!!value));
+      }
+      values.forEach((el, i) => el.textContent = String(operands[i]));
+      const [a, b] = operands;
+      const { stages, carry } = ripple(a, b, 0, 4);
+      outputs.forEach(el => {
+        const value = stages[Number(el.dataset.carry)].carry;
+        el.lastElementChild!.textContent = String(value);
       });
-      values.forEach((el,i) => el.textContent = String(operands[i]));
-      const [a,b] = operands;
-      const { stages, carry } = ripple(a,b,0,4);
-      showReadout(root!.querySelector('[data-result]')!,
-        a + ' + ' + b + ' = ' + (a+b));
+      showReadout(result, a + ' + ' + b + ' = ' + (a + b));
       feedback.textContent = !check ? ''
         : !stages[0].g ? 'Bit 0 needs two ones to generate a carry.'
-        : !stages[1].p ? 'Bit 0 works. At bit 1, set exactly one input high to propagate its carry.'
-        : stages[2].mode !== 'Kill' ? 'The carry reached bit 2. Put two zeros there to stop it.'
-        : carry ? 'The path works up to bit 2. Two ones at bit 3 create an extra carry worth 16.'
-        : a+b !== 12 ? 'The carry stops in the right place. Which bit can contribute the missing eight?'
-        : 'Correct. C1 and C2 are high, C3 and C4 are low. The sum is 1100 in binary.';
+        : !stages[1].p ? 'Bit 0 works. At bit 1, set just one input high.'
+        : stages[2].mode !== 'Kill' ?
+          'The carry reached bit 2. Put two zeros there to stop it.'
+        : carry ? 'Two ones at bit 3 create an extra carry worth 16.'
+        : a + b !== 12 ? 'The carry stops in the right place. ' +
+          'Which bit could contribute the missing eight?'
+        : 'Correct. Only bits 0 and 1 send out carries. ' +
+          'The sum is 1100 in binary.';
     }
-    keys.forEach((key,i) => key.onclick = () => {
-      operands[i >> 2] ^= 1 << (3 - i % 4);
+    keys.forEach(key => key.onclick = () => {
+      operands[Number(key.dataset.word)] ^= 1 << Number(key.dataset.index);
       update(false);
     });
-    root.querySelector<HTMLButtonElement>('[data-check]')!.onclick = () => update(true);
+    root.querySelector<HTMLButtonElement>('[data-check]')!.onclick = () =>
+      update(true);
     root.querySelector<HTMLButtonElement>('[data-reset]')!.onclick = () => {
-      operands.splice(0,2,7,1);
+      operands = initial.slice();
       update(false);
     };
     root.querySelector<HTMLElement>('.attempt')!.hidden = false;
@@ -94,28 +120,46 @@ const names = ['A', 'B'];
 <style>
   .pad {
     display: grid;
-    grid-template-columns: auto repeat(4, minmax(0, 1fr)) auto;
+    grid-template-columns: 3rem repeat(4, minmax(44px, 1fr)) 4rem;
     max-width: 26rem;
-    gap: .6rem;
+    gap: .5rem;
     align-items: center;
     text-align: center;
-    margin-block: 1.3rem;
+    margin-block: 1rem;
     font-variant-numeric: tabular-nums;
   }
+  .pad strong { text-align: start; }
   .pad button {
     min-width: 44px;
-    width: max(44px, 2.75rem);
+    width: min(100%, max(44px, 3rem));
     justify-self: center;
     padding-inline: 0;
     font: 600 1.15rem var(--mono);
   }
-  [data-decimal] { color: var(--result); font-weight: 700; }
-  @container (max-width: 23rem) {
-    .pad { gap: .35rem; grid-template-columns: auto repeat(4, minmax(0, 1fr)); }
-    .pad > :nth-child(6), [data-decimal] { display: none; }
+  .out {
+    color: var(--result);
+    border-block-start: 1px solid var(--rule-ink);
+    padding-block-start: .375rem;
   }
-  @container (max-width: 13rem) {
-    .pad { gap: .2rem; }
-    .pad button { min-height: 44px; }
+  b.out { font: 600 1.15rem/1.3 var(--mono); }
+  [data-decimal] { font-weight: 700; }
+  [data-tip] { display: block; }
+  @container (width < 25rem) {
+    .pad {
+      gap: .35rem;
+      grid-template-columns: 2.25rem repeat(4, minmax(44px, 1fr));
+    }
+    .value { display: none; }
+  }
+  @container (width < 16rem) {
+    .pad {
+      column-gap: .18rem;
+      grid-template-columns: max-content repeat(4, minmax(44px, 1fr));
+    }
+  }
+  @container (width < 12rem) {
+    .pad { grid-template-columns: repeat(4, minmax(44px, 1fr)); }
+    .pad strong { grid-column: 1 / -1; }
+    .pad b.out { border: 0; padding: 0; }
   }
 </style>

@@ -4,21 +4,46 @@
 import type { MarkdownHeading } from 'astro';
 import { fromHtml } from 'hast-util-from-html';
 import { visit } from 'unist-util-visit';
+import { headingAliases } from '../heading-aliases';
 
-interface Props { headings: MarkdownHeading[] }
-const chapters = Astro.props.headings.filter(h => h.depth === 2);
+interface Props { id: string; headings: MarkdownHeading[] }
+const { id: article, headings } = Astro.props;
+const chapters = headings.filter(h => h.depth === 2);
+const aliases = Map.groupBy(
+  Object.entries(headingAliases.get(article) ?? {}), ([, slug]) => slug,
+);
+const inserts: [offset: number, html: string][] = [];
 // Build native fragment links from the same rendered examples, including
 // repeated components. No parallel list of anchors for editors to maintain.
-const content = await Astro.slots.render('default');
+let content = await Astro.slots.render('default');
 const examples = new Map<string, string>();
 visit(fromHtml(content, { fragment: true }), 'element', node => {
   const { id, dataExample } = node.properties;
+  // Wrap the visible heading text so saved URLs land on the same words
+  // with or without scripts. Keep the current slug on the heading itself.
+  const old = typeof id === 'string' && aliases.get(id);
+  if (old && /^h[2-6]$/.test(node.tagName)) {
+    const start = node.children[0]?.position?.start.offset;
+    const end = node.children.at(-1)?.position?.end.offset;
+    if (start === undefined || end === undefined) {
+      throw new Error('Missing heading content for ' + article + '#' + id);
+    }
+    inserts.push(
+      [start, old.map(([slug]) => `<span id="${slug}">`).join('')],
+      [end, '</span>'.repeat(old.length)],
+    );
+  }
   if (!dataExample) return;
   if (typeof id !== 'string' || !id || examples.has(id)) {
     throw new Error('Missing or repeated example ID for ' + dataExample);
   }
   examples.set(id, String(dataExample));
 });
+// Work backwards to preserve source offsets and leave the rest of the
+// rendered MDX, including highlighted code and MathML, byte for byte intact.
+for (const [offset, html] of inserts.reverse()) {
+  content = content.slice(0, offset) + html + content.slice(offset);
+}
 ---
 <nav class="contents" aria-label="In this article">
   <details>
@@ -103,6 +128,7 @@ visit(fromHtml(content, { fragment: true }), 'element', node => {
 </script>
 <style>
   .contents { --rail-open: 0; }
+  .contents > details > summary { font-weight: 900; }
   summary {
     display: flex;
     align-items: center;
@@ -124,6 +150,7 @@ visit(fromHtml(content, { fragment: true }), 'element', node => {
     transform: rotate(45deg);
   }
   [open] > summary::after { transform: rotate(225deg); margin-block: .3em 0; }
+  .examples { border-block-end: var(--rule); }
   .examples summary { font-size: 1rem; color: var(--accent); }
   ol, ul { list-style: none; padding: 0; margin: .45rem 0; }
   a {
@@ -144,7 +171,9 @@ visit(fromHtml(content, { fragment: true }), 'element', node => {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  a[aria-current] { font-weight: 700; color: var(--ink); }
+  ol a { color: var(--secondary); }
+  ol a:hover { color: var(--accent); }
+  a[aria-current] { font-weight: 900; color: var(--ink); }
   a[aria-current] span { border-inline-start: .2rem solid var(--subject); }
   @container page (min-width: 52rem) {
     .contents {

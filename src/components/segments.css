@@ -20,6 +20,16 @@
   font: 700 1rem/1.3 var(--sans);
   min-block-size: max(44px, 2.75rem);
 }
+.segments button:first-child {
+  border-start-start-radius: var(--radius);
+  border-end-start-radius: var(--end, 0);
+  border-start-end-radius: var(--start, var(--radius));
+}
+.segments button:last-child {
+  border-end-end-radius: var(--radius);
+  border-end-start-radius: var(--start, var(--radius));
+  border-start-end-radius: var(--end, 0);
+}
 .segments button[aria-pressed="true"] {
   background: var(--accent);
   color: var(--paper);
@@ -40,10 +50,18 @@
 .segments button:hover { outline: 1px solid; outline-offset: -4px; }
 .segments button:focus-visible { z-index: 1; }
 @container (width >= 20rem) {
-  .segments:not(.long, .stacked) { flex-direction: row; }
+  .segments:not(.long, .stacked) {
+    flex-direction: row;
+    --start: 0;
+    --end: var(--radius);
+  }
 }
 @container (width >= 36rem) {
-  .segments.long { flex-direction: row; }
+  .segments.long {
+    flex-direction: row;
+    --start: 0;
+    --end: var(--radius);
+  }
 }
 @media (forced-colors: active) {
   .segments button[aria-pressed=false]::before { visibility: hidden; }

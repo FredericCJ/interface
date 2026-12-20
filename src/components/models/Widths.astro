@@ -1,26 +1,27 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
-
 import { profiles, widths } from '../../logic/models';
 import FigureLabel from '../FigureLabel.astro';
 import Choices from './Choices.astro';
 const initial = 2;
 ---
-<figure class="example widths" data-figure="live">
-  <figcaption><FigureLabel /> How many bits does each type occupy?</figcaption>
-  <p class="task-hint">Choose a model. Compare <code>long</code> with
-    a pointer (<code>void *</code>).</p>
+<figure class="example widths" data-figure="live" id="type-widths"
+  data-example="C type widths">
+  <figcaption><FigureLabel /> When is a pointer wider than a long?</figcaption>
+  <p class="task-hint">Compare <code>long</code> with <code>void *</code>.
+    Which models give them equal widths?</p>
   <Choices label="Data model" options={profiles.map(p => p.model)} {initial}>
     {profiles.map((profile, i) =>
       <div hidden={i !== initial} data-case={
         `${profile.model}. A long occupies ${profile.long} bytes ` +
         `and a pointer occupies ${profile.pointer} bytes.`
       }>
-        <p><strong>{profile.model}</strong> · {profile.target}</p>
+        <p class="target"><strong>{profile.model}</strong>
+          <span>{profile.target}</span></p>
         <dl>
           {widths(profile).map(([name, size]) =>
-            <div class="width">
+            <div class:list={['width', { operand: name === 'long' }]}>
               <dt><code>{name}</code></dt>
               <dd>
                 <span class="bytes" aria-hidden="true">
@@ -32,10 +33,13 @@ const initial = 2;
             </div>
           )}
         </dl>
+        <p>Each block is one eight-bit byte. Here a pointer occupies
+          {profile.long === profile.pointer
+            ? ' as many bytes as a '
+            : ' twice as many bytes as a '}<code>long</code>.</p>
       </div>
     )}
   </Choices>
-  <p>Each block represents one eight-bit byte.</p>
 </figure>
 <style>
   .widths {
@@ -44,41 +48,47 @@ const initial = 2;
     font-size: 1.05rem;
     font-variant-numeric: tabular-nums;
   }
+  .target {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .125rem .625rem;
+    align-items: baseline;
+  }
   strong { color: var(--subject); }
-  b { color: var(--result); }
+  .target span { color: var(--secondary); font-size: 1rem; }
   dl {
     display: grid;
-    grid-template-columns: max-content minmax(0, 14rem) max-content max-content;
-    gap: .625rem .75rem;
-    margin-block: 1rem;
+    grid-template-columns: max-content 1fr max-content max-content;
+    gap: .625rem 1rem;
+    margin-block: 1.125rem;
+    font-size: 1rem;
   }
   .width, dd, .bytes { display: grid; align-items: center; }
   .width, dd { grid-template-columns: subgrid; }
   .width { grid-column: 1 / -1; }
-  code { font-size: 1rem; }
+  .widths code { font-size: 1rem; }
+  .operand, .operand code { color: var(--result); font-weight: 700; }
   dd { margin: 0; grid-column: 2 / -1; text-align: end; }
   .bytes {
     grid-template-columns: repeat(8, minmax(0, 1fr));
-    max-inline-size: 14rem;
   }
   .bytes span {
-    background: var(--subject);
+    background: currentColor;
     border-inline-end: 2px solid var(--paper);
-    height: 1.25rem;
+    height: 1.15rem;
   }
-  @container (width < 29rem) {
-    dl { grid-template-columns: minmax(0, 14rem) auto auto; }
-    .width { row-gap: .3rem; }
-    dt { grid-column: 1 / -1; }
-    dd { grid-column: 1 / -1; }
+  @container (width < 27rem) {
+    dl { grid-template-columns: 1fr max-content max-content; gap: .75rem; }
+    .width { row-gap: .125rem; }
+    dt, dd { grid-column: 1 / -1; }
+  }
+  @container (width < 16rem) {
+    dl { grid-template-columns: max-content 1fr; }
+    .bytes { grid-column: 1 / -1; }
+    dd { text-align: start; row-gap: .125rem; }
   }
   @media (forced-colors: active), print {
     .bytes span { border: 1px solid; }
-  }
-  @container (width < 14rem) {
-    dl { grid-template-columns: max-content 1fr; }
-    .bytes { grid-column: 1 / -1; }
-    dd { text-align: start; }
   }
   @media print {
     .widths { break-inside: avoid; }

@@ -101,7 +101,17 @@ export function measureContrast() {
         el.matches('.skip:not(:focus), .sr-only')) continue;
     const style = getComputedStyle(el);
     if (el instanceof SVGElement) {
-      if (el.matches('.drawing')) {
+      if (el.matches('.carry-cover, .chip')) {
+        const swatch = name => {
+          const hex = style.getPropertyValue('--' + name).trim();
+          if (!/^#[0-9a-f]{6}$/i.test(hex)) throw Error('Missing ' + name);
+          return [...hex.slice(1).match(/../g).map(x => parseInt(x, 16)), 1];
+        };
+        for (const face of ['ivory', 'fire', 'lapis', 'sea', 'sun']) {
+          check(el, 'edge on ' + face, swatch('key'), el, swatch(face));
+        }
+        check(el, 'route', swatch('route'));
+      } else if (el.matches('.drawing')) {
         // Check the silhouette where it meets the field, not the page.
         const field = el.querySelector(':scope > rect');
         const mark = el.querySelector('[data-mark]');
@@ -115,7 +125,8 @@ export function measureContrast() {
         const back = shape?.matches('rect, .logic-gate path')
           ? svgPaint(getComputedStyle(shape), 'fill') : clear;
         check(el, 'text', svgPaint(style, 'fill'), el, back);
-      } else if (el instanceof SVGGeometryElement && !el.closest('.drawing')
+      } else if (el instanceof SVGGeometryElement
+          && !el.closest('.drawing, .carry-cover')
           && el.closest('button, a, .board, .trace')) {
         const mark = style.stroke === 'none' ? 'fill' : 'stroke';
         const paint = svgPaint(style, mark);
@@ -132,7 +143,7 @@ export function measureContrast() {
       n.nodeType === Node.TEXT_NODE && n.data.trim());
     const field = el.matches('select, input') &&
       !el.matches('[type=radio], [type=checkbox], [type=range]');
-    if (field || (hasText && !el.matches('.hero h1 span[aria-hidden]'))) {
+    if (field || hasText) {
       check(el, 'text', style.color);
     }
     if (el.matches('summary, .slice > *, .listing .number')) {
@@ -166,7 +177,9 @@ export function measureContrast() {
     if (el.matches('button, input, select, summary, a:focus-visible')) {
       // The outermost mark is seen against the surrounding surface.
       if (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth)) {
-        check(el, 'outline', style.outlineColor, el.parentElement);
+        const inset = parseFloat(style.outlineOffset) <=
+          -parseFloat(style.outlineWidth);
+        check(el, 'outline', style.outlineColor, inset ? el : el.parentElement);
       } else if (el.matches(':focus-visible')) {
         problems.add('Missing focus outline on ' + (el.id || el.localName));
       } else if (parseFloat(style.borderTopWidth) &&
@@ -182,7 +195,7 @@ export function measureContrast() {
         rgba(style.backgroundColor)[3]) {
       check(el, 'fill', style.backgroundColor, el.parentElement);
     }
-    if (el.matches('.trace')) {
+    if (el.matches('.waves .trace')) {
       check(el, 'cursor', getComputedStyle(el, '::before').borderLeftColor);
     }
     if (el.matches('.bar nav [aria-current]')) {

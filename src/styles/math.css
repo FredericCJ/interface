@@ -29,7 +29,8 @@ math {
 .formula {
   color: var(--ink);
   border-block: 1px solid var(--math);
-  padding-block: .55em;
+  padding-block: .75em;
+  background: var(--surface);
   overflow-x: auto;
 }
 .formula math {
@@ -47,7 +48,7 @@ math {
 @container page (width < 26rem) {
   .formula math { font-size: 1.04em; }
 }
-@container page (width < 20rem) {
+@container page (width < 23rem) {
   /* At 200% text on a phone, preserve the size of indices and fractions.
      Only the outer rows may wrap. Stack side-by-side equalities in pairs. */
   .inline-math {

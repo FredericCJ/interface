@@ -11,6 +11,7 @@ import { checkAdders } from './check-adders.mjs';
 import { checkMail } from './check-mail.mjs';
 import { checkNumbers } from './check-numbers.mjs';
 import { checkNavigation } from './check-navigation.mjs';
+import { measurePlates } from './check-plates.mjs';
 import { measureContrast } from './check-contrast.mjs';
 import { checkGeometry, measureGeometry } from './check-geometry.mjs';
 import { measureLayout } from './measure-layout.mjs';
@@ -137,6 +138,17 @@ async function search(page, check) {
 // Sample actual hit targets. A stretched pseudo-element would make the
 // whitespace between artwork and headline follow the link as well.
 async function storyTargets(page) {
+  const feature = page.locator('.hero a[href]');
+  assert.equal(await feature.count(), 1);
+  assert.equal(await feature.getAttribute('href'),
+    '/interface/articles/binary-adders/');
+  for (const selector of ['#question', '#action', '.carry-cover']) {
+    const target = feature.locator(selector);
+    assert.ok(await target.isVisible());
+    const events = await target.evaluate(el =>
+      getComputedStyle(el).pointerEvents);
+    assert.equal(events, 'auto');
+  }
   const stories = page.locator('.story');
   const results = await stories.evaluateAll(items => items.map(el => {
     const a = el.querySelector('a');
@@ -312,6 +324,11 @@ async function review(browser, base, display, theme) {
       const where = id + ' ' + key;
       const paired = !!(display.reference || references.has(id));
       const result = await page.evaluate(measureLayout, { paired });
+      const plates = await page.evaluate(measurePlates);
+      if (route.includes('binary-adders')) {
+        assert.ok(plates.labels && plates.scripts, where + ' missing samples');
+      }
+      result.problems.push(...plates.problems);
       assert.deepEqual(result.metrics, [screen.width, screen.height,
         viewport.width, viewport.height, scale], where);
       measure = Math.max(measure, result.measure);
@@ -448,6 +465,8 @@ async function checkPrint(browser, base) {
   for (const route of routes) {
     await page.goto(base + route);
     await page.evaluate(() => document.fonts.ready);
+    assert.deepEqual((await page.evaluate(measurePlates)).problems, [],
+      route + ' print labels');
     const figures = await page.evaluate(() => {
       const area = document.documentElement;
       if (area.scrollWidth > area.clientWidth) throw Error('Print overflow');

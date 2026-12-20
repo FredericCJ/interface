@@ -10,8 +10,9 @@ const cases = [
   { label: 'LP64', bytes: 8 },
 ] as const;
 ---
-<figure class="example multiply" data-figure="live">
-  <figcaption><FigureLabel /> One row either side of 4 GiB</figcaption>
+<figure class="example multiply" data-figure="live" id="product-width"
+  data-example="Multiplication across 4 GiB">
+  <figcaption><FigureLabel /> Where does bit 32 go at 4&nbsp;GiB?</figcaption>
   <p class="task-hint">Choose a row count. Widen the first operand and check
     which models store the exact product.</p>
   <div class="controls" hidden>
@@ -26,11 +27,13 @@ const cases = [
     </label>
     <label><input type="checkbox" /> Widen before multiplying</label>
   </div>
+  <dl class="operands">
+    <dt>C expression</dt>
+    <dd class="expression"><code>stride * rows</code></dd>
+    <dt>Exact product</dt>
+    <dd class="exact"><span set:html={productEquation(rows)} /></dd>
+  </dl>
   <div>
-    <p class="expression">C expression <code>stride * rows</code></p>
-    <p class="exact">Exact product
-      <span set:html={productEquation(rows)} />
-    </p>
     {cases.map(({ label, bytes }) => {
       const result = product(rows, bytes, false);
       return (
@@ -38,10 +41,6 @@ const cases = [
           <div class="model">
             <strong>{label}</strong>
             <span>{result.bits}-bit product</span>
-          </div>
-          <div data-lost hidden={!result.lostHigh}>
-            High half lost before assignment
-            <code>{result.lostHigh}</code>
           </div>
           <dl class="hex">
             <div>
@@ -54,6 +53,13 @@ const cases = [
             </div>
           </dl>
           <p>Stored <b>{result.stored.toLocaleString('en-US')} bytes</b></p>
+          <div data-lost hidden={!result.lostHigh}>
+            High half lost before assignment
+            <code>{result.lostHigh}</code>
+          </div>
+          <div data-kept hidden={!!result.lostHigh}>
+            The product fits in {result.bits} bits.
+          </div>
         </div>
       );
     })}
@@ -82,6 +88,9 @@ const cases = [
         const lost = section.querySelector<HTMLElement>('[data-lost]')!;
         lost.hidden = !result.lostHigh;
         lost.querySelector('code')!.textContent = result.lostHigh;
+        const kept = section.querySelector<HTMLElement>('[data-kept]')!;
+        kept.hidden = !!result.lostHigh;
+        kept.textContent = `The product fits in ${result.bits} bits.`;
         section.querySelector('.model span')!.textContent =
           `${result.bits}-bit product`;
         section.querySelector('[data-high]')!.textContent = result.high;
@@ -89,7 +98,10 @@ const cases = [
         const stored = result.stored.toLocaleString('en-US') + ' bytes';
         section.querySelector('b')!.textContent = stored;
         const label = section.querySelector('.model strong')!.textContent;
-        summary.push(`${label} stored ${stored}.`);
+        const feedback = result.lostHigh
+          ? 'The high half was lost before assignment.'
+          : kept.textContent;
+        summary.push(`${label} stored ${stored}. ${feedback}`);
       }
       if (!controls.hidden) {
         figure.querySelector('[role=status]')!.textContent = summary.join(' ');
@@ -103,69 +115,73 @@ const cases = [
 </script>
 <style>
   .multiply { container-type: inline-size; }
-  .controls, label, .model, [data-lost], .calculation p, .exact, .expression {
+  .controls, label, .model, [data-lost], .calculation p {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: .375rem .5rem;
   }
   .controls { column-gap: 1.5rem; }
+  label { cursor: pointer; }
   input {
     margin: 0;
     width: 1.25rem;
     height: 1.25rem;
+    cursor: pointer;
   }
-  .expression code { font-size: 1rem; color: var(--math); }
-  .exact span {
-    font-size: 1.2rem;
-    color: var(--result);
+  .multiply code { font-size: 1rem; }
+  .operands {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    align-items: baseline;
+    margin-block: 1rem;
+    gap: .25rem 1rem;
+    font-size: 1rem;
   }
-  .multiply .exact {
-    margin-top: .375rem;
+  dt, .model span { color: var(--secondary); }
+  dd { margin: 0; }
+  .exact {
+    font-size: 1.25rem;
+    color: var(--math);
   }
   .calculation {
+    border-block-start: 1px solid var(--rule-ink);
     margin-top: 1rem;
+    padding-block-start: .8rem;
     font-variant-numeric: tabular-nums;
     break-inside: avoid;
   }
-  .calculation + .calculation {
-    border-block-start: 1px solid;
-    padding-top: .8rem;
-  }
-  [data-lost] {
-    color: var(--change);
-    border-inline-start: .25rem solid;
-    padding-inline-start: .6rem;
-    margin-block: .65rem;
-    font-weight: 700;
-    font-size: 1rem;
-  }
-  [data-lost] code {
-    font-size: 1rem;
-    font-weight: 700;
-  }
+  .model, .calculation p { justify-content: space-between; }
   .hex {
-    margin: .6rem 0;
+    margin: .75rem 0;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: .45rem;
+    gap: .5rem;
     font-size: 1rem;
   }
-  dd {
-    margin: .2rem 0 0;
+  .hex dt {
+    border-block-end: 1px solid var(--rule-ink);
+    margin-block-end: .25rem;
   }
-  .hex code { font-size: 1.2rem; letter-spacing: .04em; }
-  [data-lost]:not([hidden]) + .hex div:first-child dd {
+  .hex code { font-size: 1.25rem; letter-spacing: .06em; }
+  b, [data-kept] { color: var(--result); }
+  [data-lost], [data-kept] {
+    margin-block-start: .375rem;
+    font-size: 1rem;
+    border-inline-start: .25rem solid;
+    padding-inline-start: .625rem;
+  }
+  [data-lost], [data-lost] code { color: var(--change); font-weight: 700; }
+  .calculation:has([data-lost]:not([hidden])) :is(b, [data-high]) {
     color: var(--change);
   }
-  b {
-    font-size: 1.12rem;
-    color: var(--result);
+  @container (width < 34rem) {
+    .operands { grid-template-columns: 1fr; row-gap: .125rem; }
+    dd + dt { margin-block-start: .5rem; }
   }
-  @container (width < 15rem) {
+  @container (width < 17rem) {
     .hex { grid-template-columns: 1fr; }
-    /* Use the wrapping text equivalent when the operands no longer fit. */
-    .multiply .exact { display: block; }
+    /* Use the wrapping text equivalent when operands no longer fit. */
     .exact :global(:is(math, semantics, annotation)) {
       display: inline;
       overflow-wrap: anywhere;

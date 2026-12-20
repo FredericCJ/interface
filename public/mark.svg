@@ -3,6 +3,12 @@ SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 SPDX-License-Identifier: AGPL-3.0-only
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <path fill="#0039ce" d="M0 0h38l10 10v38H0Z"/>
-  <path fill="#fff" d="m8 14 4-4 14 14-14 14-4-4 10-10zM24 32h16v6H24z"/>
+  <path d="M13 0v48M24 0v48M35 0v48M0 13h48M0 24h48M0 35h48"
+    stroke="#111b24" stroke-width="6"/>
+  <path d="M13 2v44M24 2v44M35 2v44M2 13h44M2 24h44M2 35h44"
+    stroke="#fffbed" stroke-width="2.5"/>
+  <path d="M5 5h30l8 8v30H5Z" stroke="#111b24" stroke-width="2.5"
+    fill="#245cff"/>
+  <path d="M11 16l4-4 12 12-12 12-4-4 8-8Z" fill="#fffbed"/>
+  <path d="M24 30h13v6H24z" fill="#ffce23"/>
 </svg>

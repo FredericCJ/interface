@@ -21,7 +21,7 @@ const parts = (name: string) => name.split(/(?<=\.)/);
   data-figure="exercise">
   <figcaption><FigureLabel /> {exercise} · {title}</figcaption>
   <slot />
-  <p class="task-hint">Choose an answer to check your reasoning.</p>
+  <p class="task-hint">Choose an answer to see how it fits the evidence.</p>
   <div class="options segments stacked" role="group" aria-label={label} hidden>
     {options.map(([label]) =>
       <button type="button" aria-pressed="false">
@@ -34,19 +34,19 @@ const parts = (name: string) => name.split(/(?<=\.)/);
       <li>{parts(label).map(part => <>{part}<wbr /></>)}</li>
     )}
   </ol>
-  <div role="status" aria-atomic="true">
+  <div class="feedback" role="status" aria-atomic="true">
     {options.map(([label, reason], i) =>
       <p class="finding" data-correct={i === answer || undefined} hidden>
         <span class="print-choice">Your choice · {label}</span>
-        <b>{i === answer ? 'Correct' : 'Try again'}</b>
+        <b>{i === answer ? 'Correct' : 'Look again'}</b>
         {reason}
       </p>
     )}
   </div>
   <details>
     <summary>Show the answer</summary>
-    <p>
-      <span class="print-choice">Answer</span>
+    <p class="finding">
+      <b>Answer</b>
       <strong>
         {parts(options[answer][0]).map(part => <>{part}<wbr /></>)}
       </strong>
@@ -58,7 +58,8 @@ const parts = (name: string) => name.split(/(?<=\.)/);
   for (const question of document.querySelectorAll('.mail-lab.challenge')) {
     const controls = question.querySelector<HTMLElement>('.options')!;
     const buttons = controls.querySelectorAll('button');
-    const explanations = question.querySelectorAll<HTMLElement>('.finding');
+    const explanations = question.querySelectorAll<HTMLElement>(
+      '.feedback .finding');
     buttons.forEach((button, i) => button.onclick = () => {
       buttons.forEach((option, j) =>
         option.setAttribute('aria-pressed', String(i === j)));
@@ -69,24 +70,27 @@ const parts = (name: string) => name.split(/(?<=\.)/);
   }
 </script>
 <style>
-  .mail-lab.challenge { max-inline-size: 36rem; }
   .challenge .options { margin-block-end: 0; }
-  .challenge button { text-align: start; justify-content: start; }
+  .challenge button {
+    text-align: start;
+    justify-content: start;
+    padding-block: .7rem;
+  }
   .technical :is(button, li, details strong) {
     font: 500 1rem/1.5 var(--mono);
     font-variant-ligatures: none;
   }
   ol { padding-inline-start: 1.6em; margin-block: .7rem; }
-  details strong { display: block; color: var(--result); }
+  li { padding-block: .25rem; }
+  details { margin-block-start: .5rem; }
+  details strong { display: block; margin-block: .1rem .35rem; }
+  .challenge details .finding { margin: 0; }
+  .challenge:has([data-correct]:not([hidden])) details { display: none; }
   @media screen {
-    .options:not([hidden]) ~ :is(ol, details) { display: none; }
+    .options:not([hidden]) + ol { display: none; }
   }
   @media print {
-    .challenge .options, summary,
-    .challenge:has([data-correct]:not([hidden])) details {
-      display: none;
-    }
-    details { margin-block-start: .8rem; }
+    .challenge .options, summary { display: none; }
     .challenge:has([aria-pressed="true"]) ol { display: none; }
   }
 </style>

@@ -7,6 +7,28 @@ import { test } from 'node:test';
 import {
   full, half, ripple, signed, timing, tracePath,
 } from '../src/logic/adders.ts';
+import {
+  chainReading, gateReading, timeReading,
+} from '../src/logic/adder-readings.ts';
+
+test('trace readouts reveal only the bits that have reached the output', () => {
+  const gate = full(1, 0, 1);
+  assert.equal(gateReading(gate, true, 2).result, '1 + 0 + 1 = ?');
+  assert.equal(gateReading(gate, true).result, '1 + 0 + 1 = 10₂');
+  const sum = (step) => chainReading(7, 1, 0, 4, step, step - 1);
+  assert.equal(sum(0).result, '0111 + 0001 + 0 = ? | ????');
+  assert.equal(sum(3).result, '0111 + 0001 + 0 = ? | ?000');
+  assert.equal(sum(4).result, '0111 + 0001 + 0 = 0 | 1000');
+  assert.equal(sum(4).signedStored, 'Stored as −8');
+  const trace = timing(15, 0);
+  const lastSum = timeReading(trace, trace.length - 2);
+  const carry = timeReading(trace, trace.length - 1);
+  assert.match(lastSum.note, /S3 falls to 0/);
+  assert.equal(lastSum.result, 't = 7 · C4 | S = 0 | 0000');
+  assert.match(carry.note, /C4 rises to 1/);
+  assert.equal(carry.result, 't = 8 · C4 | S = 1 | 0000');
+  assert.equal(carry.cursor, '95%');
+});
 
 test('each input row conserves weight and at most one half adder carries', () => {
   for (const a of [0, 1]) {

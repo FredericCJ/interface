@@ -6,7 +6,8 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 export type Article = CollectionEntry<'articles'>;
 export const author = 'Frédéric C. J. Ferragne';
 export const repository = 'https://github.com/FredericCJ/interface';
-export const intro = 'Low-level software, computer engineering, and the history of computing.';
+export const intro = 'An independent engineering blog by ' + author
+  + '. Explore hardware, software and Internet standards by example.';
 export const url = (path = '') => import.meta.env.BASE_URL + path;
 export const permalink = (item: Article) => url('articles/' + item.id + '/');
 

@@ -11,22 +11,22 @@ const values = signals(cell, fullAdder);
 <div class="key-line">
   <span><i class="high"></i>1 high</span>
   <span><i></i>0 low</span>
-  <span><i class="pending"></i>? pending</span>
+  <span class="waiting"><i class="pending"></i>? pending</span>
   <span><i class="junction"></i>Junction</span>
   <span>
     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M0 12H24 M12 0V7 M12 17V24" stroke="currentColor"
         stroke-width="2.5" />
     </svg>
-    No connection
+    Separate wires
   </span>
 </div>
 <span data-circuit class="sr-only">{describeCircuit(values)}</span>
 {fullAdder ? <>
   <div class="wide-board"><Board layout="full" {values} /></div>
   <div class="split-board">
-    <p>First half adder</p><Board layout="first" {values} />
-    <p>Second half adder</p><Board layout="second" {values} />
-    <p>Combine the two carries</p><Board layout="or" {values} />
+    <p>1 · First half adder</p><Board layout="first" {values} />
+    <p>2 · Second half adder</p><Board layout="second" {values} />
+    <p>3 · Combine the carries</p><Board layout="or" {values} />
   </div>
 </> : <div class="half-board"><Board layout="first" {values} /></div>}

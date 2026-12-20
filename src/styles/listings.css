@@ -4,18 +4,19 @@
  */
 
 .listing {
-  --highlight: #f6f6f6;
-  border-block-start: 2px solid;
+  border: var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
   container-type: inline-size;
   break-inside: avoid;
 }
-[data-theme="dark"] .listing { --highlight: #141414; }
 .listing figcaption {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .3rem .75rem;
-  padding: .45rem 0;
+  padding: .5rem .8rem;
+  border-block-end: var(--rule);
   margin: 0;
   font: 400 1rem/1.35 var(--sans);
 }
@@ -32,7 +33,7 @@
   border: 2px solid;
   color: var(--accent);
   font-weight: 700;
-
+  border-radius: var(--radius);
 }
 .listing button:hover {
   text-decoration: underline;
@@ -51,6 +52,7 @@
   break-inside: avoid;
 }
 .listing .number {
+  color: var(--secondary);
   user-select: none;
   white-space: nowrap;
   text-align: end;

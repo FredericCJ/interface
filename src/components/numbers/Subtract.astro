@@ -19,10 +19,10 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
   aria-label="Four-bit adder and subtractor">
   <figcaption>
     <FigureLabel /> <span class="fig-id">02</span>{' '}
-    One control wire, two operations
+    Add or subtract with one control bit
   </figcaption>
-  <p class="task-hint">Choose the operands and an operation. Follow the
-    carry from right to left. A question mark means the bit is pending.</p>
+  <p class="task-hint">Switch to addition. Which bits of B will reach the
+    adder unchanged? A question mark means the bit is pending.</p>
   <div class="input-bar" hidden>
     {['A','B'].map((name,k) =>
       <label>{name}
@@ -39,11 +39,12 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
       </select>
     </label>
   </div>
-  <p data-control>M = 1. Invert B and set the first carry to 1.</p>
+  <div class="control-note">
+    <b data-mode>M = 1</b>
+    <span data-control>Invert B and set the first carry to 1.</span>
+  </div>
   <table>
-    <caption>
-      Carry travels from bit 0 towards bit 3.
-    </caption>
+    <caption>Follow the carry from bit 0 to bit 3.</caption>
     <thead><tr>
       <th scope="col">Bit</th>
       {places.map(i => <th scope="col">{i}</th>)}
@@ -61,12 +62,13 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
     <strong class="calculation-band" data-result
       set:html={readout(start.equation)} />
     <strong hidden data-stored></strong>
-    <span data-step>0011 + 1010 + 1 gives 1110. {start.flags}</span>
+    <span data-step>In binary, {start.rows[0]} + {start.rows[2]} + 1 gives
+      {start.rows[4]}. {start.flags}</span>
   </div>
 </figure>
 <script>
   import { showReadout } from '../../logic/readout';
-  import { arithmetic } from '../../logic/numbers';
+  import { arithmetic, places } from '../../logic/numbers';
   import { player } from '../adders/player';
   const root = document.querySelector<HTMLElement>('.subtract');
   if (root) {
@@ -74,13 +76,19 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
       root.querySelectorAll<HTMLSelectElement>('.input-bar select');
     const storage = root.querySelector<HTMLElement>('[data-stored]')!;
     const cells = root.querySelectorAll('tbody td');
+    const headers = root.querySelectorAll('thead th');
     const steps = player(root, 5, step => {
       const [a, b, m] = Array.from(controls, el => Number(el.value));
       const { rows, stages, equation, stored, flags } = arithmetic(a, b, !!m);
       const action = m ? 'Invert B and set the first carry to 1.'
         : 'Pass B through and set the first carry to 0.';
-      root.querySelector('[data-control]')!.textContent =
-        'M = ' + m + '. ' + action;
+      root.querySelector('[data-mode]')!.textContent = 'M = ' + m;
+      root.querySelector('[data-control]')!.textContent = action;
+      const stage = stages[step - 2];
+      headers.forEach((header, index) => {
+        const current = !!stage && places[index - 1] === step - 2;
+        header.classList.toggle('current', current);
+      });
       cells.forEach((cell, index) => {
         const r = Math.floor(index / 4), col = index % 4;
         const i = 3 - col;
@@ -89,17 +97,16 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
         cell.classList.toggle('active', step === 1 && level === 1
           || step >= 2 && step === i + 2 && r !== 1);
       });
-      const stage = stages[step - 2];
       const ready = step === 5;
       root.querySelector('[data-state]')!.textContent =
-        ready ? 'Result' : 'Calculation';
+        ready ? 'Result' : 'Binary calculation';
       const line = rows[0] + ' + ' + rows[2] + ' + ' + m;
       storage.hidden = !ready || !stored;
       if (stored) storage.textContent = 'Stored as ' + stored + '. ';
       showReadout(root.querySelector('[data-result]')!, ready ? equation :
         step === 0 ? rows[0] + (m ? ' − ' : ' + ') + rows[1] : line);
       root.querySelector('[data-step]')!.textContent = ready
-        ? line + ' gives ' + rows[4] + '. ' + flags
+        ? 'In binary, ' + line + ' gives ' + rows[4] + '. ' + flags
         : stage ? `Bit ${step-2}. ${stage.a} + ${stage.b} + ${stage.cin} `
           + `gives sum ${stage.sum} and carry ${stage.carry}.`
         : step === 1 ? action + ' Start at bit 0.'
@@ -111,27 +118,58 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
   }
 </script>
 <style>
-  .subtract table { margin: 1rem 0 1.5rem; font-size: 1rem; }
-  caption { text-align: left; margin-bottom: .65rem; }
+  .control-note {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .25rem .75rem;
+    margin-block-start: 1rem;
+  }
+  [data-mode] { color: var(--math); white-space: nowrap; }
+  .subtract table {
+    margin: 1rem 0 1.5rem;
+    font-size: 1rem;
+    table-layout: fixed;
+    break-inside: avoid;
+  }
+  caption { text-align: left; margin-bottom: .4rem; }
   .subtract tr > * {
     text-align: center;
-    padding: .35rem .12rem;
-    border: 0;
+    padding: .3rem .1rem;
+    border: none;
   }
   .subtract tr > :first-child { text-align: left; width: 28%; }
-  .subtract td { font: 500 1.15rem var(--mono); }
-  .subtract thead th { border-bottom: 1px solid; }
+  .subtract td { font: 500 1.18rem/1.4 var(--mono); }
+  .subtract thead th {
+    border-top: 3px solid transparent;
+    border-bottom: 1px solid var(--rule-ink);
+    color: var(--secondary);
+  }
+  .subtract tbody tr:nth-child(3) > * {
+    border-top: 1px dashed var(--rule-ink);
+  }
   .subtract tbody tr:nth-child(5) > * { border-top: 2px solid var(--result); }
-  .subtract tbody tr:nth-last-child(-n+2) { color: var(--result); }
-  .subtract td.active {
-    color: var(--change);
-    outline: 2px solid;
-    outline-offset: -2px;
+  .subtract tbody tr:nth-last-child(-n+2) > * {
     font-weight: 700;
+    color: var(--result);
+  }
+  .subtract thead th.current {
+    border-top-color: currentColor;
+    color: var(--change);
+    background: var(--surface);
+  }
+  .subtract tbody td.active {
+    color: var(--change);
+    background: var(--surface);
+    border-inline: 2px solid currentColor;
+    font-weight: 800;
   }
   [data-stored] { color: var(--change); }
-  @container (width < 16rem) {
+  @container (width < 18rem) {
     .subtract tr > :first-child { width: 42%; }
     .subtract td { font-size: 1rem; }
+  }
+  @media (forced-colors: active), print {
+    .subtract th.current { outline: 3px double; outline-offset: -3px; }
   }
 </style>

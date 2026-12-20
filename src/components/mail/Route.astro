@@ -4,48 +4,81 @@
 
 import './lab.css';
 import FigureLabel from '../FigureLabel.astro';
-const peer = '192.0.2.44';
+import { delivery } from './delivery';
+
+const { peer, sender, receiver } = delivery;
+const answers = ['192.0.2.41', peer];
 ---
-<figure class="mail-lab route" data-figure="static">
+<figure class="mail-lab route" id="forward-confirmation" data-figure="static">
   <figcaption><FigureLabel /> Can we get back to the same IP?</figcaption>
-  <ol>
-    <li>
-      <b>Peer observed at receipt</b>
-      <code><strong>{peer}</strong></code>
-      <p>Read the address recorded by <code>mx.reader.example</code>.</p>
-    </li>
-    <li>
-      <b>PTR · address to host</b>
-      <code>smtp.post.example</code>
-      <p>Compare this answer with the name in the SMTP greeting.</p>
-    </li>
-    <li>
-      <b>A · host to addresses</b>
-      <code>192.0.2.41</code>
-      <p class="match"><code><strong>{peer}</strong></code> Same IP</p>
-      <p>The second address matches the original peer.</p>
-    </li>
-  </ol>
+  <p>I start with the peer that <code>{receiver}</code> recorded.</p>
+  <dl class="lookup">
+    <div>
+      <dt>Peer at receipt</dt>
+      <dd><code>{peer}</code></dd>
+    </div>
+    <div>
+      <dt>PTR · reverse lookup</dt>
+      <dd><code>{sender}</code></dd>
+    </div>
+    <div>
+      <dt>A · forward lookup</dt>
+      {answers.map(ip => (
+        <dd class:list={{ match: ip === peer }}>
+          <code>{ip}</code>{ip === peer && <strong>Same IP</strong>}
+        </dd>
+      ))}
+    </div>
+  </dl>
   <p class="finding"><b>Forward-confirmed</b>
-    This name leads back to the peer. It tells us nothing about who wrote
-    the message.</p>
+    The second A record contains the peer’s address. The two lookups
+    agree about a host. Neither tells me who wrote the message.</p>
 </figure>
 <style>
-  ol { margin: 0; padding-inline-start: 1.8rem; }
-  .route li { padding-inline-start: .4rem; }
-  .route li + li { margin-block-start: 1rem; }
-  li::marker { font-weight: 900; color: var(--subject); }
-  li > code { display: block; margin-block: .15rem; }
-  li strong, .match { color: var(--result); }
-  .match {
+  .route .lookup {
+    margin-block-start: var(--task-gap);
+    padding-inline-start: 1.55rem;
+    position: relative;
+  }
+  .lookup div {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: .2rem 1rem;
+    align-items: baseline;
+    font-size: 1rem;
+  }
+  .lookup div + div { margin-block-start: .75rem; }
+  dt { font-weight: 700; }
+  dd {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 .5rem;
+    gap: 0 .65rem;
+    grid-column: 2;
+  }
+  .lookup div:first-child code, .match, .match code {
+    color: var(--result);
     font-weight: 700;
   }
-  @container (width < 15rem) {
-    ol { list-style-position: inside; padding-inline-start: 0; }
-    .route li { padding-inline-start: 0; }
+  /* The bracket pairs two equal addresses. No network hop is implied. */
+  .lookup::before {
+    content: '';
+    position: absolute;
+    inset: .75rem auto .75rem .25rem;
+    inline-size: .8rem;
+    border: solid var(--result);
+    border-width: 2px 0 2px 2px;
+  }
+  @container (width < 27rem) {
+    .lookup div { grid-template-columns: 1fr; gap: 0; }
+    .lookup dd { grid-column: 1; }
+    .lookup::before { inset-block-start: 2.25rem; }
+  }
+  @container (width < 17rem) {
+    .route .lookup { padding-inline-start: 0; }
+    .lookup::before { display: none; }
+  }
+  @media print {
+    .route .lookup { break-inside: avoid; }
   }
 </style>

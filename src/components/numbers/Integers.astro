@@ -3,24 +3,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readout } from '../../logic/readout';
 import { integers, places } from '../../logic/numbers';
-import { bit } from '../../logic/adders';
+import { bit, binary } from '../../logic/adders';
 import FigureLabel from '../FigureLabel.astro';
 import './numbers.css';
 const initial = 8;
 const names = ['Unsigned', 'Sign and magnitude', 'Two’s complement'];
 const read = integers(initial, 4);
+const terms = places.map(i => bit(initial, i) * 2 ** i);
 ---
 <figure class="lab integers" data-figure="live"
   id="four-bit-integers" data-example="Four-bit integers"
   aria-label="Four-bit integer explorer">
   <figcaption>
-    <FigureLabel /> <span class="fig-id">01</span> Three readings of four bits
+    <FigureLabel /> <span class="fig-id">01</span> How the four weights add up
   </figcaption>
-  <p class="task-hint">Clear bit 3, then subtract one with <b>− 1</b>.</p>
-  <div class="weights">
+  <p class="task-hint">Clear bit 3 to make zero. What will <b>− 1</b> do to
+    the four bits?</p>
+  <div class="weights" role="group" aria-label="Unsigned bit weights">
     <span>Bit</span>
     {places.map(i => <span>{i}</span>)}
-    <span>Value</span>
+    <span>State</span>
     {places.map(i => <span class="digit">
       <span>{bit(initial,i)}</span>
       <button type="button" hidden data-place={i}
@@ -41,9 +43,10 @@ const read = integers(initial, 4);
   <div role="status" aria-atomic="true">
     <span data-action>Bit 3 is the MSB. Bit 0 is the LSB.</span>
     <div class="explanation calculation-band">
-      <strong data-result set:html={readout('1000₂ = 8')} />
-      <span data-expanded set:html={readout('8 + 0 + 0 + 0 = 8')} />
-      {' '}in unsigned arithmetic.
+      <b>Unsigned sum</b>
+      <strong data-result data-expanded
+        set:html={readout(binary(initial, 4) + '₂ = ' + terms.join(' + ')
+          + ' = ' + initial)} />
     </div>
     <dl>
       {names.map((name,i) => <div><dt>{name}</dt><dd>{read[i]}</dd></div>)}
@@ -79,10 +82,8 @@ const read = integers(initial, 4);
         btn.classList.toggle('changed', changed.includes(places[i]));
         weights[i].classList.toggle('used', !!terms[i]);
       });
-      showReadout(root.querySelector('[data-result]')!,
-        binary(word,4) + '₂ = ' + word);
-      showReadout(root.querySelector('[data-expanded]')!,
-        terms.join(' + ') + ' = ' + word);
+      showReadout(root.querySelector('[data-result]')!, binary(word, 4)
+        + '₂ = ' + terms.join(' + ') + ' = ' + word);
       root.querySelectorAll('dd').forEach((dd, i) => {
         dd.textContent = outputs[i];
       });
@@ -109,7 +110,7 @@ const read = integers(initial, 4);
     display: grid;
     grid-template-columns: auto repeat(4, minmax(0, 1fr));
     gap: .55rem;
-    max-width: 26rem;
+    max-width: 30rem;
     text-align: center;
     align-items: center;
     font-variant-numeric: tabular-nums;
@@ -126,8 +127,25 @@ const read = integers(initial, 4);
     max-width: 100%;
     padding: 0;
   }
-  .used { color: var(--result); font-weight: 900; }
-  .integers dl { margin-block: 1rem 0; }
+  [data-weight] {
+    border-block-start: 3px solid transparent;
+    padding-block-start: .25rem;
+  }
+  .used {
+    color: var(--result);
+    font-weight: 900;
+    border-block-start-color: currentColor;
+  }
+  .integers .calculation-band {
+    display: flex;
+    align-items: baseline;
+    gap: .35rem .9rem;
+    flex-wrap: wrap;
+    margin-block: .5rem;
+  }
+  .integers [data-result] { color: var(--result); margin: 0; }
+  .integers .input-bar [data-flip] { border-radius: var(--radius); }
+  [data-action] { color: var(--secondary); }
   @container (width < 18rem) or (width < 285px) {
     .weights { grid-template-columns: repeat(4, minmax(0,1fr)); }
     .weights > :nth-child(5n+1) { grid-column: 1 / -1; }

@@ -16,8 +16,8 @@ const offsets = [0, 1, 2, 3, 4];
     <FigureLabel /> <span class="fig-id">04</span>{' '}
     Which integers survive rounding?
   </figcaption>
-  <p class="task-hint">Choose how much to add. Compare the exact input
-    with the stored value.</p>
+  <p class="task-hint">Try adding 1, then 3. Which way does each midpoint
+    round?</p>
   <div class="input-bar" hidden>
     <label>Format
       <select>
@@ -41,8 +41,8 @@ const offsets = [0, 1, 2, 3, 4];
         {' '}in binary{p === 24 ? 32 : 64}.
       </span>
     )}
-    {' '}Each tick adds one. The long ticks at +0, +2 and +4 mark the
-    representable integers.
+    {' '}The ticks are one unit apart. Only the long ticks mark integers
+    the format can store exactly.
   </p>
   <div class="calculation-band" role="status" aria-atomic="true">
     <div class="reading-line wanted">
@@ -51,9 +51,9 @@ const offsets = [0, 1, 2, 3, 4];
       <code data-input-text>{initial.requested}</code>
     </div>
     <div class="scale" aria-hidden="true">
-      <span class="pointer wanted">↓</span>
+      <span class="pointer wanted"></span>
       {offsets.map(i => <i class:list={{valid: i % 2 === 0}}>+{i}</i>)}
-      <span class="pointer stored">↑</span>
+      <span class="pointer stored"></span>
     </div>
     <div class="reading-line stored">
       <span>Stored value <span data-chosen>+{initial.chosen}</span></span>
@@ -126,37 +126,69 @@ const offsets = [0, 1, 2, 3, 4];
     font-weight: 700;
   }
   .reading-line strong { font-size: 1.14rem; color: var(--ink); }
-  .wanted { color: var(--accent); }
+  .wanted { color: var(--math); }
   .stored { color: var(--result); }
-  .rounding:not(.exact) .stored { color: var(--change); }
+  [data-offset], [data-chosen] {
+    font: 700 1.15rem/1.5 var(--mono);
+    white-space: nowrap;
+  }
+  /* Mark both ends of a rounding decision, including an exact hit.
+     All marks share the tick grid. The rule stops at the end ticks. */
   .scale {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     text-align: center;
     font: 500 1rem/1.5 var(--mono);
-    row-gap: .35rem;
+    row-gap: .25rem;
+    margin-block: .55rem;
+    color: var(--ink);
   }
-  .pointer { font: 700 1.65rem/1.2 var(--sans); }
+  .scale::before {
+    content: '';
+    position: absolute;
+    grid-area: 2 / 1 / 3 / -1;
+    inset: .7rem 10% auto;
+    border-block-start: 2px solid;
+  }
+  .pointer {
+    display: grid;
+    justify-items: center;
+    place-self: center;
+  }
+  .pointer::before {
+    content: '';
+    border-left: .22rem solid;
+    height: .72rem;
+  }
+  .pointer::after {
+    content: '';
+    border-inline: .47rem solid transparent;
+    border-top: .58rem solid;
+  }
   .pointer.wanted { grid-row: 1; grid-column: var(--wanted, 2); }
-  .pointer.stored { grid-row: 3; grid-column: var(--stored, 1); }
+  .pointer.stored {
+    grid-row: 3;
+    grid-column: var(--stored, 1);
+    transform: rotate(180deg);
+  }
   i {
     grid-row: 2;
     font-style: normal;
-    border-top: 1px solid;
     position: relative;
-    margin-top: .65rem;
-    padding-top: 1em;
+    padding-top: 1.65rem;
   }
   i::before {
     content: '';
-    height: .65rem;
+    height: .7rem;
     border-inline-start: 2px solid;
     position: absolute;
-    top: -.35rem;
+    top: calc(.7rem + 1px);
     left: 50%;
-    transform: translateX(-50%);
+    transform: translate(-50%, -50%);
   }
-  .valid::before { border-width: .3rem; height: 1.3rem; top: -.65rem; }
+  .valid { font-weight: 800; }
+  .valid::before { border-width: .3rem; height: 1.4rem; }
   .reading-line code { display: none; }
   @container (width < 25rem) {
     .reading-line > span { flex-basis: 100%; }
@@ -172,13 +204,17 @@ const offsets = [0, 1, 2, 3, 4];
   @container (width < 24rem) {
     .offsets span { flex-basis: 100%; }
   }
-  @container (width < 220px) {
-    .offsets .segments { flex-direction: column; }
-    .offsets .segments button:first-child {
-      border-radius: var(--radius) var(--radius) 0 0;
+  @container (width >= 220px) and (width >= 11rem) {
+    .offsets .segments {
+      flex-direction: row;
+      --start: 0;
+      --end: var(--radius);
     }
-    .offsets .segments button:last-child {
-      border-radius: 0 0 var(--radius) var(--radius);
+  }
+  @media (forced-colors: active) {
+    .pointer::after {
+      forced-color-adjust: none;
+      border-top-color: CanvasText;
     }
   }
   @media print {

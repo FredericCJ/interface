@@ -9,9 +9,10 @@ import { latest, permalink, topicDirectory } from '../publication';
 const topics = topicDirectory(await latest());
 ---
 <Shell title="Topics" section="Topics"
-  description="Browse Interface articles by subject.">
+  description="Browse Interface articles by engineering subject.">
   <div class="page-heading">
     <h1>Topics</h1>
+    <p class="prose">Choose a subject to find its articles.</p>
     <nav aria-label="Jump to topic" class="jump">
       {topics.map(({ name, slug }) => <a href={'#' + slug}>{name}</a>)}
     </nav>
@@ -43,24 +44,27 @@ const topics = topicDirectory(await latest());
   </div>
 </Shell>
 <style>
+  .page-heading p { margin-block-start: .6rem; max-width: var(--measure); }
   .topic {
     display: grid;
     grid-row: span 2;
     grid-template-rows: subgrid;
     row-gap: .5rem;
-    border-block-start: 2px solid var(--subject);
+    border-block-start: var(--rule);
     padding-block-start: .85rem;
   }
   header {
     display: flex;
-    align-items: start;
+    align-items: center;
     gap: .85rem;
   }
-  header :global(.drawing) { width: 4rem; }
-  h2 { font-size: 1.35rem; color: var(--subject); }
+  header :global(.drawing) { width: min(30%, 4rem); }
+  h2 { font-size: 1.45rem; font-weight: 900; color: var(--subject); }
+  .topic:target h2, h2:target { text-decoration: underline; }
   .topic-count {
     display: block;
     margin-block-start: .25rem;
+    color: var(--secondary);
     font-variant-numeric: tabular-nums;
   }
   ul { margin: 0; padding: 0; list-style: none; }

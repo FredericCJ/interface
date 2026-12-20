@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import Shell from '../components/Shell.astro';
+import Chip from '../components/Chip.astro';
 import Profiles from '../components/Profiles.astro';
 import { author, repository, url } from '../publication';
 ---
@@ -11,23 +12,30 @@ import { author, repository, url } from '../publication';
     <h1>About Interface</h1>
     <div class="about-grid">
       <div class="prose">
-        <p>I’m <strong>{author}</strong>, an embedded systems engineer. I work
-          on control software for software-defined vehicles. I spend a fair
-          amount of time asking what happens to a value between the machine
-          that sends it and the program that reads it.</p>
-        <p>Sometimes the two ends agree on every bit and still disagree on what
-          the value means. That’s the kind of question I like to follow here.</p>
-        <h2>What I write about</h2>
-        <p>Interface is my independent publication about low-level software,
-          computer science, computer engineering and their history. Some pieces
-          are short enough to explain a single byte. Others follow a question
-          from a hardware manual through a compiler and into a running
-          program.</p>
-        <p>I link to the specifications and source material so you can check
-          the reasoning yourself. The opinions here are my own.</p>
+        <p>What does <code>0x80000000</code> mean? If I read those four
+          bytes as an unsigned integer, I get 2,147,483,648. If I read the
+          same bits as an IEEE 754 binary32 number, I get negative zero.</p>
+        <p>The bits tell me exactly what arrived. I need the agreement
+          between the sender and the reader to know what they mean.
+          That agreement is where I like to start.</p>
+        <h2>Who writes Interface?</h2>
+        <p>I’m <strong>{author}</strong>, an embedded systems engineer.
+          I work on control software for software-defined vehicles.
+          Interface is my independent publication about low-level software,
+          computer science, computer engineering and their history.
+          The opinions here are my own.</p>
+        <h2>How to read an example</h2>
+        <p>Pick a value and predict what will happen when you change it.
+          In <a href={url('articles/a-number-in-bits/')}>How bits become
+          numbers</a>, try clearing the leftmost bit. Which interpretation
+          changes by more than two billion? Which stays equal to zero?</p>
+        <p>I include the arithmetic and link to the specifications so you
+          can check the answer on paper, in a program or in the figure
+          itself.</p>
       </div>
+      <Chip />
       <section class="resources">
-        <h2>Follow my work</h2>
+        <h2>Find more to read</h2>
         <a href={url('topics/')}>Browse topics</a>
         <a href={url('rss.xml')}>Subscribe via RSS</a>
         <Profiles showId />
@@ -38,7 +46,8 @@ import { author, repository, url } from '../publication';
         <a href={repository + '/blob/main/LICENSE'}>GNU AGPLv3 licence</a>
         <a href={url('fonts.txt')}>Font licences</a>
         <a href={repository + '/issues/new'}>Suggest a correction</a>
-        <p>Include the article title and a reference or an example.</p>
+        <p>Tell me which passage you mean and send a reference or
+          an example I can reproduce.</p>
       </section>
     </div>
   </div>
@@ -51,11 +60,11 @@ import { author, repository, url } from '../publication';
     gap: 2rem var(--gap);
     align-items: start;
   }
-  .prose { max-inline-size: 30em; }
+  .prose { max-inline-size: var(--measure); }
   .prose h2 { margin-block-start: 2rem; }
   .resources {
     font-size: 1.1rem;
-    border-block-start: 2px solid;
+    border-block-start: var(--rule);
     padding-block-start: 1rem;
   }
   .resources h2 { font-size: 1.45rem; margin-block-end: .75rem; }
@@ -74,12 +83,13 @@ import { author, repository, url } from '../publication';
   }
   @container page (min-width: 52rem) {
     .about-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-    .prose { grid-row: span 2; }
+    .prose { grid-row: span 3; }
   }
   @container page (min-width: 82rem) {
     .about-grid {
       grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
     }
-    .prose { grid-row: auto; }
+    .prose { grid-row: span 2; }
+    .about-grid :global(.chip) { grid-column: 2 / -1; }
   }
 </style>

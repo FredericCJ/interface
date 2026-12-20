@@ -20,6 +20,7 @@
   justify-content: flex-start;
   gap: .5rem 1.25rem;
 }
+.article-meta .print-credit { display: none; }
 .article-meta .byline { margin-top: 0; }
 .back, .after a {
   display: inline-flex;
@@ -32,19 +33,20 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(12rem, 30%);
   align-items: center;
-  gap: 1.75rem var(--aisle);
+  gap: 1rem var(--aisle);
   padding-block-end: var(--after-task);
 }
 .feature .feature-head:not(:has(.drawing)) { grid-template-columns: 1fr; }
 .feature-head h1 {
   max-inline-size: 20em;
   font-size: 3.25rem;
-  line-height: 1.055;
+  line-height: 1.05;
   letter-spacing: -.042em;
   text-wrap: balance;
 }
 .feature-head .drawing { max-width: 30rem; justify-self: end; }
 .standfirst {
+  color: var(--secondary);
   margin-top: 1rem;
   font-size: 1.33rem;
   letter-spacing: -.01em;
@@ -58,7 +60,7 @@
   align-items: start;
   column-gap: var(--aisle);
   padding-block-start: var(--after-task);
-  border-top: 2px solid;
+  border-top: var(--rule);
 }
 .feature-grid .contents { grid-row: span 2; }
 .feature-grid .prose { min-width: 0; container: body / inline-size; }
@@ -74,7 +76,8 @@
 .prose > :first-child { margin-block-start: 0; }
 .prose figure > :last-child { margin-block-end: 0; }
 .feature .prose h2 {
-  color: var(--subject);
+  font-weight: 900;
+  text-wrap: balance;
   margin-block-start: var(--section-gap);
   font-size: 1.875rem;
   scroll-margin-top: 1.25rem;
@@ -95,7 +98,7 @@
 .prose .mail-lab { max-inline-size: 45rem; }
 .prose .mail-lab.challenge { max-inline-size: 36rem; }
 .feature .after {
-  border-top: 2px solid;
+  border-top: var(--rule);
   padding-top: 1.5rem;
   margin-top: var(--section-gap);
 }
@@ -143,7 +146,11 @@
   }
   .feature .feature-head, .feature-grid, .prose .pair { display: block; }
   .feature .prose h2 { margin-block-start: 1.25em; }
-  .feature .prose :is(.pair, figure) { break-inside: auto; }
+  /* Keep captions and short tables with their evidence. A long lesson
+     can still break between the explanation and its figure. */
+  .feature .prose :is(figure, .comparison) { break-inside: avoid-page; }
+  .article .foot { display: none; }
+  .article-meta .print-credit { display: inline; }
   .feature .pair > figure { justify-self: normal; }
   .feature .feature-head { padding: 0 0 1rem; }
   .article-nav { margin-bottom: 1rem; }
@@ -171,12 +178,14 @@
   padding-block-start: .75rem;
 }
 @media screen {
+  .task-hint { color: var(--secondary); }
   [data-figure=inspection] .figure-label .fallback { display: none; }
   [data-figure=inspection] .figure-label .inspection { display: inline; }
   .feature figure:is([data-ready],
     :has(> button:not([hidden]), .transport:not([hidden]))) {
-    border: 1px solid var(--subject);
-    border-top-width: 3px;
+    background: var(--surface);
+    border: var(--rule);
+    border-radius: var(--radius);
     padding: var(--task-gap);
     font-variant-numeric: tabular-nums;
     & .task-hint { display: block; margin-block: 0 var(--caption-gap); }
@@ -186,7 +195,9 @@
   }
   @container page (width < 24rem) {
     .feature .prose figure[data-figure] {
+      border-radius: 0;
       border-inline: 0;
+      background: var(--paper);
       padding-inline: 0;
     }
   }

@@ -1,57 +1,74 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
-
 import { bitmapFields, octets } from '../../logic/models';
 import FigureLabel from '../FigureLabel.astro';
 ---
-<figure class="example bitmap" data-figure="static">
+<figure class="example bitmap" data-figure="static" id="bitmap-header"
+  data-example="Bitmap header bytes">
   <figcaption>
     <FigureLabel /> A 1920 × 1080 bitmap, 24 bits per pixel
   </figcaption>
-  <p>The first 16 bytes of the 40-byte <code>BITMAPINFOHEADER</code>.
-    Each pair of hex digits is one byte, least significant byte first.</p>
+  <p>The first 16 bytes of a <code>BITMAPINFOHEADER</code> appear in
+    hexadecimal. Each field starts with its least significant byte.</p>
   <dl>
+    <div class="head" aria-hidden="true">
+      <dt>Field</dt>
+      <dd>
+        <span>Bytes in hex</span>
+        <span>Size</span>
+        <span>Decimal</span>
+      </dd>
+    </div>
     {bitmapFields.map(([name, start, size, value]) =>
-      <div class:list={{
+      <div class:list={['field', {
         dimension: name === 'biWidth' || name === 'biHeight',
-      }}>
+      }]}>
         <dt>
           <code>{name}</code>
           <span>Offsets {start}–{start + size - 1}</span>
         </dt>
         <dd>
-          <span class="octets-row">
-            {octets(value, size).map(byte => <code>{byte}</code>)}
+          <span>
+            <span class="sr-only">Bytes in hex</span>
+            <span class="octets-row">
+              {octets(value, size).map(byte => <code>{byte}</code>)}
+            </span>
           </span>
           <span>{size} B</span>
-          <strong>{value}</strong>
+          <strong><span class="sr-only">Decimal </span>{value}</strong>
         </dd>
       </div>
     )}
   </dl>
-  <p>The last column gives the decimal value. An eight-byte read starting
-    at byte 4 would consume both the width and the height.</p>
+  <p>The bracket spans eight bytes starting at offset 4. A single
+    eight-byte read there takes in both width and height.</p>
 </figure>
 <style>
   .bitmap { container-type: inline-size; }
+  .bitmap code { font-size: 1rem; }
   dl {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
-    column-gap: 1rem;
+    grid-template-columns: max-content 1fr max-content max-content;
+    column-gap: 1.25rem;
     margin-block: 1rem;
+    font-size: 1rem;
     font-variant-numeric: tabular-nums;
   }
   dl > div, dd {
     display: grid;
     grid-template-columns: subgrid;
     align-items: center;
-    font-size: 1rem;
   }
   dl > div { grid-column: 1 / -1; padding-block: .5rem; }
-  dl > div + div { border-block-start: var(--rule); }
+  .head {
+    color: var(--secondary);
+    border-block-end: 2px solid var(--ink);
+    font-weight: 700;
+  }
+  dt { padding-inline-start: .875rem; }
   dt code { display: block; }
-  code { font-size: 1rem; }
+  .field dt span, dd > span:nth-child(2) { color: var(--secondary); }
   dd { margin: 0; grid-column: 2 / -1; }
   .octets-row {
     display: grid;
@@ -59,27 +76,53 @@ import FigureLabel from '../FigureLabel.astro';
     max-inline-size: 12rem;
     gap: .375rem;
   }
-  strong { text-align: end; }
-  .dimension code {
-    color: var(--subject);
+  .head span:last-child, strong { text-align: end; }
+  .dimension { position: relative; }
+  .dimension::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: .45rem;
+    border-inline-start: 2px solid var(--change);
+  }
+  .dimension:has(+ .dimension)::before {
+    inset-block-start: .5rem;
+    border-block-start: 2px solid var(--change);
+  }
+  .dimension + .dimension::before {
+    inset-block-end: .5rem;
+    border-block-end: 2px solid var(--change);
+  }
+  .dimension dt code, .dimension strong {
+    color: var(--change);
     font-weight: 700;
   }
-  @container (width < 30rem) {
+  @container (width < 32rem) {
     dl {
       grid-template-columns: 1fr max-content max-content;
-      column-gap: .7rem;
+      column-gap: .75rem;
     }
-    dl > div { row-gap: .375rem; }
+    .field { row-gap: .25rem; }
+    .field + .field { border-block-start: 1px solid var(--rule-ink); }
+    .dimension + .dimension { border: 0; }
     dt {
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
+      gap: 0 .25rem;
       grid-column: 1 / -1;
     }
-    dd { grid-column: 1 / -1; }
+    dd { grid-column: 1 / -1; padding-inline-start: .875rem; }
   }
   @container (width < 17rem) {
-    dl { grid-template-columns: 1fr 1fr; }
-    .octets-row { grid-column: 1 / -1; }
+    dl { grid-template-columns: 1fr 1fr; column-gap: .375rem; }
+    dl > .head { display: none; }
+    dd > span:first-child { grid-column: 1 / -1; }
+    strong::before { content: 'Decimal '; }
+  }
+  @container (width < 12rem) {
+    strong { grid-column: 1 / -1; text-align: start; }
+    dt, dd { padding-inline-start: .5rem; }
+    .dimension::before { width: .25rem; }
   }
 </style>

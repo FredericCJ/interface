@@ -6,7 +6,7 @@ export function measureLayout({ paired, spaced }) {
   const all = selector => [...document.querySelectorAll(selector)];
   const problems = [];
   const visible = el => el.checkVisibility({ visibilityProperty: true }) &&
-    !el.matches('.sr-only, .skip:not(:focus), .hero h1 span[aria-hidden]');
+    !el.matches('.sr-only, .skip:not(:focus)');
   const name = el => el.id ? '#' + el.id :
     [el.localName, ...el.classList].join('.');
   const bounds = el => el.getBoundingClientRect();

@@ -2,24 +2,30 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 import Shell from '../components/Shell.astro';
-import Chip from '../components/Chip.astro';
+import CarryCover from '../components/CarryCover.astro';
 import Story from '../components/Story.astro';
 import Icon from '../components/Icon.astro';
-import { author, intro, latest, url } from '../publication';
+import { latest, minutes, permalink } from '../publication';
 const items = await latest();
+const cover = items.find(item => item.id === 'binary-adders');
+if (!cover) throw new Error('Missing featured article');
 ---
 <Shell section="Articles">
   <div class="hero">
-    <div class="identity">
-      <h1>Interface<span aria-hidden="true">_</span></h1>
-      <p class="intro">{intro}</p>
-      <p class="byline">By <a href={url('about/')}>{author}</a></p>
-    </div>
-    <Chip />
+    <a class="lead" href={permalink(cover)} aria-labelledby="question action">
+      <div>
+        <p class="kicker">
+          {cover.data.topic} <span>{minutes(cover)} min read</span>
+        </p>
+        <h1 id="question">Why does adding one to seven change four bits?</h1>
+        <span id="action">Trace the carry <Icon name="arrow" size={21} /></span>
+      </div>
+      <CarryCover />
+    </a>
   </div>
   <section aria-labelledby="articles" id="catalogue">
     <div class="flex section-title">
-      <h2 id="articles">Latest articles</h2>
+      <h2 id="articles">All articles</h2>
       <div class="views" hidden role="group" aria-label="Article layout">
         <button aria-label="List view" title="List view"
           aria-pressed="false" data-view="list">

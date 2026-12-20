@@ -62,7 +62,7 @@ const navigation = [
       <div class="wrap bar">
         <a class="brand" aria-label="Interface home" href={url()}>
           <img src={url('mark.svg')} alt="" width="48" height="48" />
-          {title && <span>Interface</span>}
+          <span>Interface</span>
         </a>
         <details id="menu">
           <summary>Menu</summary>
@@ -101,7 +101,7 @@ const navigation = [
         <span>© 2026 {author}</span>
         <Profiles />
       </div>
-      <a href={repository}>Source code</a>
+      <a href={repository}>Articles and source</a>
       <a href={repository + '/blob/main/LICENSE'}>AGPLv3</a>
       <a href={url('rss.xml')}>RSS feed</a>
       <a href="#top">Back to top <Icon name="up" size={16} /></a>
@@ -111,7 +111,7 @@ const navigation = [
         <h2 id="find-title">Search articles</h2>
         <form method="dialog"><button aria-label="Close search"><Icon name="close" /></button></form>
       </div>
-      <label for="query">Title, topic or keyword</label>
+      <label for="query">Search by title, topic or keyword</label>
       <input id="query" type="search" autofocus autocomplete="off" />
       <p role="status" id="matches"></p>
       <ul>
@@ -172,7 +172,7 @@ const navigation = [
         }
         report.textContent = hits
           ? hits + (hits === 1 ? ' article' : ' articles')
-          : 'No matches. Try a different keyword.';
+          : 'No matches. Try a shorter search.';
       }
       dialog.addEventListener('close', () => find.focus());
       find.hidden = false;

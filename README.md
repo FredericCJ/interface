@@ -49,19 +49,24 @@ stay out of copied text. Selection and highlighting work without scripts.
 
 [gdcs]: https://github.com/FredericCJ/go-defensive-coding-standard
 
-| Purpose | Light theme on white | Dark theme on black |
+| Purpose | On light paper #FAF8F2 | On dark paper #151B1E |
 | --- | --- | --- |
-| Text | Black (21:1) | White (21:1) |
-| Interaction and reference | #0039CE (8.48:1) | #00DFFF (13.00:1) |
-| Calculated result | #005449 (8.88:1) | #00E9A5 (13.20:1) |
-| Equation rules and code emphasis | #6415BF (8.74:1) | #CB90FF (8.97:1) |
-| Change or exception | #A02400 (7.64:1) | #FF9B00 (9.94:1) |
+| Text | #192223 (15.28:1) | #F6F3E9 (15.67:1) |
+| Supporting text | #424C50 (8.30:1) | #C3CCD0 (10.66:1) |
+| Interaction and reference | #0039CE (7.98:1) | #A9C5FF (10.04:1) |
+| Calculated result | #005249 (8.59:1) | #70E4C8 (11.28:1) |
+| Equation rules and code emphasis | #591D99 (9.60:1) | #D2ADFF (9.24:1) |
+| Change or exception | #8D3009 (7.73:1) | #FFB579 (10.05:1) |
 
 All informative text needs at least 7:1 contrast against its background.
 Check essential graphic boundaries against their neighbours at 3:1.
 Use labels, position and shape to retain meaning without colour.
-After `npm run verify`, run `npm run test:viewports` with Chrome installed
-or set `CHROMIUM_PATH` to the Chromium executable. The browser suite reads
+Measure technical labels at their rendered size, including SVG transforms.
+Use at least 1rem on screen and 8pt in print. Keep first-level scripts at
+70% of the surrounding type or larger. Check the separate backgrounds of
+interactive figures, selected values and highlighted lines in both themes.
+
+Run `./scripts/interface test` in Docker. The browser suite reads
 [the display profiles](spec/Displays.csv) and exercises the built site.
 
 For a visual review, check 320 CSS pixels, 200% text, keyboard navigation,

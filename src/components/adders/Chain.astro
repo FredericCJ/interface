@@ -3,20 +3,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readout } from '../../logic/readout';
 import { ripple } from '../../logic/adders';
+import { chainReading, chainStart } from '../../logic/adder-readings';
 import Circuit from './Circuit.astro';
 import Transport from './Transport.astro';
 import FigureLabel from '../FigureLabel.astro';
-const { stages } = ripple(7, 1, 0, 8);
+const { width, a, b, cin } = chainStart;
+const initial = chainReading(a, b, cin, width, width, width - 1);
+// Include a hidden column for each extra bit that the reader can enable.
+const { stages } = ripple(a, b, cin, 8);
+const maximum = 2 ** width - 1;
 ---
 <figure id="carry-chain"
   data-example="Carry chain"
   class="lab chain" data-figure="trace"
   aria-label="Ripple-carry adder simulator">
   <figcaption>
-    <FigureLabel /> <span class="fig-id">04</span> Follow the carry chain
+    <FigureLabel /> <span class="fig-id">04</span> Where does the carry stop?
   </figcaption>
-  <p class="task-hint">Enter decimal values or flip the A and B bits.
-    Select a stage to inspect its gates.</p>
+  <p class="task-hint">Flip a bit or enter a decimal value for A or B.
+    Start at bit 0. Select a stage to see its gates.</p>
   <div class="input-bar" hidden>
     <label>Width
       <select data-width>
@@ -26,21 +31,27 @@ const { stages } = ripple(7, 1, 0, 8);
     </label>
     {['A', 'B'].map((name, i) =>
       <label>{name}
-        <input type="number" min="0" max="15" required value={i ? 1 : 7}
+        <input type="number" min="0" max={maximum} required value={i ? b : a}
           data-number={name} aria-label={name + ' in decimal'} />
       </label>
     )}
-    <button type="button" data-cin aria-pressed="false">Carry in <b>0</b></button>
+    <button type="button" data-cin aria-pressed={!!cin}>
+      Carry in <b>{cin}</b>
+    </button>
   </div>
   <p hidden data-invalid role="alert"></p>
   <div hidden class="presets">
     <span>Try</span>
-    <button type="button" data-preset="sign">7 + 1</button>
-    <button type="button" data-preset="all">15 + 1</button>
+    <button type="button" data-preset="sign">{maximum >> 1} + 1</button>
+    <button type="button" data-preset="all">{maximum} + 1</button>
     <button type="button" data-preset="mid">5 + 3</button>
     <button type="button" data-preset="none">2 + 5</button>
   </div>
-  <div class="chain-legend">G generates · P propagates · K kills</div>
+  <div class="chain-legend">
+    <span><b>G</b> generates</span>
+    <span><b>P</b> propagates</span>
+    <span><b>K</b> kills</span>
+  </div>
   <a class="skip-bits" href="#carry-playback" hidden>Skip to playback</a>
   <div class="strip">
     <div class="names" aria-hidden="true">
@@ -49,7 +60,7 @@ const { stages } = ripple(7, 1, 0, 8);
     </div>
     <div class="bank">
       {stages.map((stage, i) =>
-        <div class="slice" hidden={i >= 4} data-index={i}>
+        <div class="slice" hidden={i >= width} data-index={i}>
           <span class="position" aria-hidden="true">{i}</span>
           {(['a','b'] as const).map(key => <>
             <span class="readout" data-value={key} aria-hidden="true">
@@ -62,7 +73,9 @@ const { stages } = ripple(7, 1, 0, 8);
           <span class="readout" aria-hidden="true">{stage.mode[0]}</span>
           <button data-inspect type="button" hidden
             aria-describedby={'stage-' + i}
-            aria-label={'Inspect bit ' + i + ', ' + stage.mode}>{stage.mode[0]}</button>
+            aria-label={'Inspect bit ' + i + ', ' + stage.mode}>
+            {stage.mode[0]}
+          </button>
           <span class="outgoing" aria-hidden="true" data-bit={stage.carry}>
             <i></i><b>{stage.carry}</b>
           </span>
@@ -79,41 +92,44 @@ const { stages } = ripple(7, 1, 0, 8);
   <Transport label="Ripple one column at a time" playId="carry-playback" />
   <div class="explanation" role="status">
     <span data-change hidden></span>
-    <strong>Binary sum</strong>
-    <strong data-result>0111 + 0001 + 0 = 0 | 1000</strong>
-    <span data-explain>Bit 0 generates a carry. Bits 1 and 2 pass it on. Bit 3 absorbs it.</span>
+    <strong>Binary sum · carry out | sum bits</strong>
+    <strong data-result>{initial.result}</strong>
+    <span data-explain>{initial.note}</span>
   </div>
   <details class="inspect-gates">
-    <summary>Inside bit <span data-inspected>3</span> · gate diagram</summary>
-    <Circuit cell={stages[3]} fullAdder />
+    <summary>Inside bit <span data-inspected>{width - 1}</span>
+      · gate diagram</summary>
+    <Circuit cell={initial.stages[width - 1]} fullAdder />
   </details>
   <dl class="totals calculation-band">
-    <div>
-      <dt>Unsigned</dt>
-      <dd data-unsigned>
-        <span set:html={readout('7 + 1')} />
-        <span set:html={readout('= 8')} />
-      </dd>
-      <dd data-unsigned-stored hidden></dd>
-    </div>
-    <div>
-      <dt>Two’s complement</dt>
-      <dd data-signed>
-        <span set:html={readout('7 + 1')} />
-        <span set:html={readout('= 8')} />
-      </dd>
-      <dd data-signed-stored>Stored as −8</dd>
-    </div>
-    <div><dt>Carry out</dt><dd data-carry>0</dd></div>
+    {(['unsigned', 'signed'] as const).map((key, i) =>
+      <div>
+        <dt>{i === 0 ? 'Unsigned' : 'Two’s complement'}</dt>
+        <dd data-signed={i === 1 || undefined}
+          data-unsigned={i === 0 || undefined}>
+          {initial[key].map(part => <span set:html={readout(part)} />)}
+        </dd>
+        {i === 0
+          ? <dd data-unsigned-stored hidden={!initial.carry}>
+              {initial.unsignedStored}
+            </dd>
+          : <dd data-signed-stored hidden={!initial.overflow}>
+              {initial.signedStored}
+            </dd>}
+      </div>
+    )}
+    <div><dt>Carry out</dt><dd data-carry>{initial.carry}</dd></div>
     <div>
       <dt>Signed overflow</dt>
-      <dd data-overflow class="exception">1</dd>
+      <dd data-overflow class:list={{ exception: !!initial.overflow }}>
+        {initial.check}
+      </dd>
     </div>
   </dl>
 </figure>
 <script>
   import { showReadout } from '../../logic/readout';
-  import { ripple, binary, signed } from '../../logic/adders';
+  import { chainReading, chainStart } from '../../logic/adder-readings';
   import { showCircuit } from './circuit';
   import { player } from './player';
 
@@ -122,20 +138,22 @@ const { stages } = ripple(7, 1, 0, 8);
     const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
       root.querySelector<T>(selector)!;
     const widthSelect = find<HTMLSelectElement>('[data-width]');
-    const [left,right] = root.querySelectorAll<HTMLInputElement>('[data-number]');
+    const [left, right] =
+      root.querySelectorAll<HTMLInputElement>('[data-number]');
     const cin = find<HTMLButtonElement>('[data-cin]');
     const slices = root.querySelectorAll<HTMLElement>('.slice');
     const warning = find('[data-invalid]');
     const schematic = find('.inspect-gates');
-    let width: 4 | 8 = 4;
-    let a = 7, b = 1, c = 0;
-    let inspect = 3;
-    const fmt = (v: number) => String(v).replace('-', '−');
+    let width: 4 | 8 = chainStart.width;
+    let a: number = chainStart.a, b: number = chainStart.b;
+    let c: number = chainStart.cin;
+    let inspect = width - 1;
     const run = player(root, width, (step, forward) => {
-      const { stages, sum, overflow, carry } = ripple(a,b,c,width);
       const done = step === width;
       if (forward && done) inspect = width - 1;
       const index = done ? inspect : step - 1;
+      const reading = chainReading(a, b, c, width, step, index);
+      const { stages, overflow, carry } = reading;
       slices.forEach((cell, i) => {
         cell.hidden = i >= width;
         if (cell.hidden) return;
@@ -144,7 +162,8 @@ const { stages } = ripple(7, 1, 0, 8);
         cell.classList.toggle('inspected', index === i);
         cell.classList.toggle('passing', forward && i === step - 1);
         for (const key of ['a','b'] as const) {
-          const btn = cell.querySelector<HTMLButtonElement>('[data-flip=' + key + ']')!;
+          const btn = cell.querySelector<HTMLButtonElement>(
+            '[data-flip=' + key + ']')!;
           btn.textContent = String(stage[key]);
           btn.setAttribute('aria-pressed',String(!!stage[key]));
         }
@@ -155,7 +174,8 @@ const { stages } = ripple(7, 1, 0, 8);
         const out = cell.querySelector<HTMLElement>('.outgoing')!;
         out.querySelector('b')!.textContent = known ? String(stage.carry) : '?';
         out.dataset.bit = known ? String(stage.carry) : '?';
-        cell.querySelector('.sum-bit')!.textContent = known ? String(stage.sum) : '?';
+        cell.querySelector('.sum-bit')!.textContent =
+          known ? String(stage.sum) : '?';
         cell.querySelector('[data-stage]')!.textContent =
           `Bit ${i}. Carry in ${i <= step ? stage.cin : 'pending'}, `
           + `sum ${known ? stage.sum : 'pending'}, `
@@ -164,33 +184,24 @@ const { stages } = ripple(7, 1, 0, 8);
       const stage = stages[index];
       find('[data-inspected]').textContent = String(Math.max(0, index));
       showCircuit(schematic, stage ?? stages[0], true, stage ? 3 : 0, false);
-      const equation = binary(a,width) + ' + ' + binary(b,width) + ' + ' + c;
-      const bits = '?'.repeat(width-step) + binary(sum,width).slice(width-step);
-      find('[data-result]').textContent = equation + ' = ' + (done ? carry : '?') + ' | ' + bits;
-      find('[data-explain]').textContent = !stage
-        ? 'Begin at bit 0 with a carry in of ' + c + '. Question marks hide outputs until their turn.'
-        : `Bit ${index} · ${stage.mode}. ${stage.a} + ${stage.b} + ${stage.cin} gives sum ${stage.sum} and carry ${stage.carry}. P = ${stage.p}, G = ${stage.g}, H = ${stage.h}.`;
-      const extra = c ? ' + 1' : '';
-      const sa = signed(a,width), sb = signed(b,width);
+      find('[data-result]').textContent = reading.result;
+      find('[data-explain]').textContent = reading.note;
       const unsignedStored = find('[data-unsigned-stored]');
       const signedStored = find('[data-signed-stored]');
       unsignedStored.hidden = !done || !carry;
       signedStored.hidden = !done || !overflow;
-      // Let long equations wrap before the equality at high magnification.
       find('.totals').hidden = !done;
       if (done) {
-        showReadout(find('[data-unsigned] span'), `${a} + ${b}${extra}`);
-        showReadout(find('[data-unsigned] span + span'), '= ' + (a+b+c));
-        const right = sb < 0 ? '(' + fmt(sb) + ')' : sb;
-        showReadout(find('[data-signed] span'), `${fmt(sa)} + ${right}${extra}`);
-        showReadout(find('[data-signed] span + span'), '= ' + fmt(sa+sb+c));
-        unsignedStored.textContent = 'Stored as ' + sum;
-        signedStored.textContent = 'Stored as ' + fmt(signed(sum, width));
+        for (const key of ['unsigned', 'signed'] as const) {
+          find(`[data-${key}]`).querySelectorAll('span').forEach((el, i) =>
+            showReadout(el, reading[key][i]));
+        }
+        unsignedStored.textContent = reading.unsignedStored;
+        signedStored.textContent = reading.signedStored;
+        find('[data-carry]').textContent = String(carry);
+        find('[data-overflow]').textContent = reading.check;
+        find('[data-overflow]').classList.toggle('exception', !!overflow);
       }
-      find('[data-carry]').textContent = done ? String(carry) : '…';
-      find('[data-overflow]').textContent = done
-        ? `${stages[width-1].cin} XOR ${carry} = ${overflow}` : '…';
-      find('[data-overflow]').classList.toggle('exception', done && !!overflow);
     });
 
     function set(x: number, y: number, input: number, index = width - 1) {
@@ -243,9 +254,11 @@ const { stages } = ripple(7, 1, 0, 8);
     find('[data-preset=mid]').onclick = () => set(5,3,0);
     find('[data-preset=none]').onclick = () => set(2,5,0);
     slices.forEach((cell,i) => {
-      cell.querySelector<HTMLButtonElement>('[data-flip=a]')!.onclick = () => set(a ^ (1<<i),b,c,i);
-      cell.querySelector<HTMLButtonElement>('[data-flip=b]')!.onclick = () => set(a,b ^ (1<<i),c,i);
-      cell.querySelector<HTMLButtonElement>('[data-inspect]')!.onclick = () => set(a,b,c,i);
+      const button = (key: string) =>
+        cell.querySelector<HTMLButtonElement>('[data-' + key + ']')!;
+      button('flip=a').onclick = () => set(a ^ (1 << i), b, c, i);
+      button('flip=b').onclick = () => set(a, b ^ (1 << i), c, i);
+      button('inspect').onclick = () => set(a, b, c, i);
     });
     changeWidth();
     root.querySelectorAll<HTMLElement>('.input-bar, .presets, .slice button')
@@ -264,7 +277,16 @@ const { stages } = ripple(7, 1, 0, 8);
     gap: .4rem;
   }
   .input-bar input { width: 6rem; }
-  .chain-legend { font-weight: 700; margin-top: 1.25rem; }
+  .chain-legend {
+    display: flex;
+    gap: .45rem 1.2rem;
+    flex-wrap: wrap;
+    margin-top: 1.25rem;
+  }
+  .chain-legend b {
+    font-weight: 900;
+    margin-inline-end: .25em;
+  }
   .skip-bits {
     display: inline-flex;
     align-items: center;
@@ -287,7 +309,9 @@ const { stages } = ripple(7, 1, 0, 8);
     align-items: center;
     justify-items: center;
   }
-  .names { justify-items: start; padding-right: .75rem; }
+  .names { justify-items: start; padding-right: .75rem; font-weight: 700; }
+  .position { color: var(--secondary); }
+  .slice.inspected .position { color: var(--change); }
   .slice { flex: 1; font: 500 1.15rem var(--mono); }
   .slice button { min-width: 44px; font: inherit; padding: .25em; }
   .slice [data-flip] { width: max(44px, 2.75rem); }
@@ -301,7 +325,7 @@ const { stages } = ripple(7, 1, 0, 8);
     border-radius: 0;
   }
   .outgoing {
-    width: 100%;
+    width: 92%;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
@@ -323,19 +347,26 @@ const { stages } = ripple(7, 1, 0, 8);
     transform: translateY(-45%) rotate(45deg);
   }
   .outgoing[data-bit="1"], .sum-bit { color: var(--result); }
-  .slice.inspected :is(.outgoing, .sum-bit) { color: var(--change); }
+  .slice.inspected .sum-bit { color: var(--change); }
   .inspected .sum-bit {
     border-inline: 2px solid;
     padding-inline: .18em;
   }
-  .outgoing[data-bit="1"] i, .outgoing[data-bit="1"]::after { border-top: 3px solid; }
+  .outgoing[data-bit="1"] i, .outgoing[data-bit="1"]::after {
+    border-top: 3px solid;
+  }
   .outgoing[data-bit="?"] i, .outgoing[data-bit="?"]::after {
     border-top: 3px dotted;
   }
   .outgoing b { padding-inline: .35em; font-weight: 500; }
   .position { font: 700 1rem var(--sans); font-variant-numeric: tabular-nums; }
   .sum-bit { font-weight: 600; font-size: 1.45rem; }
-  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: .25rem; }
+  .totals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: .25rem;
+  }
   .totals > div { min-width: 0; }
   .totals dt { font-weight: 700; }
   .totals dd { margin: .2em 0 0; }
@@ -343,7 +374,7 @@ const { stages } = ripple(7, 1, 0, 8);
     color: var(--result);
     font: 600 1rem/1.5 var(--mono);
   }
-  .totals dd span { display: inline-block; }
+  .totals dd span { display: inline-block; margin-right: .25em; }
   .totals dd + dd { color: var(--change); font: 700 1rem/1.5 var(--sans); }
   @container (max-width: 14rem) {
     .totals dd :global(math) { font-size: 1em; }
@@ -356,13 +387,15 @@ const { stages } = ripple(7, 1, 0, 8);
     .strip, .bank { display: grid; }
     .names, .slice {
       grid-template-rows: auto;
-      grid-template-columns: .7fr repeat(3, minmax(44px, 1fr)) 1fr 1fr;
+      grid-template-columns: .65fr repeat(2, minmax(44px, 1fr))
+        minmax(44px, 1.2fr) 1fr 1fr;
       justify-items: center;
       padding: .2rem 0;
       gap: .15rem;
     }
-    .names { text-align: center; font-size: .9rem; }
+    .names { text-align: center; }
     .slice button[data-inspect] { margin: 0; }
+    .slice + .slice { border-top: 1px solid var(--rule-ink); }
     .outgoing { display: flex; flex-direction: column-reverse; }
     .outgoing::after { display: none; }
     .slice .outgoing[data-bit] i { border: 0; height: .8em; }
@@ -377,10 +410,15 @@ const { stages } = ripple(7, 1, 0, 8);
     }
     .presets span { grid-row: span 2; }
   }
-  @container (max-width: 17rem) {
+  @container (max-width: 16.5rem) {
     .strip { display: block; }
     .names { display: none; }
-    .slice { grid-template-columns: repeat(2, minmax(0,1fr)); gap: .65rem; padding: 1rem 0; border-block-start: 1px solid; }
+    .slice {
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: .65rem;
+      padding: 1rem 0;
+      border-block-start: 1px solid;
+    }
     .slice > :not(.sr-only) {
       display: flex;
       flex-wrap: wrap;
@@ -397,7 +435,15 @@ const { stages } = ripple(7, 1, 0, 8);
   }
   @media print {
     .skip-bits, .presets { display: none; }
+    .chain .totals {
+      grid-template-columns: 1fr 1fr;
+      gap: .5rem;
+      margin-block-start: .5rem;
+    }
+    .strip { margin-block: .5rem; }
     .chain .slice button {
+      min-block-size: 0;
+      padding-block: 0;
       border: none;
       background: none;
       color: inherit;
