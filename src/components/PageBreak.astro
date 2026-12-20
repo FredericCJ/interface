@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import FigureLabel from './FigureLabel.astro';
 
-// Byte sequence around the first form feed of rfc2223.txt, LF line endings.
+// Around the first form feed in the downloaded rfc2223.txt, with LF endings.
 const lf = { label: 'Line feed', text: 'LF', hex: '0A' };
 const segments = [
   { label: 'Page 1 footer', text: '[Page 1]', hex: '5B 50 61 67 65 20 31 5D' },
@@ -13,12 +13,13 @@ const segments = [
   { label: 'Page 2 header', text: 'RFC 2223', hex: '52 46 43 20 32 32 32 33' },
 ];
 ---
-<figure class="example page-break" data-figure="live">
+<figure class="example page-break" data-figure="live" id="rfc-page-break"
+  data-example="The first page break in RFC 2223">
   <figcaption>
-    <FigureLabel /> Across the first page break in RFC 2223
+    <FigureLabel /> The first page break in RFC 2223
   </figcaption>
   <fieldset id="encoding" hidden>
-    <legend>Find the form feed in each view.</legend>
+    <legend>Which byte takes the printer to page 2?</legend>
     <div>
       <label>
         <input type="radio" name="encoding" value="characters" checked
@@ -33,19 +34,22 @@ const segments = [
   <dl id="sequence" class="octets">
     {segments.map(({ label, hex, text }) =>
       <div class:list={{ feed: text === 'FF' }}>
-        <dt>{label}
-          {hex.length === 2 && <span> ({text})</span>}
-        </dt>
+        <dt>{label}</dt>
         <dd>
           <code data-hex={hex} data-text={text}
             aria-live={text === 'FF' ? 'polite' : undefined}
             class:list={{ control: text === 'FF' }}>{text}</code>
+          <code class="printed">{text}</code>
+          <span class="alternate">
+            <span>Hex · </span><code>{hex}</code>
+          </span>
         </dd>
       </div>
     )}
   </dl>
-  <p>LF ends a line. <strong>FF</strong> advances the page.
-    Read down the rows. The bytes follow one another in the file.</p>
+  <p>Read down the rows of the downloaded file. Each line feed
+    (<code>LF</code>) ends a line. The form feed (<code>FF</code>)
+    between them advances the page.</p>
 </figure>
 <script>
   const controls = document.querySelector<HTMLFieldSetElement>('#encoding')!;
@@ -78,27 +82,37 @@ const segments = [
   .octets { margin: 1rem 0; }
   .octets div {
     display: grid;
-    grid-template-columns: 9rem minmax(0, 1fr);
+    grid-template-columns: 8rem minmax(0, 1fr);
     align-items: baseline;
-    column-gap: .75rem;
-    padding-block: .375rem;
+    gap: .125rem .75rem;
+    padding-block: .5rem;
+    font-size: 1rem;
   }
   .octets .feed {
     color: var(--change);
     border-block: 2px dashed;
     font-weight: 700;
   }
+  dt { color: var(--secondary); }
+  .feed dt { color: inherit; }
   dd { margin: 0; }
   code { font-size: 1rem; }
   .control { font-weight: 700; }
-  #encoding:not(:has([value=hex]:checked)) + .octets dt span {
-    display: none;
+  .alternate { display: block; color: var(--secondary); }
+  .printed { display: none; }
+  @media screen {
+    /* Reserve the hex reading's width and height in either mode.
+       The form feed keeps its position while the reader switches. */
+    [data-ready] dd { display: grid; }
+    [data-ready] dd > * { grid-area: 1 / 1; }
+    [data-ready] .alternate { visibility: hidden; }
+    [data-ready] .alternate span { display: none; }
   }
-  @container (width < 18rem) {
-    .octets div { grid-template-columns: 1fr 1fr; gap: .5rem; }
+  @container (width < 17rem) {
+    .octets div { grid-template-columns: 1fr 1fr; }
   }
   @container (width < 12rem) {
-    .octets div { display: block; }
+    .octets div { grid-template-columns: 1fr; }
   }
   @container (width < 9rem) {
     label { flex-direction: column; align-items: start; gap: .125rem; }
@@ -106,5 +120,7 @@ const segments = [
   }
   @media print {
     #encoding { display: none; }
+    [data-hex] { display: none; }
+    .printed { display: inline; }
   }
 </style>

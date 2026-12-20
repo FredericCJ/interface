@@ -3,24 +3,30 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { render } from 'astro:content';
 import type { Article } from '../../publication';
-import { author, latest, permalink, repository, url } from '../../publication';
+import {
+  author, latest, permalink, related, repository, url,
+} from '../../publication';
 import Contents from '../../components/Contents.astro';
 import Listings from '../../components/Listings.astro';
 import Drawing from '../../components/Drawing.astro';
 import '../../styles/feature.css';
 import '../../styles/math.css';
 import Shell from '../../components/Shell.astro';
+import StoryTitle from '../../components/StoryTitle.astro';
 import Metadata from '../../components/Metadata.astro';
 import Icon from '../../components/Icon.astro';
 
 export async function getStaticPaths() {
   const entries = await latest();
-  return entries.map((item, i) => ({
+  return entries.map(item => ({
     params: { id: item.id },
-    props: { item, next: entries.length > 1 ? entries[(i + 1) % entries.length] : null },
+    props: { item, next: related(item, entries) },
   }));
 }
-interface Props { item: Article; next: Article | null }
+interface Props {
+  item: Article;
+  next: { item: Article; reason: string } | null;
+}
 const { item, next } = Astro.props;
 const { Content, headings } = await render(item);
 const { title, description, published, inDepth, drawing } = item.data;
@@ -34,22 +40,34 @@ const corrections = repository + '/issues/new?title=' + encodeURIComponent('Corr
         <a class="back" href={url('#articles')}>
           <Icon name="back" size={18} /> All articles
         </a>
-        <Metadata item={item} />
       </div>
       <header class="article-heading">
         <h1>{title}</h1>
         <p class="standfirst">{description}</p>
-        <p class="byline">By <a href={url('about/')}>{author}</a></p>
+        <div class="article-meta">
+          <p class="byline">
+            By <a href={url('about/')}>{author}</a><span class="print-credit">
+              · © {published.getUTCFullYear()}</span>
+          </p>
+          <Metadata item={item} />
+        </div>
       </header>
       {drawing && <Drawing kind={drawing} />}
     </div>
     <div class="feature-grid">
-      <Contents {headings} />
-      <div class="prose"><Content /></div>
-    </div>
-    <div class="after">
-      <a href={corrections}>Suggest a correction</a>
-      {next && <p>Read next<br /><a href={permalink(next)}>{next.data.title} →</a></p>}
+      <Contents id={item.id} {headings}><Content /></Contents>
+      <footer class="after">
+        <a href={corrections}>Suggest a correction</a>
+        {next ? (
+          <div class="related">
+            <h2>Continue reading</h2>
+            <a href={permalink(next.item)}>
+              <StoryTitle title={next.item.data.title} />
+            </a>
+            <p>{next.reason}</p>
+          </div>
+        ) : <a href={url('#articles')}>Browse all articles</a>}
+      </footer>
     </div>
   </article>
   <Listings />

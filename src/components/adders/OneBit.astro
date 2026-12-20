@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readout } from '../../logic/readout';
 import Circuit from './Circuit.astro';
+import { gateReading } from '../../logic/adder-readings';
 import { signals } from './circuit';
 import Transport from './Transport.astro';
 import FigureLabel from '../FigureLabel.astro';
@@ -13,47 +14,50 @@ const label = fullAdder ? 'Full adder' : 'Half adder';
 const keys = fullAdder ? ['A','B','Cin'] : ['A','B'];
 const initial = fullAdder ? 5 : 3;
 const rows = Array.from({ length: fullAdder ? 8 : 4 }, (_, i) =>
-  full(bit(i, keys.length - 1), bit(i, keys.length - 2), fullAdder ? bit(i, 0) : 0));
+  full(bit(i, keys.length - 1), bit(i, keys.length - 2),
+    fullAdder ? bit(i, 0) : 0));
 const r = rows[initial];
 const values = signals(r, fullAdder);
+const { result, note } = gateReading(r, fullAdder);
 const name = (key: string) => key === 'Cin' ? 'C in' : key;
 ---
 <figure class="lab one-bit" data-figure="trace"
+  id={fullAdder ? 'full-adder-trace' : 'half-adder-trace'}
+  data-example={label + ' trace'}
   data-kind={fullAdder ? 'full' : 'half'}
   aria-label={label + ' simulator'}>
   <figcaption>
-    <FigureLabel /> <span class="fig-id">{fullAdder ? '02' : '01'}</span>
-    {fullAdder ? 'Two half adders and an OR gate' : 'Two gates, two outputs'}
+    <FigureLabel /> <span class="fig-id">{fullAdder ? '02' : '01'}</span>{' '}
+    {fullAdder ? 'Two half adders and an OR gate'
+      : 'One pair of inputs, two outputs'}
   </figcaption>
-  <p class="task-hint">Flip an input or choose a row in the truth table.
-    Follow the wires to the sum and carry.</p>
+  <p class="task-hint">Read the circuit from left to right. Flip one input
+    or choose a truth table row. Which output changes?</p>
   <div class="input-bar" hidden>
     <span>Set inputs</span>
     {keys.map(key =>
-      <button type="button" data-input={key} aria-label={name(key)}
+      <button type="button" data-input={key}
         aria-pressed={!!values[key]}>
         {name(key)} <b>{values[key]}</b>
       </button>
     )}
   </div>
   <Circuit cell={r} {fullAdder} />
-  <Transport label={label + ' evaluation'} />
+  <Transport label={label + ' evaluation'} singleStep={!fullAdder} />
   <div class="explanation" role="status">
+    <span data-change hidden></span>
     <strong>Binary sum</strong>
-    <strong data-result class="calculation-band" set:html={readout(
-      fullAdder ? '1 + 0 + 1 = 10₂' : '1 + 1 = 10₂')} />
-    <span data-explain>{fullAdder
-      ? 'P = 1 and G = 0. Adding the incoming 1 produces S = 0 and H = 1. The OR gate gives a carry of 1.'
-      : 'Both inputs are high. XOR gives a sum of 0 and AND gives a carry of 1.'}</span>
+    <strong data-result class="calculation-band" set:html={readout(result)} />
+    <span data-explain>{note}</span>
   </div>
   <table class="truth">
-    <caption>{label} truth table<span hidden> · Select any input row</span></caption>
+    <caption>{label} truth table</caption>
     <thead>
       <tr>
         {keys.map(k => <th scope="col">{name(k)}</th>)}
         <th scope="col">{fullAdder ? 'C out' : 'C'}</th>
         <th scope="col">S</th>
-        <th scope="col" hidden>Row</th>
+        <th scope="col" data-choice hidden>Row</th>
       </tr>
     </thead>
     <tbody>
@@ -61,10 +65,11 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
         <tr data-row={i} class:list={{ chosen: i === initial }}>
           <td>{a}</td><td>{b}</td>{fullAdder && <td>{cin}</td>}
           <td>{carry}</td><td>{sum}</td>
-          <td hidden>
-            <button type="button" aria-pressed={i === initial}
-              aria-label={`Use A ${a}, B ${b}` + (fullAdder ? ', carry in ' + cin : '')}>
-              Use
+          <td data-choice hidden>
+            <button type="button" aria-pressed={i === initial}>
+              <span>{i === initial ? 'Selected' : 'Use'}</span>
+              <span class="sr-only">A {a}, B {b}{fullAdder &&
+                ', carry in ' + cin}</span>
             </button>
           </td>
         </tr>
@@ -76,55 +81,61 @@ const name = (key: string) => key === 'Cin' ? 'C in' : key;
   import { showReadout } from '../../logic/readout';
   import { full, binary } from '../../logic/adders';
   import { showCircuit } from './circuit';
+  import { gateReading } from '../../logic/adder-readings';
   import { player } from './player';
 
   for (const root of document.querySelectorAll<HTMLElement>('.one-bit')) {
     const isFull = root.dataset.kind === 'full';
-    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-input]')];
+    const buttons = root.querySelectorAll<HTMLButtonElement>('[data-input]');
     const rows = root.querySelectorAll<HTMLTableRowElement>('[data-row]');
     const levels = isFull ? 3 : 1;
-    let selected = isFull ? 5 : 3;
+    const initial = root.querySelector<HTMLElement>('.chosen')!;
+    let selected = Number(initial.dataset.row);
     const inputs = () => binary(selected, buttons.length).split('').map(Number);
     const run = player(root, levels, (step, forward) => {
       const [a,b,cin = 0] = inputs();
       const cell = full(a,b,cin);
-      const { p, g, h, sum, carry, mode } = cell;
       showCircuit(root, cell, isFull, step, forward);
-      const output = step === levels ? String(carry) + sum + '₂' : '?';
-      const lines = [
-        'Follow A and B to both gates. The solid dots are junctions.',
-        isFull ? `First half adder. A XOR B gives P = ${p}. A AND B gives G = ${g}.`
-          : `XOR gives S = ${sum}. AND gives C = ${carry}. The carry has twice the weight of the sum bit.`,
-        `Second half adder. P = ${p} and carry in = ${cin}. Their sum bit is ${sum} and their carry H is ${h}.`,
-        `${mode}. P = ${p}, G = ${g} and H = ${h}. The OR of G and H gives carry out = ${carry}. The sum bit is ${sum}.`,
-      ];
-      showReadout(root.querySelector('[data-result]')!,
-        inputs().join(' + ') + ' = ' + output);
-      root.querySelector('[data-explain]')!.textContent = lines[step];
+      const { result, note } = gateReading(cell, isFull, step);
+      showReadout(root.querySelector('[data-result]')!, result);
+      root.querySelector('[data-explain]')!.textContent = note;
     }, 1950);
 
     function choose(value: number) {
       selected = value;
       const bits = inputs();
+      const changes: string[] = [];
       buttons.forEach((btn,i) => {
+        const digit = btn.querySelector('b')!;
+        const changed = digit.textContent !== String(bits[i]);
+        btn.classList.toggle('changed', changed);
+        if (changed) {
+          const name = btn.dataset.input === 'Cin' ? 'C in' : btn.dataset.input;
+          changes.push(name + ' changed from '
+            + digit.textContent + ' to ' + bits[i] + '.');
+        }
         btn.setAttribute('aria-pressed', String(!!bits[i]));
-        btn.querySelector('b')!.textContent = String(bits[i]);
+        digit.textContent = String(bits[i]);
       });
+      const note = root.querySelector<HTMLElement>('[data-change]')!;
+      note.textContent = changes.join(' ');
+      note.hidden = !changes.length;
       rows.forEach((row,i) => {
         const btn = row.querySelector('button')!;
         row.classList.toggle('chosen', i === selected);
         btn.setAttribute('aria-pressed', String(i === selected));
+        btn.querySelector('span')!.textContent =
+          i === selected ? 'Selected' : 'Use';
       });
-      run.finish();
-      // Restart the signal pulse after all the new values are in place.
-      root.getBoundingClientRect();
-      root.querySelectorAll('.net').forEach(net => net.classList.add('flow'));
+      run.reset();
     }
     buttons.forEach((btn,i) => {
       btn.onclick = () => choose(selected ^ (1 << (buttons.length - i - 1)));
     });
-    rows.forEach((row,i) => { row.onclick = () => choose(i); });
-    root.querySelectorAll<HTMLElement>('.input-bar, .truth [hidden]')
+    rows.forEach((row,i) => {
+      row.querySelector('button')!.onclick = () => choose(i);
+    });
+    root.querySelectorAll<HTMLElement>('.input-bar, .truth [data-choice]')
       .forEach(el => el.hidden = false);
   }
 </script>

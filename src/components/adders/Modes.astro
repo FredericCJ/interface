@@ -3,126 +3,146 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { full } from '../../logic/adders';
 import FigureLabel from '../FigureLabel.astro';
-const examples = [[0,0],[0,1],[1,1]].map(([a,b]) => full(a,b,1));
+
+const inputs = [0, 1];
+const examples = [[0, 0], [0, 1], [1, 1]].map(([a, b]) => ({
+  pair: a === b ? String(a) + b : '01 or 10',
+  mode: full(a, b, 0).mode,
+  outputs: inputs.map(input => full(a, b, input).carry),
+}));
+const output = inputs.map(input =>
+  examples.map(row => row.outputs[input]).join(', '));
 ---
-<figure class="lab modes" data-figure="live"
+<figure id="carry-behaviours"
+  data-example="Carry behaviours"
+  class="lab modes" data-figure="live"
   aria-label="Compare carry behaviours">
   <figcaption>
     <FigureLabel /> <span class="fig-id">03</span>
-    One input, three different responses
+    Only one stage passes a change along
   </figcaption>
-  <p class="task-hint">Flip the shared carry in. Which output changes?</p>
-  <button hidden type="button" aria-label="Toggle shared carry in" aria-pressed="true">
-    Carry in <b>1</b>
+  <p class="task-hint">Flip the shared carry in. Which row changes
+    its output when you switch columns?</p>
+  <button hidden type="button" aria-pressed="true">
+    Carry in <b data-in>1</b>
   </button>
-  <div class="cases">
-    {examples.map(({a,b,mode,carry}) => <div class="case">
-      <span>A B = {a}{b}{mode === 'Propagate' ? ' or 10' : ''}</span>
-      <div class="route">
-        <b data-in>1</b><i></i>
-        <strong>{mode}</strong>
-        <i></i><b data-out>{carry}</b>
-      </div>
-    </div>)}
-  </div>
-  <p role="status">
-    <strong>Carry out</strong>
-    <span data-explain>The outputs are 0, 1 and 1. Only the middle circuit
-      passes on a change in the carry input.</span>
+  <table class="cases">
+    <caption>Carry out for each value of carry in</caption>
+    <thead>
+      <tr>
+        <th scope="col">Stage and bits A B</th>
+        {inputs.map(input =>
+          <th scope="col" data-input={input} data-values={output[input]}>
+            In <b>{input}</b>
+          </th>
+        )}
+      </tr>
+    </thead>
+    <tbody>
+      {examples.map(({ pair, mode, outputs }) =>
+        <tr class="case"
+          data-responsive={outputs[0] !== outputs[1] || undefined}>
+          <th scope="row">
+            <strong>{mode}</strong>
+            <span>{pair}</span>
+          </th>
+          {outputs.map((out, index) =>
+            <td data-input={index}><b data-out>{out}</b></td>
+          )}
+        </tr>
+      )}
+    </tbody>
+  </table>
+  <p role="status" class="explanation" aria-atomic="true">
+    <strong>What changes?</strong>
+    <span data-explain>Read down the two columns. The middle output
+      follows the input. The others stay fixed.</span>
   </p>
 </figure>
 <script>
-  import { full } from '../../logic/adders';
   const group = document.querySelector<HTMLElement>('.modes');
   if (group) {
     const button = group.querySelector('button')!;
-    button.onclick = () => {
-      const input = Number(button.getAttribute('aria-pressed') !== 'true');
-      button.setAttribute('aria-pressed', String(!!input));
-      button.querySelector('b')!.textContent = String(input);
-      group.querySelectorAll('[data-in]').forEach(el => el.textContent = String(input));
-      group.querySelectorAll('[data-out]').forEach((el,i) => {
-        el.textContent = String(full(i >> 1, Number(i > 0),input).carry);
-      });
-      group.classList.add("touched");
-      group.classList.toggle('low', !input);
-      group.querySelector('[data-explain]')!.textContent =
-        'The outputs are 0, ' + input + ' and 1. Only the middle circuit changed its carry out.';
+    const label = button.querySelector('[data-in]')!;
+    const cells = group.querySelectorAll<HTMLElement>('[data-input]');
+    const explanation = group.querySelector('[data-explain]')!;
+    const setInput = (input: string) => {
+      button.setAttribute('aria-pressed', String(input === '1'));
+      label.textContent = input;
+      for (const cell of cells) {
+        cell.toggleAttribute('data-selected', cell.dataset.input === input);
+      }
+      const heading = group.querySelector<HTMLElement>('th[data-selected]')!;
+      explanation.textContent = 'With carry in ' + input +
+        ', the outputs read ' + heading.dataset.values +
+        ' from top to bottom. Only Propagate follows the input.';
     };
+    button.onclick = () => setInput(label.textContent === '1' ? '0' : '1');
+    setInput(label.textContent!);
     button.hidden = false;
+    group.dataset.ready = '';
   }
 </script>
 <style>
-  [role=status] strong { display: block; }
-  .cases {
-    display: grid;
-    gap: 1.4rem;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-block: 1.45rem;
+  .modes > button { margin-bottom: 1rem; }
+  .cases { table-layout: fixed; break-inside: avoid; }
+  .cases caption, [role=status] strong {
+    text-align: start;
+    font-weight: 700;
   }
-  .case > span { font: 500 1rem var(--mono); }
-  .route { display: flex; align-items: center; margin-block: .6rem; }
-  .route b {
-    display: grid;
-    place-items: center;
-    width: 1.8em;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    font: 600 1.1rem var(--mono);
+  .cases caption { padding-bottom: .4rem; }
+  .cases :is(th, td) {
+    text-align: center;
+    padding: .6rem .25rem;
+    border: none;
+    border-block-end: 1px solid var(--rule-ink);
   }
-  .route [data-in] { border: 2px solid; }
-  .route [data-out] {
+  .cases th:first-child {
+    width: 50%;
+    padding-inline-start: 0;
+    text-align: start;
+  }
+  .cases thead th { border-block: 1px solid; }
+  .case th { font-weight: 400; }
+  .case th span {
+    display: block;
+    font: 500 1rem/1.3 var(--mono);
+    color: var(--secondary);
+  }
+  .case b { font: 600 1.35rem/1.25 var(--mono); }
+  .case[data-responsive] strong { color: var(--result); }
+  .cases [data-selected] {
+    border-inline: 2px solid var(--result);
+  }
+  .cases th[data-selected] {
+    background: var(--result);
     color: var(--paper);
-    background: var(--signal, var(--result));
+    border-color: var(--result);
   }
-  .route i { flex: 1; border-top: 2px solid; min-width: 1em; position: relative; margin-inline: .35em; }
-  .route i::after {
-    content: '';
-    position: absolute;
-    right: 0; top: -.325em;
-    width: .46em; height: .46em;
-    transform: rotate(45deg);
-    border-top: 2px solid; border-right: 2px solid;
+  .cases tr:last-child td[data-selected] {
+    border-block-end: 2px solid var(--result);
   }
-  .route strong {
-    padding: .5em;
-    border: 2px solid;
-    border-radius: var(--radius);
+  .case[data-responsive] [data-selected] {
+    background: var(--surface);
+    color: var(--change);
+    font-weight: 700;
   }
-  .touched .case:nth-child(2) [data-out] {
-    --signal: var(--change);
-    text-decoration: underline;
-    text-underline-offset: .14em;
+  [role=status] strong { display: block; }
+  .case[data-responsive] [data-selected] b {
+    display: inline-block;
+    border-block-end: 3px double;
   }
-  @media (forced-colors: active), print {
-    .route [data-out] {
-      color: var(--ink);
-      background: var(--paper);
-      border: 2px solid;
-    }
+  [role=status] { margin-top: 1rem; }
+  @container (width >= 26rem) {
+    .case th span { display: inline-block; margin-left: 1rem; }
+    .case th strong { display: inline-block; width: 5.5em; }
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .modes.touched:not(.low) .case:nth-child(2) [data-out] { animation: high .5s ease-out; }
-    .modes.low .case:nth-child(2) [data-out] { animation: low .5s ease-out; }
-    @keyframes high { from { transform: translateX(-1em); } }
-    @keyframes low { from { transform: translateX(-1em); } }
+  @container (width < 14rem) {
+    .cases th:first-child { width: 62%; }
+    .cases :is(th, td) { padding-inline: .1rem; }
+    .case b { font-size: 1rem; }
   }
-  @container (max-width: 49rem) {
-    .cases { grid-template-columns: 1fr; gap: .4rem; }
-    .route strong { min-width: 7em; text-align: center; }
-  }
-  @container (max-width: 14rem) {
-    .route {
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      row-gap: .3em;
-    }
-    .route strong {
-      grid-area: 1 / 1 / 2 / -1;
-      min-width: 0;
-      border: 0;
-      padding: 0;
-    }
-    .route i:first-of-type { display: none; }
+  @media print {
+    .cases th[data-selected] { color: var(--ink); background: var(--paper); }
   }
 </style>

@@ -274,4 +274,40 @@ package DesignGuidance {
         :>> urls =
             "https://www.w3.org/TR/WCAG22/";
     }
+
+    metadata <R25> courseM : DesignReference
+        about Pilot::ExpositionRequirements::reasoning {
+        :>> urls =
+            "https://fredericcj.github.io/DaaS/lessons/m1/";
+    }
+
+    metadata <R26> courseC : DesignReference
+        about Presentation::PaletteRequirements::paletteExclusions {
+        :>> urls =
+            "https://fredericcj.github.io/DaaS/lessons/c1/";
+    }
+
+    metadata <R27> courseF : DesignReference
+        about Pilot::FigurePracticeRequirements::reproduction {
+        :>> urls =
+            "https://fredericcj.github.io/DaaS/lessons/f1/";
+    }
+
+    metadata <R28> courseL : DesignReference
+        about Pilot::ReadingExperienceRequirements::readingColumn {
+        :>> urls =
+            "https://fredericcj.github.io/DaaS/lessons/l1/";
+    }
+
+    metadata <R29> courseS : DesignReference
+        about Pilot::FigurePracticeRequirements::routing {
+        :>> urls =
+            "https://fredericcj.github.io/DaaS/lessons/s1/";
+    }
+
+    metadata <R30> courseV : DesignReference
+        about Pilot::FigurePracticeRequirements::attention {
+        :>> urls =
+            "https://fredericcj.github.io/DaaS/lessons/v1/";
+    }
 }

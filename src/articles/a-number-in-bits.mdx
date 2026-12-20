@@ -3,9 +3,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 title: How bits become numbers
 description: >-
-  A register contains 0x80000000. Is it positive, negative or zero?
-  Follow the same bits from unsigned integers through two’s complement
-  to IEEE 754 floating point.
+  Clearing one bit can send a reading up, down or from −0 to +0.
+  How does a debugger decide what 0x80000000 means?
 published: 2026-12-13
 topic: Computer arithmetic
 drawing: word
@@ -14,7 +13,8 @@ keywords: [
   number representation, unsigned integer, signed integer, sign and magnitude,
   negative zero, LSB, MSB, two's complement, subtraction, ripple carry adder,
   IEEE 754, binary32, binary64, single precision, double precision,
-  significand, mantissa, exponent, floating point, FPU, subnormal, rounding
+  significand, mantissa, exponent, floating point, FPU, subnormal, rounding,
+  RISC-V, fixed point, gradual underflow
 ]
 ---
 
@@ -30,19 +30,18 @@ import Addition from '../components/numbers/Addition.astro';
 <div class="pair opening">
 <div class="explain">
 
-Suppose I stop a processor and read `0x80000000` in a register.
-I can tell you exactly which of its 32 bits is set. I still cannot
-tell you whether the number is greater than zero.
+A register contains `0x80000000`. If I clear its one set bit, does the
+number go up or down?
 
-A debugger lets me change the display format without executing a
-single instruction on the processor. In this case the display can
-jump from a little over two billion to a little under minus two
-billion, then to **negative zero**. The register has held perfectly
-still.
+Suppose I have stopped the processor in a debugger. I can change the
+way the debugger reads the register as often as I like. The processor
+will stay stopped and the bits will stay put.
 
-There are two decisions to separate here. How do we assign a value
-to a pattern of bits? Once we have made that decision, what circuit
-will give us the right pattern for a sum or a difference?
+I get a rather good choice of answers. In one reading I lose
+2,147,483,648. In another I gain exactly that much. In two others the
+number compares equal to zero both before and after my edit.
+
+What job have we given that one bit?
 
 </div>
 
@@ -50,43 +49,32 @@ will give us the right pattern for a sum or a difference?
 
 </div>
 
-## Unsigned integers
+## How much is one bit worth?
 
-Start with four wires. Each carries a **bit**, a binary digit that
-can take the value 0 or 1. Together they form a four-bit **word**, a group of bits
-we will treat as a unit. We have $2^4 = 16$ distinct patterns. For an **unsigned integer**, give the rightmost position
-weight 1 and double the weight at every step to the left.
+The prefix `0x` means the digits are hexadecimal. Each digit stands
+for four binary digits, or **bits**. The first digit, `8`, expands to
+`1000`. Each of the seven remaining zeros contributes four more zeros.
+That makes one 1 followed by 31 zeros.
 
-$$
-\begin{aligned}
-1101_2 &= 1\times8 + 1\times4 \\
-       &\quad {}+ 0\times2 + 1\times1 \\
-       &= 13
-\end{aligned}
-$$
-
-The little 2 identifies the **radix**, or base. I will write decimal
-numbers without a subscript and prefix hexadecimal numbers with
-`0x`. One hexadecimal digit stands for four bits. In particular,
-`0xD` and $1101_2$ are two ways to write thirteen.
+I will keep the leading `1000` and put the other 28 bits aside for a
+moment. Four bits give us a **word** small enough to list every
+possibility. There are $2^4 = 16$ of them. By *word* I mean the group
+of bits we have agreed to handle together.
 
 <div class="pair">
 <div class="explain">
 
-Number the positions from zero at the right. Bit 0 is the **least
-significant bit (LSB)**. Flipping it changes this unsigned value by
-one. Bit 3 is the **most significant bit (MSB)**. Flipping it changes
-the value by eight. Here *significance* refers to position. The MSB
-of `0001` is still bit 3, even though its value is zero.
+To read an **unsigned integer**, start at the right with weight one.
+Double the weight each time you move left. Number the positions from
+zero and bit $i$ has weight $2^i$.
 
-I am drawing the most significant position on the left. **Byte order**,
-also called endianness, is a separate question. It tells us how a
-multibyte quantity is laid out at successive memory addresses. A
-little-endian machine still gives bit 0 weight one.
+Bit 0 is the **least significant bit** (LSB). Bit 3 is the **most
+significant bit** (MSB) of this four-bit word. The position keeps its
+name even when it holds a zero.
 
-Try clearing bit 3 in the example. Then press **− 1**. Watch
-the unsigned reading first. We will account for the other two readings
-in a moment.
+In `1000` the single 1 contributes eight. Clear it and you get zero.
+Now subtract one. Which of our sixteen patterns ought to come just
+before `0000`?
 
 </div>
 
@@ -94,30 +82,45 @@ in a moment.
 
 </div>
 
-For $n$ bits the smallest value is zero. The largest is the sum of
-all the weights, $2^n - 1$. Add one to `1111` and the exact
-answer is `10000`. With only four places to store it we keep `0000`
-and a carry leaves the word.
+Work backwards from addition. One more than `1111` is `10000`. Keep
+only the four places we have room for and the result is `0000`.
+The extra 1 is the **carry out**. The pattern just before zero is
+therefore `1111`, worth fifteen as an unsigned integer.
 
-Keeping the low $n$ bits is equivalent to taking the remainder modulo
-$2^n$. In four bits, 0, 16 and 32 all leave the same remainder.
-We can use this property to do something a little surprising with
-negative numbers.
+This is arithmetic **modulo sixteen**. The numbers 2, 18 and 34
+share the same four low bits, `0010`. In general, keeping $n$ bits
+picks the remainder modulo $2^n$, from 0 through $2^n - 1$.
 
-## A sign bit and two zeros
+Now put back the 28 bits. The 1 in our register is in position 31.
+Its unsigned weight is $2^{31}$, or 2,147,483,648. That accounts for
+the drop to zero.
+
+I am writing the most significant position on the left. **Byte order**
+tells us which byte goes at the lowest address when we store a word in
+memory. Once we have assembled the word, bit 0 has the same weight on
+a little-endian and a big-endian machine.
+
+## Can I give the top bit to the sign?
 
 <div class="pair">
 <div class="explain">
 
-On paper I write a minus sign in front of the magnitude of a number.
-Let us dedicate the MSB to that sign and leave the other bits alone.
-A zero in the sign position selects plus, a one selects minus. This
-is **sign-and-magnitude** representation.
+On paper I turn 3 into −3 by putting a minus sign in front of it.
+In four bits I can reserve the first position for that sign. Let 0
+mean plus and 1 mean minus. The three remaining bits give the
+magnitude. This is **sign and magnitude**.
+
+To negate `0011` I change its first bit and get `1011`. Negate
+`0000` the same way and I get `1000`. The magnitude is still zero.
+
+Compare the unsigned and sign-and-magnitude readings of `1000`.
+I will come back to the two’s complement reading in a moment.
 
 </div>
 <div class="exhibit">
 
 <Comparison
+  caption="Four bits, three integer readings"
   columns={[
     ['Pattern', 'center', 'code'],
     ['Unsigned', 'end'],
@@ -138,31 +141,45 @@ is **sign-and-magnitude** representation.
 </div>
 </div>
 
-Negating three is wonderfully cheap. Flip the top bit of `0011`
-and you have `1011`. Try the same thing with zero. Both `0000`
-and `1000` have magnitude zero, so **sixteen patterns describe
-only fifteen distinct integers**. A circuit that compares all four
-bits for equality would say the two zeros differ.
+Sixteen patterns now describe fifteen integers, from −7 to +7. A
+comparison of the bits alone would distinguish two representations of
+the same number. Our full register has a minus sign and 31 zeros for
+the magnitude. That accounts for one of the two readings of **−0**.
 
-Addition poses the more interesting problem. Take +5 and −3. In
-sign and magnitude their encodings are `0101` and `1011`. Feed them
-straight to the four-bit adder and it produces `1 | 0000`. The
-vertical bar separates the carry from the stored word. The answer
-we wanted was +2.
+The awkward part comes when I ask an adder for $5 + (-3)$. Here are
+the bits I would feed it, with a bar separating the final carry from
+the four bits I keep.
 
-A sign-and-magnitude adder can handle that case. It must notice the
-different signs, compare the magnitudes, subtract the smaller from
-the larger and keep the sign of the larger. When the signs agree it
-can add the magnitudes instead.
+$$
+0101 + 1011 = 1 \mid 0000
+$$
 
-I would like to keep the unsigned adder we already have. What pattern
-would I have to feed it for −3?
+The adder has faithfully added five and eleven. I wanted two.
 
-## Deriving two’s complement
+A circuit for sign and magnitude can inspect both signs first. When
+they agree, add the magnitudes and keep the common sign. When they
+differ, subtract the smaller magnitude from the larger and take the
+sign of the larger. If the magnitudes tie, decide which zero to
+return.
 
-Require just one thing of −3 to start with. Adding it to +3 must
-leave zero in the four bits we keep. Three plus thirteen makes
-sixteen, so `1101` is a candidate.
+I would rather keep the adder and change the encoding. **What pattern
+can I add to three to get zero?**
+
+## Which four bits cancel three?
+
+The first multiple of sixteen I can reach by counting up from three
+is sixteen itself. I need thirteen more. In binary, with a subscript
+for the base, or **radix**, that gives
+
+$$
+\begin{aligned}
+1101_2 &= 8 + 4 + 0 + 1 \\
+       &= 13.
+\end{aligned}
+$$
+
+Try `1101` as the encoding of −3. First check the cancellation, then
+repeat the addition that gave us trouble.
 
 $$
 \begin{aligned}
@@ -171,78 +188,95 @@ $$
 \end{aligned}
 $$
 
-It cancels three and it gives us the right answer to five minus
-three. This works for every $A$ because replacing −3 with 13 adds
-exactly sixteen to the result. The low four bits cannot see the
-difference.
+It works for any first operand. Adding thirteen gives a result exactly
+sixteen higher than subtracting three. Those results agree in all four
+places we keep.
 
-For a word of width $n$, encode $-B$ as the low $n$ bits of
-$2^n - B$. This is **two’s complement**. When $B$ is zero,
-the extra one falls entirely outside the word. Zero now has a single
-encoding.
+For a width of $n$ bits, I can form the negative of an unsigned
+magnitude $B$ by keeping the low $n$ bits of $2^n - B$. This gives
+us the **two’s complement** representation of negative integers in
+range. For zero the subtraction gives $2^n$. Its single 1 falls
+outside the word. We have one zero again.
 
-### Why invert and add one?
+### Where the extra one comes from
 
-Write fifteen as `1111`. Subtracting any four-bit operand $B$ from it
-requires no borrow. In each column, $1 - 0$ gives 1 and $1 - 1$ gives 0.
-That is exactly a bitwise inversion.
+I can subtract any four-bit value from `1111` without borrowing. In
+each column I get 1 for a 0 and 0 for a 1. The subtraction inverts
+every bit. Inverting gives the **one’s complement** of the word.
+
+I have subtracted from fifteen. To subtract from sixteen, I still
+owe the result one.
 
 $$
 \begin{aligned}
 16 - B &= (15 - B) + 1 \\
-&= \operatorname{invert}_4(B) + 1
+       &= \operatorname{invert}_4(B) + 1
 \end{aligned}
 $$
 
-For three, `0011` becomes `1100` and then `1101`. The width matters.
-In eight bits the same operation takes `00000011` to `11111101`.
-Inverting alone gives the **one’s complement** of a word. The final
-one is what makes the addition cancel $B$.
+For three the sequence is `0011`, `1100`, `1101`. In eight bits
+I start from `00000011` and finish at `11111101`. I have to know
+the width before I start inverting.
 
-### Give the MSB a negative weight
+### Reading a negative weight
 
-There is an equally useful rule for reading the result. If the top
-bit is set, subtract sixteen from the unsigned reading. Algebraically
-this changes the top weight from +8 to $8 - 16 = -8$. All other weights
-stay put.
+Let us keep `0000` through `0111` for zero through seven. That leaves
+the patterns from eight to fifteen for negative values. Subtracting
+sixteen from each gives us −8 through −1, in order.
+
+Those eight patterns have the top bit set. I can include the whole
+adjustment in that bit’s weight. Eight minus sixteen gives −8.
 
 $$
 \begin{aligned}
-1101_2 &\longrightarrow -8 + 4 + 0 + 1 = -3 \\
-1000_2 &\longrightarrow -8 + 0 + 0 + 0 = -8
+1101 &\longrightarrow -8 + 4 + 1 = -3 \\
+1000 &\longrightarrow -8
 \end{aligned}
 $$
 
-The signed range now runs from $-2^{n-1}$ through
-$2^{n-1} - 1$. The old negative zero has become the most
-negative integer. There is a cost to the asymmetry. Negate `1000`
-in four bits and you get $0111 + 1 = 1000$ again. The mathematical
-answer +8 lies outside the range −8 through +7. That is **signed
-overflow**.
+All the other weights stay positive. The smallest value has only the
+top bit set. The largest has every other bit set. For $n$ bits the
+range runs from $-2^{n-1}$ to $2^{n-1}-1$.
 
-Widening gives us another check. To widen −3 from four to eight bits,
-copy the sign bit into all four new positions. This **sign extension**
-preserves the value. The four new weights sum to $-16$, and adding
-the old top bit’s new weight of $8$ gives $-8$ again. Zero
-extension would produce `00001101`, which is +13.
+In our 32-bit register the top weight is now $-2^{31}$. Clearing
+the bit **increases** the value by 2,147,483,648. This is the
+reading that goes up.
 
-## Subtraction on the same adder
+A useful check on this rule is **sign extension**. To widen `1101`
+to eight bits, copy its top bit into each new position. Together
+the new bits contribute $-128 + 64 + 32 + 16 = -16$. The old top
+position now contributes +8. Between them they have preserved the
+original −8. With four leading zeros I would have obtained +13.
+
+There is one negative value whose positive counterpart we cannot
+store. In four bits, inverting `1000` and adding one gives `1000`
+again. The exact answer +8 exceeds the maximum +7. We have just
+encountered **signed overflow**.
+
+## How does the adder subtract?
 
 <div class="pair">
 <div class="explain">
 
-In <a href={siteUrl('articles/binary-adders/')}>How binary adders work</a>
-we left an extra input on the least significant full adder. We called
-it $C_0$. We now have a use for it.
+In <a href={siteUrl('articles/binary-adders/')}>How binary adders
+work</a> I connected four one-bit adders. Each passes its carry to
+the next one on the left. That makes a **ripple-carry adder**.
+The first carry input $C_0$, on the right, is a convenient place
+to put the one we owe.
 
-Run a control wire $M$ to the carry input $C_0$ and to one input of an
-XOR gate in front of each bit of $B$. Call the word after these gates
-$D$. The ripple-carry adder always computes $A + D + C_0$.
+Call the two input words $A$ and $B$. I run a single wire $M$ to
+$C_0$ and to an exclusive OR (XOR) gate on each bit of $B$. XOR with
+zero copies the bit. XOR with one inverts it. Call the word leaving
+the gates $D$.
+
+The adder always computes $A + D + C_0$. The level on $M$ chooses
+the operation.
 
 </div>
 <div class="exhibit">
 
 <Comparison
+  caption="The mode wire and the first carry"
   columns={[
     ['$M$', 'center', 'code'],
     ['XOR output $D$', 'start'],
@@ -261,13 +295,15 @@ $D$. The ripple-carry adder always computes $A + D + C_0$.
 <div class="pair">
 <div class="explain">
 
-The gates invert $B$ in parallel when $M$ is high. The first full adder
-introduces the extra one. We have avoided a separate pass to add one
-to the inverted operand.
+For $3 - 5$ I set $M$ high. All four gates act in parallel. The
+five, `0101`, becomes `1010`.
 
-Try $3 - 5$. Replay the calculation, starting with bit 0 on the
-right. Each outgoing carry becomes the incoming carry one column to
-the left. The steps show the dependencies between columns.
+Follow the carry from the right. Bit 0 gets a 1 from the three,
+a 0 from the inverted five and a 1 from $C_0$. It produces a zero
+and passes a carry to bit 1. The next column adds three ones. It
+keeps one and sends one on.
+
+Which column stops the carry? Step through the example to check.
 
 </div>
 
@@ -275,91 +311,97 @@ the left. The steps show the dependencies between columns.
 
 </div>
 
-The inverted five is `1010`. Adding three, ten and the incoming one
-gives fourteen. Its low four bits are `1110`, which read as −2.
-That is the exact signed result.
+Bit 2 has two zeros and the incoming carry. It keeps that 1. Bit 3
+gets no carry and keeps the 1 from the inverted operand. Reading back
+from the left gives `1110`, worth $-8 + 4 + 2 = -2$. The final carry
+is zero. Have we run out of bits?
 
-### Borrow and overflow answer different questions
+### When a borrow is harmless
 
-For unsigned subtraction the full addition before truncation is
-$A + 16 - B$. It reaches sixteen precisely when $A$ is at least $B$. A
-high final carry therefore means **no borrow**. Here the borrow bit
-is $1 - C_4$. This describes the wire at the adder output. A processor
-can choose how to expose it in its status register.
+For the **unsigned** question, three is smaller than five. We needed
+a borrow. Read $A$ and $B$ as unsigned and the full addition, before
+we discard anything, is $A + 16 - B$. That reaches or passes sixteen
+when $A$ is at least $B$. A final carry $C_4$ of one therefore means
+*no borrow*. The borrow is $1-C_4$ on this circuit. A processor can
+choose how it reports that information.
 
-For signed subtraction ask whether the exact difference fits. Try
-$0111 - 1111$. As signed operands these are +7 and −1. The answer
-+8 has wrapped to `1000`, or −8. The carry **into** the sign position
-differs from the carry **out of** it. Their XOR detects signed overflow
-for both settings of $M$.
+For the **signed** question, −2 fits comfortably. There is no signed
+overflow. Try the same circuit with `0111` minus `1111`. The signed
+operation is $7 - (-1)$. The stored word `1000` reads as −8 even
+though the exact result is +8.
 
-Finally, try $1000 - 1000$. The answer is zero. The circuit can
-subtract −8 even though +8 cannot be stored as a signed four-bit
-operand. It never had to store that intermediate value.
+On a two’s complement adder I can detect this error by comparing
+the carries into and out of the sign position. The XOR of $C_3$ and
+$C_4$ is one when they differ. It detects signed overflow in both
+addition and subtraction.
 
-These are properties of the circuit. A programming language may
-impose other rules on an expression whose signed result is out of
-range.
+One last test is `1000` minus `1000`. Inverting the second word gives
+`0111`. Adding the first word and the incoming one produces
+`1 | 0000`. We managed to subtract −8 without ever storing +8 in
+four bits.
 
-## Where does the point go?
+These rules describe the wires. Before relying on a wrapped result
+in a program I would also check the language rules for that operation.
 
-So far, stepping one place to the right has always divided the weight
-by two. Keep going past the units position. The next weights are
-one half, one quarter, one eighth and so on.
+## How do I store a quarter?
+
+We have one zero left to explain. It comes from a format designed
+to hold fractions. To get there I want to recover a number we
+already know, thirteen, and add a quarter.
+
+A step to the right divides the weight by two. Take two more steps
+past the units position. The new weights are one half and one quarter.
+A **binary point** marks the boundary.
 
 $$
-\begin{aligned}
-1101.01_2 &= 8 + 4 + 1 + \frac{1}{4} \\
-          &= 13.25
-\end{aligned}
+1101.01_2 = 8 + 4 + 1 + \frac{1}{4} = 13.25
 $$
 
-That dot is the **binary point**, the base-two instance of a radix
-point. If we agree that the last two bits always represent halves
-and quarters, we can store the integer 53 and interpret it as $\frac{53}{4}$.
-This is **fixed point**. Two quantities with that same scale can go
-straight through our integer adder. The point costs no storage because
-we agreed on its location in advance.
+Suppose I tell you that my readings always come in quarters. The
+six bits `110101` give the count of quarters, 53. Divide by four
+to recover 13.25. That is **fixed point**. The point takes up no
+space in the word. It lives in our agreement about the scale.
 
-Suppose the same format must hold both the diameter of a cell in
-metres and the distance from Earth to the Sun in metres. A fixed
-number of fractional positions buys the same absolute resolution
-everywhere. Much of it would go unused at the larger scale.
+Adding two counts of quarters is easy. What if I also want to record
+a millionth, using the same six bits? Even the very first step away
+from zero is too big. I could change the scale, but I would lose the
+ability to record 13.25.
 
-**Floating point** lets each value carry its own scale. Move the
-point in our example until just one nonzero digit remains to its
-left. Compensate by multiplying by a power of two.
+**Floating point** lets the scale travel with the digits. Here is
+thirteen and a quarter again, with the point moved three places
+left. I multiply by eight to undo the move.
 
 $$
 1101.01_2 = 1.10101_2 \times 2^3
 $$
 
-We have **normalized** the number. The factor $1.10101_2$ is the
-**significand**. It provides the significant digits. The integer
-3 is the **exponent**. It tells us how far to scale those digits.
-You will often hear *mantissa* used for the significand. I will use
-*significand* for the entire factor and *fraction field* for the
-digits actually stored after its point.
+The factor $1.10101_2$ is the **significand**. It carries the
+significant digits. The **exponent**, 3, sets their scale. You may
+also hear *mantissa* used for the significand. I will call the part
+stored after the point the *fraction field*. That distinction is
+worth a whole bit.
 
-## The bit we get for free
+## Why do 23 fraction bits give 24 bits of precision?
 
 <div class="pair">
 <div class="explain">
 
-What is the first digit of a normalized, nonzero binary significand?
-It cannot be zero, and binary has only one other digit. **It must
-be 1.**
+I **normalise** a nonzero binary magnitude by shifting its point
+to sit just after the first nonzero digit. Which digit could it be?
 
-For a normal number, storing that digit would tell the reader
-something they already know. Leave it out and put it back when
-decoding. This is the **implicit leading bit**, sometimes called
-the hidden bit. It buys one extra bit of precision in both of the
-IEEE 754 binary formats we will use.
+Binary gives me only one choice. For a normal number the decoder
+can supply that first 1. This **implicit leading bit** gives us
+24 significant bits in the space of 23 fraction bits.
+
+[IEEE 754][ieee] calls the two formats here **binary32** and
+**binary64**. Read each word from left to right as a sign bit $s$,
+an exponent field $E$ and a fraction field $F$.
 
 </div>
 <div class="exhibit">
 
 <Comparison
+  caption="Where single and double precision spend their bits"
   columns={[
     ['Property', 'start'],
     ['Single precision', 'end'],
@@ -380,70 +422,83 @@ IEEE 754 binary formats we will use.
 </div>
 </div>
 
-Read the three fields from the MSB down. The sign bit $s$ is 1
-for a negative number. Read the exponent field $E$ as unsigned
-and subtract a fixed **bias** to recover the exponent $e$ of a
-normal number. For example, binary32 stores exponent −3 as
-124. The field uses biased notation even on a machine whose signed
-integers use two’s complement.
+The sign is 1 for a negative number. Read $E$ as an unsigned integer
+and subtract the format’s **bias** to get the exponent $e$ of a
+normal number. For example, an exponent of −3 goes into binary32 as
+$-3 + 127 = 124$. The exponent field uses its own convention even on
+a machine that uses two’s complement for integer arithmetic.
 
-Call the number of fraction bits $t$. Read the fraction field $F$
-as an unsigned integer. Dividing it by $2^t$ places those
-bits immediately to the right of the binary point. For **normal**
-numbers the decoding rule is
+Let $t$ be the width of the fraction field. Read $F$ as an unsigned
+integer. Dividing by $2^t$ puts its digits just after the point.
+Restore the leading 1, apply the scale and give the result its sign.
 
 $$
 \begin{aligned}
 e &= E - \mathrm{bias} \\
-\mathrm{value} &= (-1)^s \times \left(1 + \frac{F}{2^t}\right) \times 2^e
+x &= (-1)^s \left(1 + \frac{F}{2^t}\right) 2^e
 \end{aligned}
 $$
 
-### Encode −13.25 by hand
+### Packing minus thirteen and a quarter
 
-1. The number is negative, so the sign bit is `1`.
-2. We already normalized its magnitude to $1.10101_2 \times 2^3$. The
-   binary32 exponent field holds $3 + 127 = 130$, or `10000010`.
-3. Omit the leading 1. Write `10101` and fill the remaining eighteen
-   fraction positions with zeros.
+I want the binary32 encoding of −13.25. We did most of the work when
+we moved the point.
 
-Group those 32 bits by fours, starting at the left, and you get
-`0xC1540000`. The boundary between the exponent and fraction cuts
-through a hexadecimal digit. It pays to unpack the bits first.
+1. The sign bit is `1`.
+2. The exponent is 3. Add 127 and write 130 in eight bits, `10000010`.
+3. Take `1.10101`, leave the first 1 to the decoder and store `10101`
+   followed by eighteen zeros.
+
+Group all 32 bits in fours and you get `0xC1540000`. The exponent
+ends one bit into the third hexadecimal digit. That is where I would
+check my working first.
+
+Now change only bit 23, the low bit of the exponent field. Would
+you expect a small correction to the last decimal place?
 
 <Floating />
 
-Switch to **binary64**. The significand still starts with `1.10101`
-and the exponent is still 3. The stored exponent is now 1026 and the
-whole word is `0xC02A800000000000`. Thirteen and a quarter is exact
-in both formats. More precision has bought us no improvement for
-this particular number.
+That single change takes $E$ from 130 to 131. The significand is
+untouched. The scale doubles and the result is −26.5.
 
-Now select **0.1 rounded** and expand the exact decimal value.
-One tenth is $\frac{1}{2 \times 5}$. Any terminating binary fraction can be
-written with a power of two as its denominator. No power of two
-will cancel that five. In binary the digits repeat indefinitely.
+For −13.25 in binary64 the exponent field holds $3 + 1023 = 1026$.
+The word is `0xC02A800000000000`. I have gained 29 fraction positions
+and filled every one of them with a zero. Both formats hold the
+original number exactly.
 
-The binary32 value stored for one tenth is exactly `0.100000001490116119384765625`.
-Binary64 gets closer. A printer that shows just `0.1` may be
-showing the shortest decimal string that converts back to the same
-word. Printing a short string and storing an exact tenth are quite
-different operations.
+### Why a tenth is harder than a quarter
 
-## The two reserved exponents
+A terminating binary fraction can always be written as an integer
+divided by a power of two. A quarter fits that description. The
+denominator of $\frac{1}{10}$ has a factor of five that no power
+of two will cancel.
+
+In the [word inspector](#word-inspector), the **0.1 rounded** example
+in binary32 is `0x3DCCCCCD`. Its exact value is
+`0.100000001490116119384765625`. Binary64 gets closer. Its last digit
+still has a finite weight, so it too has to round.
+
+How does a debugger manage to print `0.1`? It can print the shortest
+decimal string that converts back to the same word. That test only
+asks whether a round trip preserves the bits.
+
+## Where did negative zero come from?
 
 <div class="pair">
 <div class="explain">
 
-There is one immediate problem with the leading-one rule. No matter
-how small we make the power of two, multiplying it by a significand
-of at least one can never produce zero. IEEE 754 reserves the two
-extreme exponent field patterns for cases outside the normal rule.
+Try to encode zero using the rule for a normal number. Even the
+smallest significand is one. Multiplying it by any finite power
+of two leaves a nonzero magnitude.
+
+The two extreme exponent fields change the decoding rule. Check
+the exponent **before** putting back the leading 1.
 
 </div>
 <div class="exhibit">
 
 <Comparison
+  caption="How the exponent field selects the decoding rule"
   columns={[
     ['Exponent bits', 'start'],
     ['Fraction field', 'start'],
@@ -461,82 +516,92 @@ extreme exponent field patterns for cases outside the normal rule.
 </div>
 </div>
 
-### Getting to zero gradually
+### Reading the sign of zero
 
-In the [word inspector](#word-inspector), select the **smallest positive normal** in
-binary32. $E$ is 1, the fraction is zero and the value is $1 \times 2^{-126}$.
-Now select the **largest positive subnormal**. $E$ has dropped to
-zero, but the effective exponent stays at −126. The implicit leading
-bit changes to zero. Call the smallest positive normal $N_{\min}$,
-the largest subnormal $S_{\max}$ and the distance between them $\Delta$.
+Look again at `0x80000000`. In binary32 only the sign bit is set.
+The exponent field and the fraction are both zero. That gives us
+the second reading of **−0**.
+
+Why give zero a sign again? Suppose a tiny negative result rounds
+to zero. Its sign still tells us which side of zero we came from.
+
+Under default IEEE arithmetic, +0 and −0 compare equal. Divide +1
+by each of them and you get +∞ and −∞ respectively. Both divisions
+signal division by zero. [Goldberg’s discussion of signed zero][zero]
+shows how a later calculation can use this distinction.
+
+An infinity has all exponent bits set and a zero fraction. Set any
+fraction bit in that word and it encodes a **NaN** (*Not a Number*).
+One way to obtain a quiet NaN is to divide zero by zero with the
+default handling of the invalid operation. A quiet NaN compares
+unequal to itself under ordinary floating-point equality.
+
+### The last step before zero
+
+Walk downwards from the smallest positive normal binary32 value,
+`0x00800000`. Its exponent field is 1, its fraction is zero and
+its value is $2^{-126}$.
+
+Subtract one from the *bit pattern*, treating it as an unsigned
+integer. We arrive at `0x007FFFFF`, the largest positive
+**subnormal**. The stored exponent field has fallen to zero.
+The effective exponent stays at −126. The implicit digit changes
+from 1 to 0 and all 23 fraction bits are set.
+
+Call the two values $N_{\min}$ and $S_{\max}$. How far apart are
+they?
 
 $$
 \begin{aligned}
 N_{\min} &= 1 \times 2^{-126} \\
 S_{\max} &= (1 - 2^{-23}) \times 2^{-126} \\
-\Delta &= 2^{-149}
+N_{\min} - S_{\max} &= 2^{-149}
 \end{aligned}
 $$
 
-That gap is exactly the smallest positive binary32 subnormal. With
-the exponent held fixed, each decrement of the fraction takes us
-one more step of that same size towards zero. Fewer significant
-digits remain as the leading zeros accumulate. This is **gradual
-underflow**. The corresponding step for binary64 is $2^{-1074}$.
+The gap is one step of the fraction field. Keep subtracting one
+from the stored pattern and every step down to zero has that same
+size. We lose significant digits as leading zeros accumulate.
+This is **gradual underflow**. In binary64 the step is $2^{-1074}$.
 
-### Converting a value and reinterpreting its bits
+### Which instruction preserves the bits?
 
-What happens if I take the unsigned integer 1 and ask for a binary32
-number? It depends on what I ask the processor to preserve.
+Suppose an integer register contains `0x00000001`. I want to use
+it in a floating-point calculation. Which word should I find in
+the destination register?
 
-- **Convert the value.** Preserve the number one. Its binary32
-  encoding is `0x3F800000`, with exponent field 127 and an all-zero
-  fraction.
-- **Reinterpret the bits.** Preserve `0x00000001`. Only the very last
-  fraction bit is set. This is the smallest positive subnormal we
-  just calculated, $2^{-149}$.
+On a 32-bit RISC-V processor with the [F extension][riscv], I can
+ask for either of two operations.
 
-This is why changing a debugger’s display format can give a radically
-different result from a numerical conversion in the program.
+- **Convert the value** with `FCVT.S.WU`. The unsigned integer one
+  becomes floating-point one. That takes an exponent field of 127
+  and a zero fraction. The word is `0x3F800000`.
+- **Copy the bits** with `FMV.W.X`. The destination holds
+  `0x00000001`. In binary32 only the last fraction bit is set.
+  That is the smallest positive subnormal, $2^{-149}$.
 
-### Why bring back negative zero?
+Try the same thought experiment with our original register.
+Converting the unsigned value $2^{31}$ gives the normal binary32
+word `0x4F000000`. Copying its bits gives negative zero. Knowing
+which instruction wrote a register can settle the question the
+debugger left open.
 
-We can finally decode `0x80000000`. The sign is 1, the exponent
-field is zero and the fraction is zero. In binary32 that gives −0.
-
-We spent some effort removing a second integer zero. Here the sign
-retains useful information. A tiny negative result can round to zero
-and still tell us which side of zero it came from. The two zeros
-compare equal. Under default IEEE handling, dividing +1 by +0
-produces +∞ and dividing +1 by −0 produces −∞. Both operations
-signal division by zero.
-
-An infinity has an all-ones exponent and an all-zero fraction.
-Set a fraction bit and the pattern encodes a **NaN**, short for *Not a
-Number*. One source of a NaN is the invalid operation 0 / 0. A quiet
-NaN compares unequal even to itself under ordinary floating-point
-equality. Treating that pattern as just another very large integer
-would lose all of this behaviour.
-
-## When adding one does nothing
+## How can a counter stop at 16,777,216?
 
 <div class="pair">
 <div class="explain">
 
-Imagine a binary32 counter that you increment once a second. At
-16,777,216 seconds it stops advancing. The exponent has plenty of
-room left. What ran out was **precision**.
+One advantage of using a floating-point number for a counter seems
+to be the enormous range available. Suppose I start at zero and add
+one every second. I round each result to binary32 before the next
+addition.
 
-Between 1 inclusive and 2 exclusive, adjacent binary32 numbers are
-$2^{-23}$ apart. Multiply the interval by $2^{24}$ and the spacing also scales
-by $2^{24}$. From $2^{24}$ up to the next power of two, adjacent numbers are
-two apart. At the boundary itself the gap to the previous number
-is still one.
+Under the default rounding rule the count stops advancing at
+16,777,216 seconds. It can still hold twice that value exactly.
 
-A step of one in the last place of a significand at a given scale
-is a **unit in the last place (ULP)**. In the interval we just
-entered, one ULP is two. Adding one puts the exact result halfway
-between two representable values.
+The starting number in the example is $2^{24}$. How much do I have
+to add in a single operation to make the stored word change? Try
+one, then two. Before trying three, decide which way it should round.
 
 </div>
 
@@ -544,39 +609,61 @@ between two representable values.
 
 </div>
 
-The default binary rounding rule is **round to nearest, ties to
-even**. In a tie, choose the candidate whose retained significand
-ends in a zero bit. Both candidate *integers* here are even, so
-testing the ordinary integer for evenness would be useless.
+Read the fraction bits as a ruler. At an exponent of zero the last
+fraction bit contributes $2^{-23}$. That is the spacing between
+successive numbers from 1 up to 2. At an exponent of 24 the same
+bit contributes
 
-- Add 1 to $2^{24}$. The candidates have offsets 0 and 2. Their
-  significands end in `0` and `1` respectively. We round down.
-- Add 3 to the same starting value. The candidates have offsets 2
-  and 4. The even significand belongs to the upper neighbour.
-  We round up.
+$$
+2^{-23} \times 2^{24} = 2.
+$$
 
-Binary64 represents all five of those integers exactly. Switch the
-example to double precision and it moves the starting point to
-$2^{53}$, or 9,007,199,254,740,992. The same phenomenon occurs there.
-Each of these formats, with $p$ bits of precision, represents every integer
-from $-2^p$ to $+2^p$ inclusive. Beyond that interval,
-some integers are still exact, including much larger powers of two.
+That step at the current scale is a **unit in the last place** (ULP).
+The last step *up to* $2^{24}$ was one. The first step *away from*
+it towards larger numbers is two. So the exact sum $2^{24}+1$ falls
+precisely halfway between two representable numbers.
 
-## What an FPU actually does
+The default IEEE rounding rule for binary arithmetic is **round to
+nearest, ties to even**. Evenness refers to the last bit of the
+retained significand. Both integers we are choosing between are
+even. Look at the last fraction bit instead.
+
+- At offsets 0 and 2 from our starting value, the last bits are `0`
+  and `1`. Adding one rounds back to the starting value.
+- At offsets 2 and 4, the last bits are `1` and `0`. Adding three
+  rounds up to 16,777,220.
+
+That explains why the counter sticks. Every second it attempts the
+same addition and loses the same one. Adding two in one operation
+takes a full step. Adding one twice fails twice.
+
+The precision $p$ counts the leading bit too. Both binary formats
+hold every integer from $-2^p$ through $2^p$ exactly. Larger powers
+of two remain exact within the exponent range, but gaps open between
+the integers we can store. In binary64 the corresponding counter
+reaches $2^{53}$, or 9,007,199,254,740,992.
+
+## What has to happen before two significands can add?
 
 <div class="pair">
 <div class="explain">
 
-Our integer adder expects inputs of equal weight in each column.
-Look at the leading ones in $1.1_2 \times 2^0$ and $1.1_2 \times 2^{-1}$.
-They sit in the same position in the written significands. The
-first is worth one and the second is worth one half.
+Take 1.5 and 0.75. Both have the same binary significand, `1.1`.
+Can I just add the two strings of digits?
 
-Before those inputs can share an adder, someone must put digits
-of equal weight in the same column. That is one job of a
-**floating-point unit (FPU)**. Follow the addition of 1.5 and
-0.75 in the example. Each step shows a logical operation. A particular
-implementation may combine steps or spread them across clock cycles.
+Write the two inputs with their exponents.
+
+$$
+\begin{aligned}
+1.5 &= 1.1_2 \times 2^0 \\
+0.75 &= 1.1_2 \times 2^{-1}
+\end{aligned}
+$$
+
+The leading 1 in the first row is worth one. In the second it is
+worth one half. Move the second significand one place right and raise
+its exponent to zero. Now the two halves line up. Follow the addition
+to see which column produces the new leading digit.
 
 </div>
 
@@ -584,33 +671,42 @@ implementation may combine steps or spread them across clock cycles.
 
 </div>
 
-The integer machinery is still there. A subtractor finds the
-difference between the exponents. A shifter aligns the significands.
-An adder combines them. When the signs differ, the hardware may
-have to subtract magnitudes and count leading zeros to normalize
-the result. The sign-and-magnitude problem has returned.
+At the common scale the sum is $1.10_2 + 0.11_2 = 10.01_2$. A
+carry from the halves enters the units column, which sends another
+carry to the twos. Normalising gives $1.001_2 \times 2^1$, exactly
+2.25. We can drop the leading 1 again. The sign is zero, $E=128$
+and the fraction starts with `001`. The result is `0x40100000`.
 
-### What happens to the bits shifted out?
+Those six steps describe the work of a **floating-point unit**
+(FPU). They count logical operations. How many clock cycles they
+take depends on the implementation.
+
+Much of the machinery is familiar. An integer subtractor finds the
+exponent difference. A shifter aligns the significands. An adder
+combines them. When the operands have opposite signs we may have
+to subtract magnitudes and count leading zeros to locate the new
+leading 1. The problem we met in sign and magnitude is back.
+
+### Which discarded bits matter?
 
 <div class="pair">
 <div class="explain">
 
-In our exact example the shift loses nothing. If the exponents
-differ by twenty-four, a binary32 adder could shift every significant
-bit of the smaller input out of the retained field. Discard them
-immediately and the adder cannot tell an exact halfway case from
-one just above it.
+Return to the stalled counter. Suppose I add 1.25 instead of one.
+At this scale the exact result is a little above halfway and ought
+to round up. Yet shifting the smaller input by 24 places pushes
+*all* its significant bits beyond the last position I plan to keep.
 
-A common design keeps three pieces of extra information during
-rounding. The **guard bit** is the first discarded bit. The **round
-bit** is the next. The **sticky bit** is the OR of all remaining
-discarded bits. Once the result is normalized, these distinguish
-three cases for rounding to nearest.
+For rounding to nearest I can keep three clues. After normalisation,
+call the first discarded bit the **guard bit**, the next the
+**round bit**, and the OR of all the rest the **sticky bit**.
+The sticky bit records whether any of those remaining bits was a 1.
 
 </div>
 <div class="exhibit">
 
 <Comparison
+  caption="Locating the exact sum between its neighbours"
   columns={[
     ['Guard', 'center', 'code'],
     ['Round or sticky', 'center'],
@@ -626,65 +722,89 @@ three cases for rounding to nearest.
 </div>
 </div>
 
-For the middle row, inspect the last retained bit. If it is one,
-increment the retained significand to make it even. Rounding can
-itself produce a carry that forces another exponent adjustment.
-All of this comes on top of handling zeros, infinities, NaNs and
-exceptions.
+One ULP here is two, so the guard position is worth one. An increment
+of one leaves `100` in guard, round and sticky order. An increment of
+1.25 leaves `101`. That final 1 is enough to change the decision.
 
-### Do we need dedicated hardware?
+At a tie we still need the last retained bit. If it is 1, increment
+the retained significand. A carry from the rounding step can itself
+increase the exponent.
 
-We need the arithmetic to be carried out somewhere. A processor with
-integer shifts, comparisons and addition can do it in software.
-[Berkeley SoftFloat](https://www.jhauser.us/arithmetic/SoftFloat-3/doc/SoftFloat.html)
-is a concrete implementation you can read. A hardware FPU earns
-its place when the cost of running those steps repeatedly in software
-is too high for the workload.
+### Where does the arithmetic run?
 
-On an embedded target I would ask two separate questions. Which
-operations and precisions does the hardware implement? Which
-instructions does the compiler actually emit? A processor can have
-hardware for single precision and still call a software routine
-for double-precision addition. A floating-point instruction can
-also execute in a vector unit. The name *FPU* describes a function
-and need not identify a separate chip.
+I can do every one of these steps with integer instructions.
+[Berkeley SoftFloat][softfloat] implements floating-point arithmetic
+in software. Its [binary32 magnitude addition][magnitudes] shows the
+alignment shifts. Its [rounding routine][roundpack] keeps seven low
+bits for the decision. The three clues above describe the information
+I need for this example. Implementations have some freedom in how
+they keep it.
 
-## Back to the register
+A hardware FPU can perform that work in response to a single
+instruction. It may share circuitry with a vector unit. On an
+embedded target I would check which precisions the hardware supports,
+then look at the generated instructions.
+Single-precision addition might use an instruction while double
+precision takes a call to a routine such as GCC’s [`__adddf3`][gcc].
 
-Here is one last word to decode. A debugger shows `0xC1200000`.
-The producer says it wrote a binary32 value. Can you recover that
-number and then make it positive by changing exactly one bit? Try your answer in the
-[word inspector](#word-inspector).
+## How would you change the sign of this word?
+
+A debugger shows `0xC1200000`. The producer says the value is
+binary32. Can you recover it and make it positive by changing
+exactly one bit?
+
+Use the [word inspector](#word-inspector) to check the boundaries
+of the three fields. Which two fields can you leave alone?
 
 <details class="solution">
   <summary>Check the sign, exponent and fraction</summary>
 
-  The sign is 1. The exponent bits are <code>10000010</code>, so
-  $E = 130$ and $e = 3$. The fraction starts with <code>01</code> and
-  the rest is zero. Restoring the implicit bit gives
-  $1.01_2$, or 1.25. The value is $-1.25 \times 8 = -10$.
-  Clearing bit 31 gives <code>0x41200000</code>, or +10.
+  The sign is 1. The exponent field is <code>10000010</code>, so
+  $E=130$ and $e=3$. The fraction starts with <code>01</code>,
+  followed by zeros. Restore the leading 1 to get $1.01_2$, or
+  1.25. The value is $-1.25 \times 8 = -10$. Clear bit 31 and the
+  word becomes <code>0x41200000</code>, or +10.
 
 </details>
 
-Try the same sign-bit trick on the two’s-complement integer −10.
-In eight bits it is `11110110`. Clearing the MSB gives `01110110`,
-or 118. The bit you cleared carried weight −128. To obtain +10,
-invert all eight bits and add one.
+What if I had given you −10 as an eight-bit two’s complement
+integer? Its pattern is `11110110`. Clear the top bit and the result
+is `01110110`, worth 118. You just removed a contribution of −128.
+To get +10, invert all eight bits and add one.
 
-That is the question I want answered whenever someone hands me a
-register dump. What rule did the producer use to turn the number
-into those bits? Once I know the rule, I can decide whether to flip
-one bit, run an adder, or leave the bits alone and change the
-debugger display.
+My first question about a register dump is therefore *what wrote
+this word?* Clearing bit 31 of `0x80000000` subtracts $2^{31}$ from
+the unsigned reading and adds $2^{31}$ to the two’s complement
+reading. For a sign-and-magnitude integer or a binary32 value it
+changes −0 to +0.
+
+The dump tells me which bit I changed. To predict what my edit will
+do I need the rule the next instruction will use to read it.
 
 ## Further reading
 
-- [Cornell CS 3410, Numbers](https://www.cs.cornell.edu/courses/cs3410/2025sp/notes/numbers.html)
-  compares integer encodings and derives two’s complement.
-- [IEEE 754-2019](https://standards.ieee.org/ieee/754/6210/) defines
-  floating-point formats, operations, rounding and exceptions.
-- [Oracle, IEEE Arithmetic](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_math.html)
-  includes field diagrams, boundary values and hexadecimal examples.
-- [David Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html)
-  explores rounding error, signed zero and the reasons for gradual underflow.
+- [Cornell CS 3410, Numbers][cornell] develops the signed integer
+  encodings and the arithmetic of two’s complement.
+- [IEEE 754-2019][ieee] specifies the formats, operations, rounding
+  and exceptions. The linked overview explains the scope of the standard.
+- Oracle’s *Numerical Computation Guide* gives field diagrams and
+  hexadecimal boundary cases for [single][single] and [double][double]
+  precision. It describes the earlier 1985 edition.
+- [David Goldberg on signed zero][zero] explains why losing the sign
+  of a tiny quantity can affect a later operation.
+- The [RISC-V F extension, section 20.1.7][riscv] distinguishes moves,
+  numerical conversions and sign operations on single-precision words.
+- [Berkeley SoftFloat, sections 6.1 and 8.4][softfloat] describes
+  rounding control and software arithmetic. [GCC’s runtime manual][gcc]
+  lists the routines a compiler can call.
+
+[cornell]: https://www.cs.cornell.edu/courses/cs3410/2025sp/notes/numbers.html#sm
+[ieee]: https://standards.ieee.org/ieee/754/6210/
+[single]: https://docs.oracle.com/cd/E19957-01/806-3568/ncg_math.html#344
+[double]: https://docs.oracle.com/cd/E19957-01/806-3568/ncg_math.html#610
+[zero]: https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html#924
+[riscv]: https://docs.riscv.org/reference/isa/v20260120/unpriv/f-st-ext.html#20-1-7-single-precision-floating-point-conversion-and-move-instructions
+[softfloat]: https://www.jhauser.us/arithmetic/SoftFloat-3/doc/SoftFloat.html
+[magnitudes]: https://github.com/ucb-bar/berkeley-softfloat-3/blob/master/source/s_addMagsF32.c
+[roundpack]: https://github.com/ucb-bar/berkeley-softfloat-3/blob/master/source/s_roundPackToF32.c
+[gcc]: https://gcc.gnu.org/onlinedocs/gccint/Soft-float-library-routines.html#Arithmetic-functions-1

@@ -13,37 +13,51 @@
   min-width: 0;
 }
 .lab .input-bar select { max-width: 100%; }
+/* Keep both sets of alternative readings on the same right edge. */
+:is(.word-view, .integers) dl {
+  margin-block: 1rem 0;
+  font-variant-numeric: tabular-nums;
+}
 :is(.word-view, .integers) dl div {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 0 1rem;
   flex-wrap: wrap;
-  padding-block: .2rem;
+  justify-content: space-between;
+  gap: 0 .75rem;
+  border-top: 1px solid var(--rule-ink);
+  padding-block: .45rem;
+  break-inside: avoid;
 }
 :is(.word-view, .integers) dd {
   margin: 0;
-  font: 700 1.15rem/1.5 var(--sans);
+  font: 700 1.18rem/1.35 var(--sans);
   font-variant-numeric: tabular-nums;
   color: var(--result);
+}
+@container (width < 18rem) {
+  .word-view dl div { display: grid; }
 }
 .lab :is(.pattern, .weights) button:focus-visible {
   position: relative;
   z-index: 1;
 }
 
-/* A double underline marks the bits that just changed. The digits and
-   the accompanying text carry the same information without colour. */
+/* A filled bit is set, a double edge marks a change, and focus sits
+   outside both. The digits and change text also work without colour. */
+.lab :is(.pattern, .weights) button[aria-pressed=true] {
+  font-weight: 800;
+  text-decoration: none;
+}
 .lab :is(.pattern, .weights) button.changed,
 .lab :is(.pattern, .weights) button.changed:hover {
   color: var(--change);
-  border-color: var(--change);
-  text-decoration: underline double;
-  text-underline-offset: .16em;
+  border: 4px double var(--change);
+  text-decoration: none;
 }
 .lab :is(.pattern, .weights) button.changed[aria-pressed=true] {
   color: var(--paper);
   background: var(--change);
+  background-clip: padding-box;
 }
 @media (forced-colors: active), print {
   .lab :is(.pattern, .weights) button.changed[aria-pressed=true] {
@@ -61,7 +75,7 @@
 
 /* At high text enlargement let whole operands wrap. Keep scripts, bases
    and the factors of a product together in their nested MathML rows. */
-@container (width < 14rem) {
+@container (width < 17rem) {
   :is(.addition, .integers, .subtract) :is(math, math > semantics) {
     display: block;
   }

@@ -6,7 +6,7 @@ export function measureLayout({ paired, spaced }) {
   const all = selector => [...document.querySelectorAll(selector)];
   const problems = [];
   const visible = el => el.checkVisibility({ visibilityProperty: true }) &&
-    !el.matches('.sr-only, .skip:not(:focus), .hero h1 span[aria-hidden]');
+    !el.matches('.sr-only, .skip:not(:focus)');
   const name = el => el.id ? '#' + el.id :
     [el.localName, ...el.classList].join('.');
   const bounds = el => el.getBoundingClientRect();
@@ -75,6 +75,12 @@ export function measureLayout({ paired, spaced }) {
     const { width, height } = bounds(target);
     if (width < 44 || height < 44) {
       problems.push('Target below 44px ' + name(input) + ' ' + input.innerText);
+    }
+  }
+  for (const button of all('button[data-place-name]').filter(visible)) {
+    const label = button.dataset.placeName + ', value ' + button.innerText;
+    if (label !== button.getAttribute('aria-label')) {
+      problems.push('Bit name does not match the displayed digit ' + label);
     }
   }
   for (const row of all('.listing .line')) {

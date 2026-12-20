@@ -5,6 +5,11 @@
 
 @import '../segments.css';
 
+.prose .exercise-title {
+  max-inline-size: 30em;
+  font: 700 1.22rem/1.35 var(--sans);
+}
+.prose .worksheet { max-inline-size: var(--measure); }
 .mail-lab {
   container-type: inline-size;
   min-inline-size: 0;
@@ -16,15 +21,16 @@
   font: 500 1rem/1.5 var(--mono);
   font-variant-ligatures: none;
 }
-.mail-lab summary { padding-block: .5rem; }
 .mail-lab :is(dl, dt, dd) { margin: 0; }
 .mail-lab .finding {
   --finding: var(--result);
-  margin-block-start: .85rem;
+  background: var(--surface);
+  margin-block-start: var(--caption-gap);
   border-inline-start: .3rem solid var(--finding);
-  padding-inline-start: .8rem;
+  padding: .65rem .8rem;
+  break-inside: avoid;
 }
-.challenge .finding:not([data-correct]),
+.challenge .feedback .finding:not([data-correct]),
 .alignment .branches:not(:has([data-qualifies="true"])) + .finding,
 .proof .checks:has([data-failed]) + .finding {
   --finding: var(--change);
@@ -34,16 +40,24 @@
   display: block;
   color: var(--finding);
 }
-.mail-lab .note { margin-block-start: .8rem; font-size: 1rem; }
+.mail-lab .note {
+  color: var(--secondary);
+  margin-block-start: var(--caption-gap);
+  font-size: 1rem;
+}
 .mail-lab .print-choice { display: none; }
 
 @media print {
-  .mail-lab { break-inside: avoid; }
+  .mail-lab.challenge, .mail-lab.route,
+  .mail-lab details, .mail-lab dl:not(.fallback dl) {
+    break-inside: avoid;
+  }
   .mail-lab .options,
   .mail-lab .settings { display: none; }
   .mail-lab .print-choice { display: block; font-weight: 700; }
   .mail-lab summary {
     min-block-size: 0;
+    padding-block: .25rem;
     list-style: none;
     text-decoration: none;
   }

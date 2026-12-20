@@ -74,6 +74,17 @@ class ValidatorTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn("Missing library file", result.stdout)
 
+    def test_pilot_condition_is_mirrored(self):
+        copy = shutil.copytree(ROOT, self.root / "spec")
+        register = copy / "Requirements.csv"
+        text = register.read_text(encoding="utf-8")
+        register.write_text(text.replace("Measure after transforms",
+                                         "Skip transforms"),
+                            encoding="utf-8")
+        result = run("python3", "checks/audit.py", cwd=copy)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Pilot acceptance IF-PLATE-05", result.stdout)
+
     def test_missing_trace_and_checksum_mismatch(self):
         copy = shutil.copytree(ROOT, self.root / "spec")
         audit = ["python3", "checks/audit.py"]

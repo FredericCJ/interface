@@ -4,95 +4,166 @@
 
 import './lab.css';
 import FigureLabel from '../FigureLabel.astro';
+import { delivery } from './delivery';
+
 interface Props { registration?: boolean }
 const { registration = false } = Astro.props;
+const focus = registration ? 'Registrant' : 'Reply-To';
+// Let long addresses wrap after @ or a dot without changing copied text.
+const parts = (value: string) => value.split(/(?<=[.@])/);
 const fields = registration ? [
-  ['Domain', 'booking.example',
-    'This is the registered name we wanted to check. It appears in ' +
-    'Reply-To, outside the author’s domain.'],
+  ['Domain', delivery.reply.split('@')[1],
+    'Compare this name with the part after @ in Reply-To. It is the ' +
+    'destination for the visitor list.'],
   ['Registered', '2026-12-11',
     'The current registration began two days before the invitation. ' +
-    'Compare that date with the history the operator claims.'],
+    'How long does the operator say it has used this domain?'],
   ['Last change', '2026-12-12',
-    'A change to the registration data can be routine. This date alone ' +
-    'says nothing about a sale.'],
+    'Routine updates can change this date. I cannot infer a sale from it.'],
   ['Registrar', 'South Cape Registrar',
-    'This company manages the registration. The customer could be in a ' +
-    'different country.'],
+    'This company manages the registration for a customer. That customer ' +
+    'could be in another country.'],
   ['Registrant', 'Redacted',
-    'The public record withholds the holder’s identity. We cannot ' +
-    'attribute this registration to the observatory.'],
+    'This is where I would look for the holder. The public record ' +
+    'withholds the name, so I cannot link this domain to the observatory.'],
   ['Nameserver', 'ns1.hosting.example',
-    'The DNS host could serve many unrelated customers. Sharing a host ' +
-    'is weak evidence of common ownership.'],
+    'The same DNS host can serve many unrelated customers. Sharing a ' +
+    'host is weak evidence of common ownership.'],
 ] : [
-  ['From', 'visits@meridian.example',
-    'DMARC compares authenticated domains with meridian.example.',
-    'Author'],
-  ['Return-Path', 'bounce@post.example',
-    'The envelope address recorded at delivery. The receiver checked ' +
-    'post.example for SPF.', 'Envelope'],
-  ['DKIM d=', 'meridian.example',
-    'The selector east identifies which public key to use.', 'Signer'],
-  ['Reply-To', 'desk@booking.example',
-    'A normal reply goes here. Who authorised this separate domain ' +
-    'to receive the list?', 'Reply destination'],
+  ['From', delivery.author,
+    'I take the domain after @ as the starting point for DMARC.', 'Author'],
+  ['Return-Path', delivery.envelope,
+    'The receiver recorded this envelope address at delivery. Its SPF ' +
+    'check used post.example.', 'Envelope'],
+  ['DKIM d=', delivery.signer,
+    'The signature names the same domain I see in From. The selector ' +
+    'east identifies the key to use.', 'Signer'],
+  ['Reply-To', delivery.reply,
+    'An ordinary reply goes to this third domain. Who authorised it ' +
+    'to receive the visitor list?', 'Reply destination'],
 ];
 ---
-<figure data-figure="inspection" class:list={[
-  'mail-lab mail-record', registration ? 'registration' : 'envelope',
-]}>
+<figure data-figure="inspection"
+  id={registration ? 'registration-record' : 'sender-identities'}
+  class:list={[
+    'mail-lab mail-record', registration ? 'registration' : 'envelope',
+  ]}>
   <figcaption>
     <FigureLabel /> {registration
-      ? 'Registration details · fictional extract'
-      : 'One message, four identities'}
+      ? 'Domain registration · fictional extract'
+      : 'One delivery, four identities'}
   </figcaption>
+  {!registration && (
+    <dl class="hop">
+      <div>
+        <dt>Sending peer</dt>
+        <dd><code>
+          {parts(delivery.sender).map(s => <>{s}<wbr /></>)}
+        </code></dd>
+        <dd><code>{delivery.peer}</code></dd>
+      </div>
+      <div>
+        <dt>Receiving host</dt>
+        <dd><code>
+          {parts(delivery.receiver).map(s => <>{s}<wbr /></>)}
+        </code></dd>
+      </div>
+    </dl>
+  )}
   {fields.map(([label, value, note, role]) => (
-    <details
-      name={registration ? 'registration-field' : 'sender-field'}
-      data-withheld={value === 'Redacted' || undefined}
-      open={label === (registration ? 'Registrant' : 'Reply-To')}
-    >
+    <details data-focus={label === focus || undefined} open={label === focus}>
       <summary>
         <span>{label}</span>
-        <code>{value}</code>
         {role && <span class="role">{role}</span>}
+        <code>{parts(value).map(s => <>{s}<wbr /></>)}</code>
       </summary>
       <p>{note}</p>
     </details>
   ))}
 </figure>
 <style>
+  .mail-record .hop {
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: var(--caption-gap);
+  }
+  .hop dt { font-weight: 700; }
+  .hop div + div { position: relative; }
+  /* A single transfer. Address roles below carry no direction marks. */
+  .hop div + div::before,
+  .hop div + div::after {
+    content: '';
+    position: absolute;
+    color: var(--secondary);
+  }
+  .hop div + div::before {
+    inset: .75rem auto auto -2rem;
+    inline-size: 1.3rem;
+    border-top: 2px solid;
+  }
+  .hop div + div::after {
+    inset: calc(.5rem + 1px) auto auto -1.2rem;
+    inline-size: .5rem;
+    block-size: .5rem;
+    border: solid;
+    border-width: 2px 2px 0 0;
+    transform: rotate(45deg);
+  }
+  .mail-record details {
+    border-block-start: 1px solid var(--rule-ink);
+  }
   .mail-record summary {
     display: grid;
     grid-template-columns: 6.5rem minmax(0, 1fr);
-    gap: .15rem .5rem;
+    gap: .1rem .5rem;
     align-items: baseline;
     font-size: 1rem;
   }
   .envelope summary {
-    grid-template-columns: 6.5rem minmax(0, 18rem) minmax(7rem, 1fr);
+    grid-template-columns: 6.5rem 9rem minmax(0, 1fr);
   }
-  summary code, .role { color: var(--ink); }
-  .role { font-weight: 400; }
-  .envelope details:last-child .role,
-  [data-withheld] code {
-    color: var(--change);
-    font-weight: 700;
-  }
+  summary code { color: var(--ink); }
+  .role { color: var(--secondary); font-weight: 400; }
+  [data-focus] code { color: var(--change); font-weight: 700; }
   p {
-    margin-block-end: .7rem;
-    padding-inline-start: .65rem;
-    border-inline-start: .25rem solid var(--subject);
+    max-inline-size: 30em;
+    margin: .1rem 0 .75rem 1.45rem;
+    padding-inline-start: .75rem;
+    border-inline-start: .2rem solid var(--rule-ink);
   }
-  @container (width < 36rem) {
-    .envelope summary { grid-template-columns: 1fr auto; }
+  [data-focus] p { border-color: var(--change); }
+  @container (width < 34rem) {
+    .envelope summary { grid-template-columns: auto 1fr; }
     .envelope code { grid-row: 2; grid-column: 1 / -1; }
   }
-  @container (width < 23rem) {
+  @container (width < 24rem) {
+    .mail-record .hop { grid-template-columns: 1fr; gap: 1.8rem; }
+    .hop div + div::before {
+      inset: -1.45rem auto auto .25rem;
+      inline-size: 0;
+      block-size: 1rem;
+      border: solid;
+      border-width: 0 0 0 2px;
+    }
+    .hop div + div::after {
+      inset: -1rem auto auto 1px;
+      transform: rotate(135deg);
+    }
     .registration summary { grid-template-columns: 1fr; }
   }
-  @container (width < 16rem) {
+  @container (width < 19rem) {
     .envelope summary { grid-template-columns: 1fr; }
+    .envelope code { grid-row: auto; }
+    p { margin-inline-start: 0; }
+  }
+  @container (width < 16rem) {
+    .mail-record details > summary { padding-inline-start: 0; }
+    .mail-record summary span:first-child { padding-inline-start: 1.45em; }
+    .mail-record details > summary::before { inset-block-start: .9em; }
+  }
+  @media print {
+    .mail-record details { break-inside: avoid; }
+    p { margin-inline-start: 0; }
   }
 </style>

@@ -12,7 +12,8 @@
 }
 .segments button {
   flex: 1 1 auto;
-  padding: .4rem .6rem;
+  padding: .45rem .7rem;
+  gap: .45em;
   border: 1px solid var(--accent);
   color: var(--accent);
   background: var(--paper);
@@ -20,36 +21,50 @@
   min-block-size: max(44px, 2.75rem);
 }
 .segments button:first-child {
-  border-radius: var(--radius) var(--radius) 0 0;
+  border-start-start-radius: var(--radius);
+  border-end-start-radius: var(--end, 0);
+  border-start-end-radius: var(--start, var(--radius));
 }
 .segments button:last-child {
-  border-radius: 0 0 var(--radius) var(--radius);
+  border-end-end-radius: var(--radius);
+  border-end-start-radius: var(--start, var(--radius));
+  border-start-end-radius: var(--end, 0);
 }
 .segments button[aria-pressed="true"] {
   background: var(--accent);
   color: var(--paper);
-  text-decoration: underline;
-  text-underline-offset: .2em;
+  font-weight: 900;
 }
-.segments button:hover { text-decoration: underline double; }
+.segments button::before {
+  content: '';
+  flex: none;
+  width: .45em;
+  height: .8em;
+  border: solid transparent;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-.1em) rotate(45deg);
+}
+.segments button[aria-pressed=true]::before {
+  border-color: currentColor;
+}
+.segments button:hover { outline: 1px solid; outline-offset: -4px; }
 .segments button:focus-visible { z-index: 1; }
-@container (width >= 16rem) {
-  .segments:not(.long, .stacked) { flex-direction: row; }
-  .segments:not(.long, .stacked) button:first-child {
-    border-radius: var(--radius) 0 0 var(--radius);
-  }
-  .segments:not(.long, .stacked) button:last-child {
-    border-radius: 0 var(--radius) var(--radius) 0;
+@container (width >= 20rem) {
+  .segments:not(.long, .stacked) {
+    flex-direction: row;
+    --start: 0;
+    --end: var(--radius);
   }
 }
-@container (width >= 32rem) {
-  .segments.long { flex-direction: row; }
-  .segments.long button:first-child {
-    border-radius: var(--radius) 0 0 var(--radius);
+@container (width >= 36rem) {
+  .segments.long {
+    flex-direction: row;
+    --start: 0;
+    --end: var(--radius);
   }
-  .segments.long button:last-child {
-    border-radius: 0 var(--radius) var(--radius) 0;
-  }
+}
+@media (forced-colors: active) {
+  .segments button[aria-pressed=false]::before { visibility: hidden; }
 }
 @media print {
   .segments { display: none; }

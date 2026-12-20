@@ -13,7 +13,10 @@ const output = readdirSync('dist', { recursive: true });
 const pages = output.filter(file => file.endsWith('.html'));
 
 test('all tracked sources have SPDX headers and LICENSE is verbatim', () => {
-  const paths = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' });
+  const paths = process.env.INTERFACE_TRACKED
+    ? read(process.env.INTERFACE_TRACKED)
+    : execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' });
+  assert.ok(paths.split('\0').includes('LICENSE'), 'Missing source inventory');
   for (const file of paths.split('\0').filter(Boolean)) {
     const header = read(file).split('\n').slice(0, 10).join('\n');
     if (file === 'LICENSE') {
@@ -109,13 +112,18 @@ test('light and dark text pairs meet the 7:1 project threshold', () => {
   for (const selector of [':root', ':root[data-theme="dark"]']) {
     const theme = css.split(selector + ' {')[1].split('}')[0];
     const colors = Object.fromEntries(
-      Array.from(theme.matchAll(/--(\w+): #(\w+);/g), ([, key, hex]) => [
+      Array.from(theme.matchAll(/--([\w-]+): #(\w+);/g), ([, key, hex]) => [
         key, luminance(hex.length === 3 ? hex.replace(/./g, '$&$&') : hex),
       ])
     );
-    for (const name of ['ink', 'accent', 'change', 'math', 'result']) {
-      const [a, b] = [colors.paper, colors[name]].sort((x, y) => x - y);
-      assert.ok((b + 0.05) / (a + 0.05) >= 7, selector + ' ' + name);
+    const inks = ['ink', 'secondary', 'accent', 'change', 'math', 'result'];
+    for (const ground of ['paper', 'surface', 'highlight']) {
+      for (const name of [...inks, 'rule-ink']) {
+        const [a, b] = [colors[ground], colors[name]].sort((x, y) => x - y);
+        const ratio = (b + .05) / (a + .05);
+        assert.ok(ratio >= (name === 'rule-ink' ? 3 : 7),
+          selector + ' ' + name + ' on ' + ground + ' ' + ratio);
+      }
     }
   }
 });

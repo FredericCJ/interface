@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The image contains dependencies only. The runner gets a source snapshot.
+*
+!package.json
+!package-lock.json

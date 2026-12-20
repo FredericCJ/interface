@@ -14,12 +14,12 @@ const equation = `<math><semantics><mrow>
 </semantics></math>`;
 ---
 <figure id="word-inspector" class="lab floating" data-figure="live"
-  aria-label="IEEE 754 word inspector">
+  data-example="IEEE 754 fields" aria-label="IEEE 754 word inspector">
   <figcaption>
     <FigureLabel /> <span class="fig-id">03</span> Floating-point fields
   </figcaption>
-  <p class="task-hint">Choose an example or enter a hexadecimal word.
-    Flip a bit to see how the value changes.</p>
+  <p class="task-hint">How much space does the exponent occupy? Flip its
+    lowest bit and compare the decoded values.</p>
   <div class="input-bar" hidden>
     <label>Format
       <select data-width>
@@ -42,14 +42,20 @@ const equation = `<math><semantics><mrow>
     <button class="primary" type="submit">Decode</button>
   </form>
   <p role="alert" id="word-error" hidden></p>
-  <p data-help hidden>
-    Tab to a field. Use the arrow keys, Home or End to find a bit, then
-    Space to flip it. Switching format reloads the example or resets a
-    custom word to −13.25.
-  </p>
+  <p data-help hidden>Changing format reloads the example or resets a
+    custom word to −13.25. Tab to a field, use the arrow keys, Home or End
+    to find a bit, then press Space to flip it.</p>
+  <p>The strip shows field widths in bits, from sign to fraction.</p>
+  <div class="field-map" aria-hidden="true">
+    {first.fields.map(digits => <i style={'flex-grow:' + digits.length} />)}
+  </div>
   <div class="fields">
     {labels.map((label, j) => <div class="field">
-      <strong>{label}</strong>
+      <div class="key">
+        <i aria-hidden="true"></i>
+        <strong>{label}</strong>
+        <span data-size>{first.fields[j].length}{j ? ' bits' : ' bit'}</span>
+      </div>
       <div class="pattern" role="group" aria-label={label}>
         {bitRuns(first.fields[j], starts[j]).map(run => <div>
           <span>{j ? 'Bits ' : 'Bit '}{run.range}</span>
@@ -58,11 +64,13 @@ const equation = `<math><semantics><mrow>
       </div>
     </div>)}
   </div>
-  <div class="explanation" role="status" aria-atomic="true">
-    Decoded word{' '}
-    <span data-word>binary32 · 0x{first.hex}</span>
-    <strong data-result>{first.headline}</strong>
-    <span data-info>{first.detail}</span>
+  <div class="explanation">
+    <div role="status" aria-atomic="true">
+      Decoded word{' '}
+      <span data-word>binary32 · 0x{first.hex}</span>
+      <strong data-result>{first.headline}</strong>
+      <span data-info>{first.detail}</span>
+    </div>
     <div class="calculation-band" data-equation set:html={equation} />
     <div class="calculation-band" data-factors hidden>
       Binary significand <code data-binary></code>
@@ -75,6 +83,7 @@ const equation = `<math><semantics><mrow>
   </details>
 </figure>
 <script>
+  import { showBit } from '../bit-button';
   import { bitRuns, decode, samples, type Width } from '../../logic/numbers';
   const root = document.querySelector<HTMLElement>('.floating');
   if (root) {
@@ -84,6 +93,8 @@ const equation = `<math><semantics><mrow>
     const form = root.querySelector('form')!;
     const error = root.querySelector<HTMLElement>('[role=alert]')!;
     const groups = root.querySelectorAll<HTMLElement>('.pattern');
+    const marks = root.querySelectorAll<HTMLElement>('.field-map i');
+    const sizes = root.querySelectorAll('[data-size]');
     const equation = root.querySelector<HTMLElement>('[data-equation]')!;
     const factors = root.querySelector<HTMLElement>('[data-factors]')!;
     let width: Width = 32;
@@ -108,7 +119,7 @@ const equation = `<math><semantics><mrow>
           row.append(btn);
           btn.type = 'button';
           btn.tabIndex = i === 0 ? 0 : -1;
-          btn.setAttribute('aria-label', 'Bit ' + bit);
+          btn.dataset.placeName = 'Bit ' + bit;
           btn.onclick = () => {
             word ^= 1n << BigInt(bit);
             sample.value = 'custom';
@@ -148,23 +159,27 @@ const equation = `<math><semantics><mrow>
       error.hidden = true;
       field.removeAttribute('aria-invalid');
       let left = width - 1;
+      let action = '';
       groups.forEach((group, j) => {
         const digits = value.fields[j];
         // Only a change of format replaces controls. A bit flip leaves
         // the same button in the document and preserves keyboard focus.
         if (group.dataset.boundWidth !== String(width)) {
+          marks[j].style.flexGrow = String(digits.length);
+          sizes[j].textContent = digits.length + (j ? ' bits' : ' bit');
           bind(group, digits, left);
           group.dataset.boundWidth = String(width);
         }
         group.querySelectorAll('button').forEach((btn, i) => {
-          btn.textContent = digits[i];
-          btn.setAttribute('aria-pressed', String(digits[i] === '1'));
+          if (changed === left - i) {
+            action = 'Bit ' + changed + ' changed from ' + btn.textContent
+              + ' to ' + digits[i] + '. ';
+          }
+          showBit(btn, Number(digits[i]));
           btn.classList.toggle('changed', changed === left - i);
         });
         left -= digits.length;
       });
-      const action = changed === undefined ? '' : 'Bit ' + changed
-        + ' changed to ' + value.fields.join('')[width - changed - 1] + '. ';
       root.querySelector('[data-word]')!.textContent =
         'binary' + width + ' · 0x' + value.hex;
       root.querySelector('[data-result]')!.textContent = value.headline;
@@ -223,7 +238,7 @@ const equation = `<math><semantics><mrow>
 </script>
 <style>
   .floating form input {
-    width: 20ch;
+    width: 22ch;
     max-width: 100%;
     min-width: 0;
     border: 1px solid;
@@ -236,7 +251,35 @@ const equation = `<math><semantics><mrow>
   }
   .floating [role=alert] { font-weight: 700; color: var(--change); }
   .floating form input[aria-invalid] { border: 2px solid var(--change); }
-  .floating [data-help] { max-inline-size: 65ch; }
+  .floating [data-help] { color: var(--secondary); }
+  /* Zero bases and no inline borders keep the sign exactly one bit wide.
+     Use the same three marks at the editable fields and on paper. */
+  .field-map, .key {
+    display: flex;
+    align-items: center;
+  }
+  .field-map i { flex-basis: 0; }
+  .field-map i, .key i {
+    height: .85rem;
+    border-block: 2px solid;
+  }
+  .key { flex-wrap: wrap; gap: .25rem .55rem; }
+  .key i { width: 1.5rem; }
+  .field-map i:first-child, .field:first-child i {
+    color: var(--math);
+    height: 0;
+    border-block-width: .85rem 0;
+  }
+  .field-map i:nth-child(2), .field:nth-child(2) i {
+    color: var(--result);
+    border-block-width: .2rem;
+  }
+  .field-map i:last-child, .field:last-child i {
+    height: 0;
+    border-block: 0;
+    border-block-start: .2rem dashed;
+  }
+  [data-size] { color: var(--secondary); }
   .fields {
     --button: max(44px, min(2.5rem, 21cqi));
     display: flex;
@@ -244,28 +287,26 @@ const equation = `<math><semantics><mrow>
     gap: 1.25rem;
     margin-block: 1.25rem;
   }
+  .field { min-inline-size: 0; }
   .field:last-child { flex-basis: 100%; }
-  .field strong {
-    color: var(--subject);
-    border-block-end: 2px solid;
-  }
   .pattern {
     display: flex;
     flex-wrap: wrap;
     gap: .75rem 1rem;
     font-variant-numeric: tabular-nums;
-    margin-top: .25rem;
+    margin-top: .55rem;
+    color: var(--secondary);
   }
   .field:not(:first-child) .pattern > :global(div) {
     width: min(100%, calc(4 * var(--button) + 18px));
   }
-  .pattern :global(div > div) {
+  .pattern > :global(div > div) {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
     margin-top: .25rem;
   }
-  .pattern :global(button), .pattern :global(div > div > span) {
+  .pattern :global(button), .pattern > :global(div > div > span) {
     display: grid;
     place-content: center;
     font: 500 1.12rem/1.5 var(--mono);
@@ -280,7 +321,10 @@ const equation = `<math><semantics><mrow>
     margin-block: .4rem;
     overflow-wrap: anywhere;
   }
-  [data-word] { font: 500 1rem/1.5 var(--mono); }
+  [data-word] {
+    font: 500 1rem/1.5 var(--mono);
+    overflow-wrap: anywhere;
+  }
   [data-equation], [data-factors] { margin-top: .4rem; }
   [data-equation] :global(math) { display: block math; width: max-content; }
   @container (width < 10rem) {

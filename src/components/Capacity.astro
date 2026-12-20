@@ -4,10 +4,17 @@
 import { driveLabels, readings } from '../logic/capacity';
 import FigureLabel from './FigureLabel.astro';
 const initial = 8;
+const digits = new Intl.NumberFormat('en-US');
+const units = {
+  tb: { system: 'SI', divisor: 10 ** 12 },
+  size: { system: 'IEC', divisor: 2 ** 40 },
+};
 ---
-<figure class="example capacity" data-figure="live">
-  <figcaption><FigureLabel /> One byte count, two scales</figcaption>
-  <p class="task-hint">Choose a drive and compare the two readings.</p>
+<figure class="example capacity" data-figure="live" id="drive-readings"
+  data-example="Drive capacity in TB and TiB">
+  <figcaption><FigureLabel /> One byte count, two readings</figcaption>
+  <p class="task-hint">Choose a drive. Which divisor gives the smaller
+    reading?</p>
   <div id="capacity-controls" hidden>
     <label for="capacity">Drive label</label>
     <select id="capacity">
@@ -19,16 +26,21 @@ const initial = 8;
   <output for="capacity" id="equivalent" aria-atomic="true">
     {readings(initial).map(({ key, label, math }) =>
       <span class="reading-row">
-        <span>
-          {label}
-          {key !== 'bytes' && <span> ({key === 'tb' ? 'SI' : 'IEC'})</span>}
+        <span class="scale">
+          <b>{label}</b>
+          {key !== 'bytes' && <>
+            {' · '}{units[key].system}
+            <span class="divisor">Divide by {
+              digits.formatToParts(units[key].divisor).map(({ type, value }) =>
+                type === 'group' ? <>{value}<wbr /></> : value)
+            }</span>
+          </>}
         </span>
         <span data-unit={key} set:html={math} />
       </span>
     )}
   </output>
-  <p>Divide the byte count by 1,000,000,000,000 for terabytes or by
-    1,099,511,627,776 for tebibytes. The binary reading is rounded to
+  <p>One TiB holds more bytes than one TB. I round the TiB reading to
     four decimal places.</p>
 </figure>
 <script>
@@ -48,43 +60,37 @@ const initial = 8;
 </script>
 <style>
   .capacity { container-type: inline-size; }
-  #capacity-controls {
+  #capacity-controls, .reading-row {
     display: flex;
     align-items: center;
-    gap: .5rem;
+    gap: .25rem .75rem;
     flex-wrap: wrap;
   }
+  #capacity-controls label { font-weight: 700; }
   #equivalent {
     display: grid;
-    gap: .375rem;
+    row-gap: .875rem;
     margin-block: 1rem;
     font-variant-numeric: tabular-nums;
-    color: var(--ink);
   }
   .reading-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
     justify-content: space-between;
-    gap: .1rem .5rem;
+    border-inline-start: .2rem solid var(--result);
+    padding-inline-start: .75rem;
   }
-  .reading-row > span:first-child { font-weight: 700; }
-  .reading-row > span:first-child span { font-weight: 400; }
-  [data-unit] { color: var(--result); font-size: 1.3rem; }
-  [data-unit="bytes"] { color: var(--ink); }
   .reading-row:first-child {
-    border-bottom: 1px solid;
-    padding-bottom: .5rem;
+    border: none;
+    border-block-end: 1px solid var(--rule-ink);
+    padding: 0 0 .75rem;
   }
-  @container (width < 24rem) {
-    .reading-row:first-child { display: grid; }
-    [data-unit] { font-size: 1.2rem; }
-  }
-  /* On very narrow lines the plain-text annotation can wrap. */
-  @container (width < 20rem) {
+  .divisor { display: block; font-size: 1rem; color: var(--secondary); }
+  [data-unit] { color: var(--result); font-size: 1.4rem; }
+  [data-unit="bytes"] { color: var(--ink); font-size: 1.25rem; }
+  @container (width < 26rem) {
     .reading-row { display: grid; }
   }
-  @container (width < 18rem) {
+  /* Let the annotated reading wrap at the highest text enlargement. */
+  @container (width < 20rem) {
     [data-unit] :global(:is(math, semantics, annotation)) {
       display: inline;
       overflow-wrap: anywhere;

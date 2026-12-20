@@ -3,9 +3,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 title: How long is a long in C?
 description: >-
-  On the same x86-64 processor, a C program can count four gibibytes
-  on Linux and zero bytes on Windows. The explanation lies in three
-  data models, ILP32, LP64 and LLP64.
+  One extra row takes my image to 4 GiB on Linux and zero bytes on
+  Windows. I can explain both results by covering up half a line of C.
 published: 2026-12-13T10:30:00+09:00
 topic: Computer systems
 drawing: models
@@ -13,7 +12,7 @@ inDepth: true
 keywords: [
   C, programming data models, ILP32, LP64, LLP64, ABI, ISA, Cortex-M,
   Linux, Windows, Win64, x86-64, integer conversions, sizeof, padding,
-  alignment, unsigned arithmetic, portability
+  alignment, unsigned arithmetic, portability, stride, offsetof
 ]
 ---
 
@@ -27,9 +26,14 @@ import Product from '../components/models/Product.astro';
 <div class="pair opening">
 <div class="explain">
 
-I want to know the size of an image before I read it. The distance
-from the start of one row to the start of the next, the **stride**,
-is 65,536 bytes. There are 65,536 rows, each occupying a full stride.
+Can adding one row to an image bring its byte count down to zero?
+
+Suppose I store an image one row after another. Each row occupies
+65,536 bytes, including any unused space at the end. That distance
+between successive row starts is called the **stride**.
+
+I have 65,535 rows. They occupy 4,294,901,760 bytes. I add one
+more row and ask this little piece of C for the new size.
 
 ```c focus=3
 unsigned long stride = 65536UL;
@@ -37,12 +41,13 @@ unsigned long rows = 65536UL;
 unsigned long long bytes = stride * rows;
 ```
 
-On paper I get $2^{16} \times 2^{16} = 2^{32}$ bytes, exactly
-<a href={siteUrl('articles/drive-capacity/')}>4 GiB</a>. Compile this
-for a typical 64-bit Linux desktop and `bytes` holds 4,294,967,296.
-Compile it for 64-bit Windows on the same machine and `bytes` holds **zero**.
+On a typical x86-64 Linux desktop I get 4,294,967,296 bytes, exactly
+<a href={siteUrl('articles/drive-capacity/')}>4 GiB</a>.
+On the same processor running 64-bit Windows I get **zero**.
 
-I even allowed 64 bits for the answer. Where did the one set bit go?
+In both builds, the variable called `bytes` occupies eight bytes.
+Which of the three variables do you expect to change size?
+Switch from Windows (LLP64) to Linux (LP64) to check.
 
 </div>
 
@@ -50,24 +55,28 @@ I even allowed 64 bits for the answer. Where did the one set bit go?
 
 </div>
 
-## Reading the initials
+## What the letters in LP64 mean
 
 <div class="pair">
 <div class="explain">
 
-A **data model** describes the sizes an implementation assigns to
-fundamental types. Read the letters as a list of types that share
-the width at the end of the name. **I** stands for `int`, **L** for
-`long`, **LL** for `long long` and **P** for pointer.
+A **data model** describes the sizes a C implementation gives
+to a set of fundamental types. The letters tell you which of them
+have the width indicated by the number.
 
-In **ILP32**, an `int`, a `long` and a pointer each take 32 bits.
-In **LP64**, the `long` grows alongside the pointer. Read **LLP64**
-as *long long and pointer*. The single `long` stays at 32 bits.
+Read **ILP32** as `int`, `long` and pointer, each 32 bits wide.
+Now give the pointer 64 bits. What happens to `long`?
+
+In **LP64** it grows with the pointer. In **LLP64** it stays at 32.
+The two Ls together stand for `long long`. Curiously, that is the
+one integer type in our calculation that takes eight bytes on
+*all three* targets, even the 32-bit microcontroller.
 
 </div>
 <div class="exhibit">
 
 <Comparison
+  caption="Widths in bits for the three example targets"
   columns={[
     ['Type in C', 'start', 'code'],
     ['ILP32', 'end'],
@@ -82,45 +91,145 @@ as *long long and pointer*. The single `long` stays at 32 bits.
   ]}
 />
 
-Widths here are in bits. The examples use eight-bit bytes, 64-bit
-`long long` and integers without padding bits. An unsigned type
-occupies the same space as its signed counterpart.
-
 </div>
 </div>
 
-The extra `L` in LLP64 can be misleading. Even the ILP32
-compiler targeting an Arm Cortex-M microcontroller gives
-`long long` 64 bits here.
+I use eight-bit bytes and integer types without padding bits
+throughout. The signed and unsigned versions of each type occupy
+the same amount of space. So the `long` row also gives us the
+width of `unsigned long`, the type of both `stride` and `rows`.
 
-## Who decides?
+## Where the product loses a bit
 
 <div class="pair">
 <div class="explain">
 
-The data model is a design choice for a **target execution
-environment**. The C language gives implementers room to choose.
-An `int` must cover at least the range from −32,767 to 32,767. A `long` needs
-at least 32 bits and a `long long` at least 64. Two distinct
-integer types can have the same size.
+Cover the left-hand side of the last line with your thumb.
+All I need to determine the type of the product is `stride * rows`.
 
-The **instruction set architecture** (ISA) gives the compiler
-registers, addressing modes and operations to work with. A 32-bit
-Arm core can add two 64-bit integers using a pair of registers for
-each operand and <a href={siteUrl('articles/binary-adders/')}>carrying
-from one word to the next</a>.
+Here the suffix `UL` makes each constant an `unsigned long`.
+The two variables have that type too. When C applies the
+[usual arithmetic conversions][conversions] to these operands,
+they already agree. The product has type **`unsigned long`**.
 
-The **application binary interface** (ABI) specifies how separately
-compiled pieces fit together. It fixes type sizes and alignment,
-how arguments reach a function and where the result comes back.
-The compiler, libraries and operating system have to agree wherever
-they exchange those values. Even bare-metal firmware needs an ABI
-to call a function in a precompiled library.
+Our row count and stride are both $2^{16}$. Their product is
+$2^{32}$. Written in binary, that is a single one followed by 32
+zeros. I need **33** positions to write it down. Predict the result with
+one more row, then widen the first operand and compare.
+
+</div>
+
+<Product />
+
+</div>
+
+In a 32-bit `unsigned long`, the
+<a href={siteUrl('articles/a-number-in-bits/')}>bit positions</a>
+run from 0 to 31. The only one I need is bit 32.
+
+For an unsigned result with $n$ value bits, C takes the remainder
+on division by $2^n$. At precisely 65,536 rows we get
+
+$$
+2^{32} \bmod 2^{32} = 0
+$$
+
+Only now does C convert the product to `unsigned long long` to
+initialise `bytes`. There is plenty of room for zero.
+On LP64, bit 32 fits in the product itself and survives the
+conversion. Both results follow the [same C rules][c11].
+
+I find the case of 65,537 rows more troublesome. The exact
+size is 4,295,032,832 bytes. Subtract
+$2^{32}$ and the 32-bit product comes to 65,536 bytes. A whole
+image has shrunk to one row, and the answer looks quite plausible.
+
+## When to widen an operand
+
+<div class="pair">
+<div class="explain">
+
+I can change the type of the multiplication by converting just
+one operand. C puts integer types in an order called their
+**conversion rank**. When two different unsigned types meet
+here, the one with the higher rank wins. The cast on `stride`
+makes C convert `rows` to `unsigned long long` too.
+
+</div>
+<div class="exhibit">
+
+```c focus=2
+unsigned long long bytes =
+    (unsigned long long)stride * rows;
+```
+
+</div>
+</div>
+
+With the cast in place all three targets give the exact count,
+even at 65,537 rows. Compare that with
+`(unsigned long long)(stride * rows)`. The parentheses put
+the conversion on the product. By then the bit is gone.
+
+<div class="pair">
+<div class="explain">
+
+How large an image can I count this way? With a positive stride,
+divide the largest representable byte count by the stride.
+Integer division discards the fraction, leaving the number of
+complete rows that fit.
+
+</div>
+<div class="exhibit">
+
+```c focus=1
+if (stride != 0 && rows > ULLONG_MAX / stride)
+    return SIZE_ERROR;
+```
+
+</div>
+</div>
+
+`ULLONG_MAX` comes from `<limits.h>`. I use `SIZE_ERROR` here for
+the function’s error code. The short circuit in `&&` skips the
+division when the stride is zero. Whether the format permits zero
+is a separate question.
+
+With a 64-bit result and our stride, the limit is $2^{48} - 1$
+rows. On a target with a 32-bit `unsigned long`, even the largest
+row count I can pass in that type fits. On LP64 I can pass a row
+count that defeats the wider multiplication. I need the check
+*before* I multiply.
+
+All of this reasoning uses unsigned arithmetic. If a signed
+integer multiplication produces a value outside the range of
+its result type, C leaves the behaviour undefined.
+
+## Who chooses the width of a long?
+
+<div class="pair">
+<div class="explain">
+
+We kept the processor the same in both examples. How much say
+does it have in the size of a `long`?
+
+**What does C require?** In C11, `int` must cover at least
+−32,767 through 32,767. The minimum ranges for `long` and
+`long long` require at least 32 and 64 bits respectively.
+Two distinct types can have the same size.
+
+**What can the processor do?** The **instruction set architecture**
+(ISA) supplies registers, operations and addressing modes. Even
+a 32-bit Arm core can add two 64-bit integers. It can hold each
+operand in a pair of registers and
+<a href={siteUrl('articles/binary-adders/')}>carry from the low
+word into the high word</a>.
 
 </div>
 <div class="exhibit">
 
 <Comparison
+  caption="Common data models by target environment"
   columns={[
     ['Model', 'start'],
     ['Common targets', 'start'],
@@ -135,28 +244,33 @@ to call a function in a precompiled library.
 </div>
 </div>
 
-GCC on x86-64 Linux lets us change the data model while
-keeping the instruction set. With `-m64` the usual ABI
-is LP64. With `-mx32` GCC still generates x86-64 instructions,
-but the x32 ABI uses ILP32. Running that program requires kernel
-support and matching libraries.
+**What have the compiler and the library agreed on?** Suppose
+I pass `rows` to a function in a library somebody else compiled.
+We have to agree on how many bytes I supply, where the function
+will find them and how I will receive the result.
 
-The same distinction matters when cross-compiling. A compiler
-running on an LP64 workstation gives you a four-byte `long`
-when targeting a Cortex-M microcontroller with AAPCS32.
-The target ABI controls the choice. Even a pointer’s storage
-width is distinct from the number of address bits the hardware
-actually implements.
+Those agreements form part of the **application binary interface**
+(ABI) of the target environment. They include type sizes and
+alignment. When I cross-compile firmware on an LP64 workstation
+for a Cortex-M using [Arm’s AAPCS32][aapcs32], the target gives
+me a four-byte `long`. I need that agreement even if there is
+no operating system on the board.
+
+On x86-64 Linux I can change the data model without even changing
+the instruction set. GCC’s [`-m64` and `-mx32` options][gcc] both
+generate x86-64 code. The usual `-m64` target uses LP64. The x32 ABI
+uses ILP32. Running the latter requires kernel support and matching
+libraries. Even the number of bits a pointer occupies tells us
+little about how many address bits the hardware actually implements.
 
 ## Why Windows kept long short
 
 <div class="pair">
 <div class="explain">
 
-Imagine opening a bitmap written by a 32-bit Windows application.
-Somewhere near the beginning of the file is a header describing
-the image. Here are the first five members of the Windows
-`BITMAPINFOHEADER` declaration.
+Now suppose I have to read an image saved by a 32-bit Windows
+application. Here are the first five members of the Windows
+[`BITMAPINFOHEADER`][bitmap] declaration.
 
 ```c focus=2-3
 DWORD biSize;
@@ -166,12 +280,10 @@ WORD  biPlanes;
 WORD  biBitCount;
 ```
 
-Windows defines `LONG` as a signed `long`. Width and height
-have occupied four bytes apiece since long before Win64.
-Suppose `long` had grown to eight bytes and the declaration
-had stayed the same. Even a reader that took care to skip
-alignment padding would now read straight through the height
-while fetching the width.
+Look at byte offset 4 in the example. The next four bytes are
+`80 07 00 00` in hexadecimal, least significant byte first.
+I read the width as $7 \times 256 + 128 = 1{,}920$ pixels.
+The next field starts at offset 8. Can you recover the height?
 
 </div>
 
@@ -179,100 +291,32 @@ while fetching the width.
 
 </div>
 
-Raymond Chen cites this very header when explaining the Win64
-team’s decision. Existing programs had put `long` values in files,
-network messages and shared memory. Keeping those fields the same
-size let a great deal of existing code keep reading existing data.
-Pointers, by contrast, usually have meaning only within the process
-that owns them.
+The two low bytes of the height are `38 04`, giving
+$4 \times 256 + 56 = 1{,}080$ pixels. If I read eight bytes for
+the width starting at offset 4, I consume the height as well.
 
-The cost surfaces in code that used `long` to hold a pointer.
-Win32 happened to give both 32 bits. Win64 gives the pointer
-twice as many. The Windows API provides `LONG_PTR` for a signed
-integer that follows pointer width.
+Windows defines [`LONG`][wintypes] as a signed `long`. In his
+[account of the Win64 design][chen], Raymond Chen uses precisely
+this header to explain the compatibility problem. Existing code
+had put these types in files, shared memory and network messages.
+Changing the width of a type in a compiler could change the
+meaning of data written years earlier.
 
-## The missing bit
+Win64 kept `long` at 32 bits. Pointers grew to 64. A pointer
+generally makes sense only in its own process, so it was far
+less likely to turn up in a file another program had to read.
+The cost fell on code that had assumed it could store a pointer
+in a `long`. The Windows API provides `LONG_PTR` for a signed
+integer that follows the pointer width.
 
-<div class="pair">
-<div class="explain">
-
-The suffix `UL` makes each of our two constants an `unsigned long`.
-Both variables in `stride * rows` also have that type,
-so that is the type of the multiplication. The assignment converts
-the resulting value to `unsigned long long` **after** the multiplication.
-
-For an <a href={siteUrl('articles/a-number-in-bits/')}>unsigned
-type with $n$ value bits</a>, C reduces the result modulo $2^n$.
-On Windows, the set bit in our product would occupy position 32,
-counting from bit 0. The last position available is 31.
-
-$$
-2^{32} \bmod 2^{32} = 0
-$$
-
-Widening the result gives us a perfectly accurate 64-bit
-representation of zero. On LP64 the multiplication itself has
-64 bits, so bit 32 survives.
-
-</div>
-
-<Product />
-
-</div>
-
-Try 65,537 rows. The narrow multiplication gives a much more
-plausible answer than zero. It leaves exactly one row, 65,536 bytes.
+## When is minus one greater than one?
 
 <div class="pair">
 <div class="explain">
 
-To keep the whole product, convert one operand **before** the
-multiplication. The usual arithmetic conversions then bring the
-other operand to the same type.
-
-</div>
-<div class="exhibit">
-
-```c focus=2
-unsigned long long bytes =
-    (unsigned long long)stride * rows;
-```
-
-</div>
-</div>
-
-<div class="pair">
-<div class="explain">
-
-Putting the cast around `(stride * rows)` would be too late.
-This fix works for the values here. For arbitrary dimensions,
-a wider type can still run out of room. Before multiplying,
-divide the largest possible result by the stride to find the
-maximum safe row count. `ULLONG_MAX` comes from `<limits.h>`.
-
-</div>
-<div class="exhibit">
-
-```c focus=1
-if (stride != 0 && rows > ULLONG_MAX / stride)
-    return SIZE_ERROR;
-```
-
-</div>
-</div>
-
-Here `SIZE_ERROR` stands for the function’s error code. The
-short circuit in `&&` guards against division by zero.
-This reasoning about wraparound applies to unsigned arithmetic.
-Signed overflow in C has undefined behaviour.
-
-## A comparison can change too
-
-<div class="pair">
-<div class="explain">
-
-Here the values fit comfortably on all three targets.
-Predict whether the last line assigns 0 or 1.
+Suppose `delta` is a signed adjustment to a row number and
+`count` is the number of rows left. Both numbers fit easily.
+What value does C give to `less`?
 
 </div>
 <div class="exhibit">
@@ -286,24 +330,24 @@ int less = delta < count;
 </div>
 </div>
 
-C first finds a common type for the comparison. A `long` has
-higher **conversion rank** than an `int`, even when their
-widths match. The deciding question is whether `long` can
-represent **every** value of `unsigned int`.
+A `long` outranks an `int` even when they take the same space.
+An `unsigned int` has the rank of `int`. To compare this particular
+pair of types, ask whether `long` can represent **every** value of
+`unsigned int`. The compiler has to settle this for the types,
+even when the value of `count` happens to be one.
 
-On LP64 it can. The compiler converts `count` to `long`,
-so the comparison is $-1 < 1$. The result is **1**.
-
-On ILP32 and LLP64 it cannot. Both operands convert to
-`unsigned long`. Now the comparison is $4\,294\,967\,295 < 1$.
-The result is **0**.
+- On LP64, `long` can hold all those values. Converting `count`
+  to `long` gives $-1 < 1$, so `less` is **1**.
+- On ILP32 and LLP64, `long` cannot hold them all. The common
+  type is `unsigned long`. Converting −1 gives 4,294,967,295.
+  The comparison is $4\,294\,967\,295 < 1$, so `less` is **0**.
 
 <div class="pair">
 <div class="explain">
 
-If the intended order is the mathematical one, handle negative
-values first. The conversion below only runs when `delta` is
-nonnegative.
+For the ordinary mathematical ordering I can settle the negative
+case first. The right operand of `||` runs only when `delta` is
+nonnegative. The cast then preserves its value.
 
 </div>
 <div class="exhibit">
@@ -316,13 +360,13 @@ int less = delta < 0 ||
 </div>
 </div>
 
-## Three layouts for one structure
+## How padding changes an array
 
 <div class="pair">
 <div class="explain">
 
-Suppose I give each image block an identifier, a length and
-a pointer to its pixels.
+I can read the image a few rows at a time. Each block of rows
+gets an identifier, a length in bytes and a pointer to the pixels.
 
 ```c focus=3-4
 struct block {
@@ -332,14 +376,10 @@ struct block {
 };
 ```
 
-On the Cortex-M target all three members occupy four bytes each.
-The structure takes 12 bytes. On Windows x64 only the pointer
-grows, and it starts at offset 8, already aligned. That makes 16.
-
-On x86-64 Linux the members add up to 20 bytes, yet
-`sizeof(struct block)` returns **24**. The ABI requires `len`
-to start on an eight-byte boundary. Four bytes of **padding**
-separate it from `id`.
+How far apart are two consecutive descriptors in an array?
+Add the field sizes on x86-64 Linux and you get
+$4 + 8 + 8 = 20$ bytes. Yet the next descriptor starts **24 bytes**
+after the first. Would putting `id` last save four bytes?
 
 </div>
 
@@ -347,25 +387,37 @@ separate it from `id`.
 
 </div>
 
-Move `id` to the end. On LP64 the gap disappears between
-members and reappears at the end. Why keep four unused bytes
-after the last member? Put two blocks in an array. At a stride
-of 20 bytes, the second block’s `len` would start four bytes
-short of an eight-byte boundary.
+Under the [System V AMD64 ABI][sysv], `len` must begin at an
+eight-byte boundary. The first available byte after `id` is at
+offset 4. The first suitable one is at offset 8. The four unused
+bytes in between are **padding**.
 
-On Windows the same rearrangement actually makes the structure
-larger. The pointer needs padding before it and the next block
-needs padding after `id`. These are alignment rules of the
-specific ABIs in the illustration. The initials alone cannot
-predict the layout.
+On the Cortex-M target the members occupy four bytes each, for
+a total of 12. On [Windows x64][x64], `id` and `len` together occupy
+eight bytes. The pointer can follow immediately, making 16 bytes.
+
+With `id` last, the Linux layout has no gaps between
+members. Can the second descriptor start at offset 20? Its first
+member would be `len`, four bytes short of the next eight-byte
+boundary.
+The padding has simply moved to the end.
+
+On Windows x64 the same edit makes the structure grow from 16 to
+24 bytes. Four bytes of padding go before the pointer and four
+after `id`. On the Cortex-M it still takes 12. To predict all three
+results we needed the alignment rules of the particular ABIs as
+well as the widths in the data models.
 
 ## Ask the compiler
 
-Here is a small C11 program to run with the same compiler
-options as the code you are studying. `sizeof` counts C bytes.
-`CHAR_BIT` gives the number of bits in one such byte.
-`offsetof` measures from the start of the structure, including
-any intervening padding.
+Here is my test for a C11 implementation with the standard
+library. Compile it with the same options as the code you want
+to understand.
+
+`sizeof` counts C bytes and `CHAR_BIT` gives their width in bits.
+The `offsetof` macro counts bytes from the start of the structure
+to the chosen member. Compare the two offsets with your prediction
+before moving `id` to the end and repeating the experiment.
 
 ```c focus=20-21
 #include <limits.h>
@@ -393,37 +445,35 @@ int main(void)
 }
 ```
 
-I choose a type by asking what has to stay the same when
-the program moves.
+The choice I have to make in the original program depends on what
+the number describes.
 
-**An object in memory.** Use `size_t` for its size. That is
-the unsigned type returned by `sizeof`, and `%zu` is its
-`printf` conversion. For a representable difference between
-two pointers into the same array, use `ptrdiff_t`.
+**The size of an object.** I use `size_t`, the unsigned type of
+`sizeof`, and print it with `%zu`. On x86-64 Linux with LP64,
+`%lu` happens to work because `size_t` is `unsigned long`. On
+Windows x64 a `size_t` takes eight bytes, but `%lu` still requires
+an `unsigned long` of four. Passing the wrong type to `printf`
+has undefined behaviour. For a representable difference between
+pointers into the same array, I use `ptrdiff_t`.
 
-This is an easy place to miss a Windows porting bug. On the usual
-LP64 ABI for x86-64 Linux, `%lu` works for `sizeof` because `size_t` is an
-`unsigned long`. On Windows x64, `size_t` is 64 bits and `%lu`
-still asks for a 32-bit `unsigned long`. That format mismatch
-has undefined behaviour.
+**A field in a file.** For an unsigned field exactly 32 bits wide
+I use `uint32_t` from `<stdint.h>` where available, and encode the
+bytes in the order the format specifies. Writing an entire C
+structure would include its padding and use the machine’s
+byte order.
 
-**A field in a file.** If the format specifies a 32-bit unsigned
-integer, `uint32_t` from `<stdint.h>` expresses that width on
-implementations that provide it. Encode the bytes in the order
-specified by the format. Writing a whole C structure would also
-write its padding and leave the byte order up to the machine.
-
-**An address.** Keep it in a pointer. When an integer round trip
-is necessary, `uintptr_t`, where provided, lets a `void *`
-value survive conversion to an unsigned integer and back.
+**An address.** I keep it in a pointer. Where available, `uintptr_t`
+permits a `void *` to travel through an unsigned integer and back
+to a pointer that compares equal to the original.
 
 <div class="pair">
 <div class="explain">
 
-**A calculation.** Choose a type that can hold the intermediate
-values. When printing a `uint64_t`, use the `PRIu64` macro
-from `<inttypes.h>`. The type behind `uint64_t` might be
-`unsigned long` on one system and `unsigned long long` on another.
+**The byte count for the image.** The product has to fit before
+I store it. For this image I can keep the result of the widened
+multiplication in a `uint64_t`. The `PRIu64` macro from `<inttypes.h>`
+selects the right format even when the underlying type changes
+between `unsigned long` and `unsigned long long`.
 
 </div>
 <div class="exhibit">
@@ -436,16 +486,43 @@ printf("%" PRIu64 "\n", total);
 </div>
 </div>
 
-For our image, a 64-bit counter can describe a 4 GiB file even
-on a machine with 32-bit pointers. A 32-bit `size_t` cannot
-describe a single object that large. I can still read the file
-one row at a time.
+One extra row brought us to exactly 4 GiB. We lost bit 32 at
+the multiplication because both operands were 32-bit unsigned
+values on Windows. Widen either one first and the very same
+eight-byte destination holds 4,294,967,296.
+
+I can count that many bytes even on our Cortex-M target. Its
+32-bit `size_t` cannot describe a single object that large.
+With enough memory for a single row, I can still count the whole
+image and read it one row at a time.
 
 ## Sources
 
-- [ISO C11 committee draft N1570 (PDF)](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf), sections 5.2.4.2.1, 6.2.5, 6.3.1.8, 6.5.3.4, 6.7.2.1, 7.8, 7.20 and 7.21.6.1.
-- [Arm, Procedure Call Standard for the Arm Architecture](https://github.com/ARM-software/abi-aa/blob/main/aapcs32/aapcs32.rst), fundamental types, aggregates and C language mappings.
-- [System V ABI for x86-64](https://gitlab.com/x86-psABIs/x86-64-ABI) and [GCC, x86 options](https://gcc.gnu.org/onlinedocs/gcc/x86-Options.html), including `-mx32`.
-- [Microsoft, Abstract Data Models](https://learn.microsoft.com/en-us/windows/win32/winprog64/abstract-data-models) and [x64 type and storage layout](https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions).
-- [Raymond Chen, Why did the Win64 team choose the LLP64 model?](https://devblogs.microsoft.com/oldnewthing/20050131-00/?p=36563), 31 January 2005.
-- [Microsoft, BITMAPINFOHEADER](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader) and [Windows Data Types](https://learn.microsoft.com/en-us/windows/win32/winprog/windows-data-types).
+- [ISO C11 committee draft N1570 (PDF)][c11]. See §§5.2.4.2.1 and
+  6.2.5 for integer ranges and unsigned arithmetic, §§6.3.1.1,
+  6.3.1.3, 6.3.1.8, 6.5.5, 6.5.8 and 6.7.9 for conversions and
+  initialisation, and §§6.5.3.4, 6.7.2.1, 7.8, 7.19, 7.20 and
+  7.21.6.1 for layout, types and format strings.
+- [Arm AAPCS32][aapcs32] and [AAPCS64][aapcs64] give the C type
+  mappings and alignment rules. [Apple’s Arm64 conventions][apple]
+  document the sizes on Apple silicon.
+- [System V AMD64 ABI][sysv], §3.1.2, figure 3.1 and the rules for
+  aggregates. [GCC’s x86 options][gcc] explain how to select LP64
+  and ILP32 on x86-64.
+- Microsoft’s [data models][models], [x64 layout rules][x64] and
+  [Windows data types][wintypes] describe the Win32 and Win64 choices.
+- [Raymond Chen’s account of LLP64][chen], 31 January 2005, explains
+  the decision using the [bitmap header][bitmap].
+
+[c11]: https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf
+[conversions]: https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=71
+[aapcs32]: https://github.com/ARM-software/abi-aa/blob/main/aapcs32/aapcs32.rst
+[aapcs64]: https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst
+[apple]: https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms
+[sysv]: https://gitlab.com/x86-psABIs/x86-64-ABI
+[gcc]: https://gcc.gnu.org/onlinedocs/gcc/x86-Options.html#index-mx32
+[models]: https://learn.microsoft.com/en-us/windows/win32/winprog64/abstract-data-models
+[x64]: https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions
+[wintypes]: https://learn.microsoft.com/en-us/windows/win32/winprog/windows-data-types
+[chen]: https://devblogs.microsoft.com/oldnewthing/20050131-00/?p=36563
+[bitmap]: https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader

@@ -5,7 +5,8 @@ import type { full } from '../../logic/adders';
 
 type Cell = ReturnType<typeof full>;
 
-export function signals(cell: Cell, fullAdder: boolean): Record<string, number> {
+export function signals(cell: Cell,
+  fullAdder: boolean): Record<string, number> {
   const { a, b, cin, p, g, h, sum, carry } = cell;
   const inputs = { A: a, B: b, S: sum };
   return fullAdder
@@ -44,6 +45,6 @@ export function showCircuit(root: HTMLElement, cell: Cell, fullAdder: boolean,
     el.textContent = read(el.dataset.value!);
   }
   for (const el of root.querySelectorAll<SVGElement>('[data-level]')) {
-    el.classList.toggle('active', step === Number(el.dataset.level));
+    el.classList.toggle('active', forward && step === Number(el.dataset.level));
   }
 }

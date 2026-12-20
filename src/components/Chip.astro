@@ -2,84 +2,67 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// One quadrant of a 2:1 axonometric projection. Route from each
-// solder pad to its via. The two stencils have different lead pitches.
+// One bank of leads per side. Mirror the routing on the board plane,
+// then draw the rear leads, the package and finally the front leads.
 const banks = [
-  [179, 220, 202, 257, 298, 244, 321, 270, 344, 303, 325, 276, 348, 314, 341, 295],
-  [174, 228, 273, 315, 270, 344, 307, 330],
+  [164, 192, 210, 219, 249, 222, 242],
+  [185, 218, 190, 229, 243, 249, 232],
 ];
-const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
+const sides = [1, -1];
+const pins = banks[0].map((_, i) => 15 + 20*i);
 ---
-<svg class="chip" viewBox="-364 -181 728 362" role="img"
-  aria-label="An integrated circuit with a terminal prompt embossed on its lid. Four banks of leads connect it to circuit board traces."
-  fill="none" stroke="currentColor">
-  {banks.map((runs, compact) => {
-    const pitch = 160 / runs.length;
-    return <g class={compact ? 'compact' : 'fine'}>
-      <defs>
-        <g id={'traces-' + compact} stroke-width={compact ? 5.5 : 2.1}>
-          {runs.map((end, i) => {
-            const x = 35 + pitch * i;
-            const y = 101 - x / 2;
-            const stop = 151 - i * pitch * .82;
-            const leg = 2 * (stop - y);
-            return <>
-              <path d={`M${x} ${y}l${leg} ${leg/2}H${end}`} />
-              <ellipse cx={end} cy={stop} rx={compact ? 8 : 4.8}
-                ry={compact ? 6 : 3.5} fill="var(--paper)" />
-            </>;
-          })}
-        </g>
-        <g id={'pins-' + compact}>
-          {runs.map((_, i) => (
-            <g transform={`translate(${15 + pitch*i} ${-7.5 - pitch*i/2 + 68})`} stroke-width={compact ? 2.6 : 1.65}>
-              <path fill="var(--paper)" d="M-5-3 1-6l12 6v13l10 5v5l-6 3-11-6V7L-5 2Z"/>
-              <path d="M-5-3 7 3v13l10 5v5M7 3l6-3m4 21 6-3" />
-              <path fill="currentColor" d="M7 3l6-3v13l-6 3Z"/>
-            </g>
-          ))}
-        </g>
-      </defs>
-      {[1,-1].map(s => <g transform={`scale(${s} 1)`}>
-        <use href={'#traces-' + compact} />
-        <use href={'#traces-' + compact} transform="scale(1 -1)" />
-        <use href={'#pins-' + compact} transform="scale(1 -1) translate(0 1)" />
-      </g>)}
-    </g>;
-  })}
-  <g stroke-width="3">
-    <path d="M-182-28 0-119 182-28v29L0 92-182 1Z" fill="currentColor"/>
-    <path d="M-182-16 0 75 182-16M0 64v26" stroke="var(--paper)" />
-    <path d="M-182-28 0-119 182-28 0 63Z" fill="var(--paper)" />
-    <path d="M-165-28 0-110 165-28 0 54Z" fill="currentColor" />
-    <g class="fine" transform="matrix(1 .5 -1 .5 0 -28)"
-      stroke="var(--paper)" stroke-width="2.5">
-      {[0,90,180,270].map(r => <g transform={`rotate(${r})`}>
-        {seq(16).map(i => <path d={`M${-70+i*9} -82v10`} />)}
-      </g>)}
+<svg class="chip" viewBox="-261 -130 522 290" role="img"
+  aria-label="A chip with the Interface terminal prompt on its lid.
+    Four banks of leads connect it to traces on the board."
+  fill="none" stroke="var(--key)" stroke-width="3.5"
+  stroke-linejoin="round" stroke-linecap="round">
+  {sides.map(sx => sides.map(sy => (
+    <g transform={`translate(0 15) scale(${sx} ${sy})`}
+      stroke="var(--route)">
+      {pins.map((x, i) => {
+        const y = 75 - x/2;
+        const end = banks[sy === sx ? 0 : 1][i];
+        const stop = 133 - 15*i;
+        return <>
+          <path d={`M${x} ${y}l${2*(stop-y)} ${stop-y}H${end}`} />
+          <ellipse cx={end} cy={stop} rx="6.5" ry="4.5"
+            fill="var(--paper)" />
+        </>;
+      })}
     </g>
-    <path d="m-137-48 137-68 137 68v20L0 40l-137-68Z"
-      fill="currentColor" stroke="var(--paper)" />
-    <path d="m-137-48 137 68 137-68M0 20v20" stroke="var(--paper)"/>
-    <g transform="matrix(1 .5 -1 .5 0 -48)">
-      <rect x="-67" y="-67" width="134" height="134" fill="var(--paper)"/>
-      <path d="M-61-61H47l14 14V61H-61Z" fill="currentColor" />
-      <g fill="var(--paper)" stroke="none">
-        <path transform="rotate(-45)"
-          d="m-47-24 11-11L-1 0l-35 35-11-11 24-24Z M-4 20h45v15H-4Z"/>
-        <circle cx="-49" cy="49" r="4" />
-      </g>
+  )))}
+  {sides.map(s => (
+    <g transform={`scale(${s} 1)`}>
+      {pins.map(x =>
+        <g transform={`translate(${x} ${x/2 - 79})`}>
+          <path d="M-5 0l30-15 10 5V7L5 14Z" fill="var(--ivory)" />
+          <path d="M35-10 4 5" stroke-width="2" />
+        </g>)}
     </g>
+  ))}
+  <path d="M-159 0 0-80 159 0V15L0 95-159 15Z" fill="var(--key)" />
+  <path d="M-159 0 0-80 159 0 0 80Z" fill="var(--sea)" />
+  <path d="M-150-20 150-20V-3L0 72-150-3Z" fill="var(--key)" />
+  <path d="M-150-20 0-95 150-20 0 55Z" fill="var(--sun)" />
+  <path d="M-115-39 115-39v18L0 36-115-21Z" fill="var(--ivory)" />
+  <path d="M0 19V36" />
+  <path d="M-115-39 0-97 95-49V-29L0 19Z" fill="var(--lapis)" />
+  <path d="M95-49V-29L115-39Z" fill="var(--fire)" />
+  <g transform="translate(0 -39) scale(1 .65)">
+    <path d="M-54-23-42-35-7 0-42 35-54 23-31 0Z"
+      fill="var(--ivory)" />
+    <path d="M-12 18H39V35H-12Z" fill="var(--sun)" />
   </g>
-  {banks.map((_, i) => <g class={i ? 'compact' : 'fine'}>
-    <use href={'#pins-' + i} />
-    <use href={'#pins-' + i} transform="scale(-1 1)" />
-  </g>)}
+  <ellipse cy="42" rx="10" ry="5" fill="var(--fire)" />
+  {sides.map(s => (
+    <g transform={`scale(${s} 1)`}>
+      {pins.map(x =>
+        <g transform={`translate(${x} ${64-x/2})`}>
+          <path d="M-5 0 5-5 15 0V21L30 28V34L20 39 5 32V5L-5 0Z"
+            fill="var(--ivory)" />
+          <path d="M5 5 15 0M5 26V32M5 26 15 21M5 26 20 33 30 28M20 33V39"
+            stroke-width="2" />
+        </g>)}
+    </g>
+  ))}
 </svg>
-<style>
-  .compact { display: none; }
-  @container page (width < 60rem) {
-    .fine { display: none; }
-    .compact { display: inline; }
-  }
-</style>

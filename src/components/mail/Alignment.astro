@@ -7,12 +7,16 @@ import FigureLabel from '../FigureLabel.astro';
 import { cases, evaluate } from '../../logic/mail-alignment';
 const original = evaluate(cases[0], false);
 ---
-<figure class="mail-lab alignment" data-figure="live">
+<figure class="mail-lab alignment" data-figure="exercise" id="exercise-3"
+  tabindex="-1" data-example="Exercise 3 · Compare DMARC alignment">
   <figcaption>
-    <FigureLabel /> Which identity carries the DMARC pass?
+    <FigureLabel /> 3 · Compare DMARC alignment
   </figcaption>
   <p class="task-hint">
-    Choose a delivery scenario and see which checks count towards DMARC.
+    Choose <strong>Vendor only</strong>. SPF and DKIM both pass.
+    Will either pass count for DMARC?
+    Next try <strong>Subdomain</strong> with strict alignment off and on.
+    Compare <strong>Similar name</strong> with the reservation.
   </p>
   <div class="settings" hidden>
     <div class="options segments long" role="group"
@@ -21,7 +25,10 @@ const original = evaluate(cases[0], false);
         <button type="button" aria-pressed={i === 0}>{label}</button>
       )}
     </div>
-    <label><input type="checkbox" /> Use strict alignment on each path</label>
+    <label>
+      <input type="checkbox" />
+      Require strict alignment
+    </label>
   </div>
   <div>
     <p class="scenario">{cases[0].label} · Relaxed alignment</p>
@@ -35,12 +42,14 @@ const original = evaluate(cases[0], false);
           </dt>
           <dd><code>{original[name].domain}</code></dd>
           <dt>Authentication</dt>
-          <dd data-auth>{original[name].pass ? 'Pass' : 'Fail'}</dd>
+          <dd data-auth data-failed={!original[name].pass || undefined}>
+            {original[name].pass ? 'Pass' : 'Fail'}
+          </dd>
           <dt>Alignment</dt>
-          <dd data-align>
+          <dd data-align data-failed={!original[name].aligned || undefined}>
             {original[name].aligned ? 'Aligned' : 'Unaligned'}
           </dd>
-          <dt>DMARC</dt>
+          <dt>For DMARC</dt>
           <dd><strong>
             {original[name].qualifies ? 'Counts' : 'Does not count'}
           </strong></dd>
@@ -60,12 +69,14 @@ const original = evaluate(cases[0], false);
           <dt>{sample.label}</dt>
           <dd>{evaluate(sample, false).passes ? 'Pass' : 'Fail'} relaxed
             {' · '}{evaluate(sample, true).passes ? 'Pass' : 'Fail'} strict</dd>
+          <dd class="lesson">{sample.lesson}</dd>
         </div>
       )}
     </dl>
   </details>
-  <p class="note">Each author here has a DMARC policy. The subdomain belongs
-    to the same organisation as its parent. Each case has one signature.</p>
+  <p class="note">Each example has one signature and a DMARC policy.
+    One authenticated, aligned domain is enough. Relaxed alignment compares
+    organisational domains.</p>
 </figure>
 <script>
   import { cases, evaluate } from '../../logic/mail-alignment';
@@ -87,10 +98,12 @@ const original = evaluate(cases[0], false);
         const path = branch.dataset.path === 'spf' ? result.spf : result.dkim;
         branch.dataset.qualifies = String(path.qualifies);
         branch.querySelector('code')!.textContent = path.domain;
-        branch.querySelector('[data-auth]')!.textContent =
-          path.pass ? 'Pass' : 'Fail';
-        branch.querySelector('[data-align]')!.textContent =
-          path.aligned ? 'Aligned' : 'Unaligned';
+        const auth = branch.querySelector('[data-auth]')!;
+        const align = branch.querySelector('[data-align]')!;
+        auth.textContent = path.pass ? 'Pass' : 'Fail';
+        auth.toggleAttribute('data-failed', !path.pass);
+        align.textContent = path.aligned ? 'Aligned' : 'Unaligned';
+        align.toggleAttribute('data-failed', !path.aligned);
         branch.querySelector('strong')!.textContent =
           path.qualifies ? 'Counts' : 'Does not count';
       });
@@ -121,51 +134,65 @@ const original = evaluate(cases[0], false);
     inline-size: 1.2rem;
     block-size: 1.2rem;
   }
-  .alignment .options { margin-block-end: .2rem; }
+  .alignment .options { margin-block-end: .35rem; }
   .scenario { font-weight: 700; }
-  .alignment .author {
+  .author {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 .6rem;
-    margin-block: .65rem .9rem;
+    gap: 0 .65rem;
+    margin-block: .75rem;
     font-weight: 700;
   }
-  .author code { color: var(--subject); }
+  .author code { font-weight: 700; }
   .branches {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .25rem 1.35rem;
+    gap: .25rem 1.5rem;
+    font-size: 1rem;
   }
   .branch {
-    border-block-start: 2px solid;
-    padding-block-start: .5rem;
     display: grid;
     grid-template-rows: subgrid;
     grid-row: span 5;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    column-gap: .35rem;
-    font-size: 1rem;
+    gap: .25rem .5rem;
+    border-block-start: .15rem solid var(--rule-ink);
+    padding-block-start: .5rem;
   }
-  .identity { font-weight: 700; color: var(--subject); }
+  .branch dt { color: var(--secondary); }
+  .branch .identity { color: var(--ink); font-weight: 900; }
   .identity, .identity + dd { grid-column: 1 / -1; }
-  .identity + dd { margin-block-end: .35rem; }
+  .identity + dd { margin-block-end: .5rem; }
+  .branch [data-failed] { color: var(--change); font-weight: 700; }
   .branch strong { color: var(--change); }
+  [data-qualifies="true"] { border-color: var(--result); }
   [data-qualifies="true"] strong { color: var(--result); }
   .fallback { margin-block-start: .55rem; }
   .fallback dl > div {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 .65rem;
-    padding-block: .25rem;
+    gap: 0 .75rem;
+    padding-block: .35rem;
+    break-inside: avoid;
   }
   .fallback dt { flex: 0 0 7rem; font-weight: 700; }
+  .fallback .lesson { flex-basis: 100%; }
   @media screen {
     .settings:not([hidden]) + div .scenario { display: none; }
+    .alignment[data-ready] .lesson { display: none; }
+  }
+  @container (16rem <= width < 40rem) {
+    .settings .options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .options button:first-child { grid-column: 1 / -1; }
+    .options button { padding-inline: .25rem; }
   }
   @container (width < 33rem) {
     .branches { grid-template-columns: 1fr; }
-    .branch + .branch { margin-block-start: .8rem; }
+    .branch + .branch { margin-block-start: .75rem; }
   }
   @container (width < 21rem) {
     .fallback dl > div { display: block; }

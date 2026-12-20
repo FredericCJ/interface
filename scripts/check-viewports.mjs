@@ -7,7 +7,13 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { preview } from 'astro';
 import { chromium } from 'playwright-core';
+import { checkAdders } from './check-adders.mjs';
+import { checkMail } from './check-mail.mjs';
+import { checkNumbers } from './check-numbers.mjs';
+import { checkNavigation } from './check-navigation.mjs';
+import { measurePlates } from './check-plates.mjs';
 import { measureContrast } from './check-contrast.mjs';
+import { checkGeometry, measureGeometry } from './check-geometry.mjs';
 import { measureLayout } from './measure-layout.mjs';
 
 const displays = readFileSync('spec/Displays.csv', 'utf8').trim()
@@ -42,6 +48,7 @@ const spacing = `
 const baseline = new Map();
 const contrasts = new Map();
 const failures = [];
+const frames = [];
 
 // Give ResizeObserver a layout cycle to replace overlong MathML with the
 // equivalent wrapped factors when a font, size or spacing override changes.
@@ -131,6 +138,17 @@ async function search(page, check) {
 // Sample actual hit targets. A stretched pseudo-element would make the
 // whitespace between artwork and headline follow the link as well.
 async function storyTargets(page) {
+  const feature = page.locator('.hero a[href]');
+  assert.equal(await feature.count(), 1);
+  assert.equal(await feature.getAttribute('href'),
+    '/interface/articles/binary-adders/');
+  for (const selector of ['#question', '#action', '.carry-cover']) {
+    const target = feature.locator(selector);
+    assert.ok(await target.isVisible());
+    const events = await target.evaluate(el =>
+      getComputedStyle(el).pointerEvents);
+    assert.equal(events, 'auto');
+  }
   const stories = page.locator('.story');
   const results = await stories.evaluateAll(items => items.map(el => {
     const a = el.querySelector('a');
@@ -160,7 +178,8 @@ async function storyTargets(page) {
   assert.equal(await named.count(), 1);
   const clickable = await first.evaluate(el => {
     const link = el.querySelector('a');
-    const hit = (x, y) => document.elementFromPoint(x, y)?.closest('a') === link;
+    const hit = (x, y) =>
+      document.elementFromPoint(x, y)?.closest('a') === link;
     const [image, title, meta, p] =
       ['.drawing', '.story-title', '.meta', 'p']
       .map(s => el.querySelector(s).getClientRects()[0]);
@@ -232,7 +251,8 @@ async function checkFigures(page, plain) {
       const kind = fig.dataset.figure;
       if (kind === 'listing' && fig.matches('.listing')) continue;
       const actual = fig.querySelector('.figure-label')?.innerText.trim();
-      const expected = off && kind !== 'inspection' ? 'Figure' : labels[kind];
+      const live = kind === 'live' || kind === 'trace';
+      const expected = off && live ? 'Figure' : labels[kind];
       const controls = [...fig.querySelectorAll('button,input,select')]
         .filter(el => el.checkVisibility({ visibilityProperty: true }));
       if (!labels[kind] || actual !== expected) {
@@ -273,7 +293,11 @@ async function review(browser, base, display, theme) {
     const response = await page.goto(base + route);
     assert.ok(response.ok(), route + ' HTTP ' + response.status());
     if (theme === 'dark' && route === routes[0]) {
+      const menu = page.locator('#menu > summary');
+      const narrow = await menu.isVisible();
+      if (narrow) await menu.press('Space');
       await page.locator('#theme').press('Enter');
+      if (narrow) await page.keyboard.press('Escape');
     }
     if (!plain) {
       const dark = await page.locator('#theme').getAttribute('aria-pressed');
@@ -300,6 +324,11 @@ async function review(browser, base, display, theme) {
       const where = id + ' ' + key;
       const paired = !!(display.reference || references.has(id));
       const result = await page.evaluate(measureLayout, { paired });
+      const plates = await page.evaluate(measurePlates);
+      if (route.includes('binary-adders')) {
+        assert.ok(plates.labels && plates.scripts, where + ' missing samples');
+      }
+      result.problems.push(...plates.problems);
       assert.deepEqual(result.metrics, [screen.width, screen.height,
         viewport.width, viewport.height, scale], where);
       measure = Math.max(measure, result.measure);
@@ -325,6 +354,10 @@ async function review(browser, base, display, theme) {
       }
     }
     await check('initial');
+    if (displays.includes(display)) {
+      const reading = await page.evaluate(measureGeometry);
+      frames.push({ id, theme, route, ...reading });
+    }
     if (!route && !enlarge) await storyTargets(page);
     if (!route) {
       assert.equal(await page.locator('#stories.grid').count(), 1,
@@ -384,10 +417,10 @@ async function review(browser, base, display, theme) {
         await check('timing cursor');
       }
     }
-    const contents = page.locator('.contents details:not([open]) > summary');
+    const contents = page.locator('.contents > details:not([open]) > summary');
     if (await contents.isVisible()) {
       await contents.press('Space');
-      await page.locator('.contents a').first().waitFor();
+      await page.locator('.contents ol a').first().waitFor();
       await check('contents');
     }
     if (id === 'reflow' || plain) {
@@ -432,9 +465,20 @@ async function checkPrint(browser, base) {
   for (const route of routes) {
     await page.goto(base + route);
     await page.evaluate(() => document.fonts.ready);
+    assert.deepEqual((await page.evaluate(measurePlates)).problems, [],
+      route + ' print labels');
     const figures = await page.evaluate(() => {
       const area = document.documentElement;
       if (area.scrollWidth > area.clientWidth) throw Error('Print overflow');
+      // Edited bits print as unboxed digits. Commands must disappear.
+      const controls = '.prose :is(button,input,select,.task-hint,.skip-bits)';
+      for (const el of document.querySelectorAll(controls)) {
+        if (!el.checkVisibility({ visibilityProperty: true })) continue;
+        if (!el.matches('.slice button, .pattern button, .weights button')
+          || parseFloat(getComputedStyle(el).borderTopWidth) > 0) {
+          throw Error('Printed control ' + el.outerHTML.slice(0, 100));
+        }
+      }
       return [...document.querySelectorAll('.prose figure')].map(el => {
         const caption = el.querySelector('figcaption');
         const code = el.matches('.listing');
@@ -469,6 +513,19 @@ let server;
 try {
   server = await preview({ server: { host: '127.0.0.1' }, logLevel: 'silent' });
   const base = 'http://127.0.0.1:' + server.port + '/interface/';
+  await checkNavigation(browser, base);
+  for (const [id, exercise] of [
+    ['binary-adders', checkAdders],
+    ['a-number-in-bits', checkNumbers],
+    ['verify-email-senders', checkMail],
+  ]) {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    page.setDefaultTimeout(6000);
+    await page.goto(base + 'articles/' + id + '/');
+    await exercise(page);
+    await page.close();
+    console.log('V04/V08 interaction and feedback', id);
+  }
   await checkPrint(browser, base);
   const narrow = { width: 320, height: 780 };
   const reflow = { id: 'reflow', viewport: narrow, screen: narrow,
@@ -486,6 +543,7 @@ try {
   const enlarged = { width: 1280, height: 900 };
   await review(browser, base, { viewport: enlarged, screen: enlarged,
     id: '200% text', scale: 1, enlarge: true, view: 'IF-QA-04' }, 'light');
+  await checkGeometry(browser, base, displays, routes, frames);
   for (const p of contrasts.values()) {
     console.log('IV-CON', p.kind, p.foreground, 'on', p.background,
       p.ratio, p.where, p.location);

@@ -26,15 +26,19 @@ const { label, options, initial = 0 } = Astro.props;
     const buttons = options.querySelectorAll('button');
     const cases = root.querySelectorAll<HTMLElement>('[data-case]');
     const status = root.querySelector('[role=status]')!;
+    const figure = root.closest('figure')!;
     buttons.forEach((button, index) => {
+      const panel = cases[index];
+      panel.id = `${figure.id}-case-${index}`;
+      button.setAttribute('aria-controls', panel.id);
       button.onclick = () => {
         buttons.forEach((b, i) =>
           b.setAttribute('aria-pressed', String(i === index)));
         cases.forEach((panel, i) => panel.hidden = i !== index);
-        status.textContent = cases[index].dataset.case!;
+        status.textContent = panel.dataset.case!;
       };
     });
     options.hidden = false;
-    root.closest('figure')!.dataset.ready = '';
+    figure.dataset.ready = '';
   }
 </script>

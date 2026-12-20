@@ -12,7 +12,7 @@ const steps = [
     'Shift the smaller significand right once. The binary points line up.'],
   ['Add', '1.10 + 0.11 = 10.01',
     'Add at a common scale. A carry creates a second digit before the point.'],
-  ['Normalize', '{10.01 \\times 2^0} = {1.001 \\times 2^1}',
+  ['Normalise', '{10.01 \\times 2^0} = {1.001 \\times 2^1}',
     'Move the point left one place and increment the exponent.'],
   ['Round', '{1.001_2 \\times 2^1} = {2.25_{10}}',
     'All significant bits fit. No nonzero bit is discarded.'],
@@ -22,18 +22,23 @@ const steps = [
 ];
 ---
 <figure class="lab addition" data-figure="trace"
+  id="binary32-addition" data-example="Binary32 addition"
   aria-label="Floating-point addition in six steps">
   <figcaption>
     <FigureLabel /> <span class="fig-id">05</span> Inside a binary32 addition
   </figcaption>
-  <p class="task-hint">Step through the addition to see how the exponents
-    and significands change.</p>
-  <p><span data-input-sum set:html={typeset('1.5 + 0.75')} /> in decimal.
-    The significands below use binary digits.</p>
+  <p class="task-hint">Step through the sum. Where does the binary point
+    move when the addition produces a carry?</p>
+  <div class="input-sum">
+    <b>Decimal input</b>
+    <span data-input-sum set:html={typeset('1.5 + 0.75')} />
+  </div>
+  <p>The significands below use binary digits. These six operations
+    illustrate the calculation, independent of processor timing.</p>
   <ol>
     {steps.map(([label,value,reason], i) =>
       <li class="step-line">
-        <b>{i+1}. {label}</b>
+        <b><span class="number">{i + 1}</span>{label}</b>
         {label === 'Pack' ? <code>{value}</code>
           : <span class="sum" set:html={typeset(value)} />}
         <span data-reason>{reason}</span>
@@ -75,26 +80,49 @@ const steps = [
   }
 </script>
 <style>
-  .addition ol { list-style: none; margin: 1rem 0 1.5rem; padding: 0; }
+  .input-sum {
+    display: flex;
+    gap: .25rem .8rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  [data-input-sum] { font-size: 1.15rem; }
+  .addition ol {
+    list-style: none;
+    margin: 1rem 0 1.5rem;
+    padding: 0;
+    font-variant-numeric: tabular-nums;
+  }
   .addition li {
     display: grid;
     grid-template-columns: 9rem minmax(0, 1fr);
-    gap: .25rem;
+    gap: .35rem;
     align-items: baseline;
     break-inside: avoid;
+    padding-block: .42rem;
   }
-  .addition li + li { margin-top: .6rem; }
-  .addition [data-reason] { grid-column: 1 / -1; }
-  .addition code { color: var(--result); }
+  .addition li + li { margin-top: 0; }
+  .addition [data-reason] { grid-column: 2; }
+  .addition code { color: var(--result); font-size: 1rem; }
   .addition li b {
-    border-inline-start: .25rem solid transparent;
-    padding-inline-start: .55rem;
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    line-height: 1.45;
   }
-  .addition [aria-current] b {
-    color: var(--accent);
+  .number {
+    width: 1.8rem;
+    flex-shrink: 0;
+    color: var(--secondary);
+    text-align: center;
+    border-inline-start: .2rem solid transparent;
+  }
+  .addition [aria-current] b { color: var(--accent); }
+  .addition [aria-current] .number {
+    color: inherit;
+    background: var(--surface);
     border-color: currentColor;
-    text-decoration: underline;
-    text-underline-offset: .2em;
+    font-weight: 900;
   }
   @media screen {
     .addition:has(.transport:not([hidden])) [data-reason] { display: none; }
@@ -104,5 +132,6 @@ const steps = [
   }
   @container (width < 30rem) {
     .addition li { grid-template-columns: minmax(0, 1fr); }
+    .addition [data-reason] { grid-column: auto; }
   }
 </style>

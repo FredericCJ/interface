@@ -27,23 +27,28 @@
 }
 .lab button { border-color: var(--accent); }
 :is(.lab, .transport) button:enabled:not([aria-disabled=true]):hover {
-  text-decoration: underline;
-  text-underline-offset: .2em;
+  outline: 1px solid currentColor;
+  outline-offset: -3px;
 }
 .lab button[aria-pressed=true], .transport button.primary, .lab button.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--paper);
 }
-.lab :is([data-input], [data-cin])[aria-pressed=true] b {
-  text-decoration: underline;
-  text-underline-offset: .15em;
+.lab button.changed:is([data-input], [data-cin], [data-flip]) {
+  border-bottom: .28em double currentColor;
+  padding-bottom: 0;
+}
+.lab [data-change] {
+  display: block;
+  color: var(--change);
+  font-weight: 700;
+  margin-bottom: .375rem;
 }
 .transport button[aria-disabled=true] {
   border: 1px dashed var(--ink);
   color: var(--ink);
   cursor: default;
-  font-weight: 400;
 }
 .lab button b { font: 600 1.12rem var(--mono); }
 .transport, .input-bar, .key-line {
@@ -53,14 +58,26 @@
   flex-wrap: wrap;
   font: 400 1rem/1.5 var(--sans);
 }
-.transport button.primary { min-width: min(100%, 6.5em); }
+/* Reserve the widest label, including its line breaks at high zoom. */
+.transport button.primary {
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  width: max-content;
+}
+.transport [data-play] span, .transport [data-play]::after {
+  grid-area: 1 / 2;
+}
+.transport [data-play]::after {
+  content: 'Trace from start';
+  visibility: hidden;
+}
 .transport .steps {
   display: flex;
   flex-wrap: wrap;
   gap: inherit;
 }
 .transport button {
-  border-radius: .7rem;
+  border-radius: var(--radius);
   color: var(--accent);
   padding-inline: .6rem;
 }
@@ -104,11 +121,21 @@
 }
 :is(.chain, .timing) [data-result] { font: 600 1.1rem/1.55 var(--mono); }
 
+.lab:is(.one-bit, .timing, .chain) .explanation {
+  margin-block: 1.4rem;
+  padding-inline-start: .9rem;
+  border-inline-start: .2rem solid var(--result);
+}
+.lab:is(.one-bit, .chain, .timing) [data-explain] {
+  display: block;
+  max-width: 30em;
+}
 /* The line style and a direct value identify each signal without colour. */
 .key-line { gap: .5rem 1.2rem; margin-block: 1rem .5rem; }
 .key-line span { display: inline-flex; align-items: center; gap: .4em; }
 .key-line i { width: 1.7em; border-top: 3px dashed; }
 .key-line .high { border-top: 4px solid var(--result); }
+.lab:has(.transport[hidden]) .waiting { display: none; }
 .key-line .pending { border-top: 3px dotted; }
 .key-line .junction {
   width: .55em;
@@ -138,20 +165,20 @@
   color: var(--result);
 }
 .lab .truth button {
-  min-width: max(44px, 3rem);
+  width: min(100%, 6rem);
+  min-width: 44px;
   padding: .1rem;
 }
-.lab .truth:has(td:not([hidden]) button) tr[data-row] { cursor: pointer; }
+.lab .truth td:first-child { border-inline-start: .24rem solid transparent; }
+.lab .truth .chosen td:first-child { border-inline-start-color: currentColor; }
 .lab .truth .chosen {
   color: var(--accent);
   font-weight: 750;
-  text-decoration: underline;
-  text-underline-offset: .22em;
 }
 .board {
   display: block;
   width: 100%;
-  font: 550 24px var(--mono);
+  font: 600 25px var(--mono);
   letter-spacing: 0;
   margin-block: .65rem 1.2rem;
 }
@@ -160,16 +187,18 @@
   margin-inline: auto;
 }
 .wide-board { inline-size: 36rem; }
-.half-board, .split-board { inline-size: 23rem; }
+.half-board, .split-board { inline-size: 21rem; }
 .split-board { display: none; }
 .split-board p { font-weight: 700; }
 .board text {
   text-anchor: middle;
-  dominant-baseline: middle;
+  dominant-baseline: central;
   fill: var(--ink);
   letter-spacing: normal;
   word-spacing: normal;
 }
+.board .symbol { font: italic 27px 'STIX Two Math', math; }
+.board .qualifier { font: 400 20px 'STIX Two Math', math; }
 .board .net { fill: currentColor; }
 .board .net[data-bit="1"] { color: var(--result); }
 .board .net path { fill: none; stroke: currentColor; stroke-width: 3; }
@@ -184,36 +213,25 @@
   stroke-width: 2.5;
   fill: var(--paper);
 }
-.board .post { rx: 3px; }
+.board .post { rx: 4px; }
 .board .post[data-bit="1"] { fill: var(--result); stroke: var(--result); }
 .board .post[data-bit="1"] + text { fill: var(--paper); }
-.board .logic-gate text { stroke: none; font: 700 24px var(--sans); }
+.board .logic-gate text { stroke: none; font: 700 25px var(--sans); }
 .board .logic-gate.active { stroke: var(--change); stroke-width: 5; }
 .board .logic-gate.active text { fill: var(--change); }
-.board path.pulse { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .board .net.flow path.pulse {
-    display: block;
-    stroke: var(--change);
-    stroke-width: 9;
-    stroke-dasharray: 12 110;
-    animation: send-bit .62s linear both;
-  }
-  @keyframes send-bit {
-    from { stroke-dashoffset: 12; }
-    to { stroke-dashoffset: -100; }
-  }
+  .board .net.flow path { animation: send-bit .6s ease-out; }
+  @keyframes send-bit { from { stroke-width: 6; } }
 }
-@container (max-width: 36rem) {
+@container (width < 35rem) {
   .wide-board { display: none; }
   .split-board { display: block; }
   .lab .truth :is(th, td) { padding-inline: .1rem; }
 }
-@container (max-width: 14rem) {
-  .one-bit [data-result] math { font-size: 1rem; }
-  .lab .truth th { font-size: .88rem; }
-  .lab .truth button { min-width: 44px; }
-  /* Keep a text-size equivalent beside diagrams limited by the viewport. */
+/* Below 432/25 em the glyphs in a split diagram would fall below 1rem.
+   Expose the linear description, which receives exactly the same updates. */
+@container (width < 17.3rem) {
+  .half-board, .split-board, .key-line { display: none; }
   .lab [data-circuit] {
     display: block;
     position: static;
@@ -221,7 +239,41 @@
     white-space: normal;
     inline-size: auto;
     block-size: auto;
+    margin-block: 1rem;
   }
+}
+@container (max-width: 15rem) {
+  .one-bit [data-result] math { font-size: 1rem; }
+  .lab.one-bit .explanation {
+    padding-inline-start: 0;
+    padding-block-start: .5rem;
+    border-inline-start: 0;
+    border-block-start: .2rem solid var(--result);
+  }
+  .one-bit [data-result] :is(math, semantics) { display: block; }
+  .one-bit [data-result] semantics > mrow {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: .2em;
+  }
+  .one-bit [data-result] annotation { display: none; }
+  /* The action needs a line of its own at 200% text on a phone.
+     Keep inputs and outputs aligned with the column headings. */
+  .truth :is(caption, thead, tbody) { display: block; }
+  .one-bit .truth { display: block; }
+  .one-bit .truth tr {
+    display: grid;
+    align-items: stretch;
+    grid-template-columns: 1fr 1fr 1.7fr 1fr;
+  }
+  [data-kind=full] .truth tr {
+    grid-template-columns: 1fr 1fr 1.2fr 1.8fr 1fr;
+  }
+  .lab .truth [data-choice] { grid-column: 1 / -1; }
+  .lab .truth th[data-choice] { grid-row: 1; border-bottom: 0; }
+  .lab .truth td[data-choice] { padding-bottom: .6rem; }
+  .lab .truth tr + tr { border-top: 1px solid var(--ink); }
 }
 @media (forced-colors: active), print {
   .board .post[data-bit="1"],
@@ -229,8 +281,8 @@
     background: var(--paper);
     color: var(--ink);
     border-color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: .2em;
+    border-style: double;
+    border-width: 3px;
     fill: var(--paper);
   }
   .board .post[data-bit="1"] + text { fill: var(--ink); }
@@ -241,7 +293,7 @@
 }
 @media print {
   .transport, .lab .input-bar, .lab .truth tr > :last-child,
-  .lab .presets, .challenge .attempt, .modes > button,
-  .lab .scrub { display: none; }
+  .challenge .attempt, .modes > button,
+  .lab .scrub, .key-line .waiting { display: none; }
   .board, .truth, .waves, .strip, .lab .explanation { break-inside: avoid; }
 }

@@ -11,6 +11,10 @@ package InterfaceBaseline {
          * the whole-blog subject. Conditions stated in the text limit applicability.
          */
         subject site : Interface;
+        requirement exposition : Pilot::ExpositionRequirements;
+        requirement figurePractice : Pilot::FigurePracticeRequirements;
+        requirement readingExperience : Pilot::ReadingExperienceRequirements;
+        requirement localDelivery : Pilot::LocalDeliveryRequirements;
         requirement identity : Publication::IdentityRequirements;
         requirement editorialScope : Publication::EditorialScopeRequirements;
         requirement platform : Engineering::PlatformRequirements;

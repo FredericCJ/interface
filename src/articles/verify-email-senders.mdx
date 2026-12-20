@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 title: Can I trust this email?
 description: >-
-  SPF, DKIM and DMARC all passed. Why am I still reluctant to hit Reply?
-  Follow one message through its headers, DNS records and domain
-  registrations, then decide who should receive the answer.
+  The invitation passes SPF, DKIM and DMARC. Why would my reply go
+  to a different domain? I trace a request for visitors’ names from
+  the receiving gateway to the address that would get the list.
 published: 2026-12-13T13:15:00+09:00
 topic: Email security
 drawing: mail
@@ -28,9 +28,12 @@ import Challenge from '../components/mail/Challenge.astro';
 <div class="pair opening">
 <div class="explain">
 
-Tonight I am taking a group to the Meridian Observatory. I booked
-through `meridian.example`. A message has arrived from the very
-address printed on my reservation.
+If I press **Reply**, who gets the list of visitors?
+
+Suppose I have booked a group visit to the Meridian Observatory.
+The confirmation arrives just as I am counting heads. I check the
+sender’s address against my reservation. They agree down to the
+last letter.
 
 ```text focus=2
 From: Meridian Observatory
@@ -41,18 +44,9 @@ The visit starts at 19:00 UTC.
 Please reply with the visitor list.
 ```
 
-The spelling is impeccable. There is no link to hover over, no
-attachment to scan and no threat to close my account. I have even
-been expecting this email.
-
-Then I open a reply. The address in the **To** field is
-`desk@booking.example`. I have never sent that organisation
-anyone’s personal details.
-
-There are three questions buried in the advice to “check the
-sender”. Which machine handed the message to my provider? Which
-domain took responsibility for what I read? And who is authorised
-to receive my answer? Each needs different evidence.
+My mail program proposes to send the names to `desk@booking.example`.
+Where did it get that address? And could I tell whether somebody
+changed it on the way here?
 
 </div>
 
@@ -60,41 +54,47 @@ to receive my answer? Each needs different evidence.
 
 </div>
 
-**Try the investigation yourself.** Open the
-<a href={siteUrl('samples/observatory.txt')}>original message as plain text</a>.
-The sample uses reserved domains and IP addresses. The DNS
-answers are supplied below. The signature is real, and you can
-check it on this page.
+The observatory and its booking service are fictional. You can save the
+<a href={siteUrl('samples/observatory.txt')}>original message as plain text</a>
+and work through the example without sending any DNS queries.
+I have supplied the records we need. The example domains and IP
+addresses are reserved for documentation. The signature on the
+message is real.
 
-## Start at the receiving end
+Find `Reply-To` in the original. That field suggests where to send a
+reply, as [RFC 5322 explains][reply]. A booking service might quite
+reasonably handle visitor lists for an observatory. I would still want
+the observatory to confirm the arrangement before I gave that service
+anyone’s name.
 
-On a computer, open the message in [Gmail](https://support.google.com/mail/answer/29436?hl=en),
-choose the three dots beside Reply and select **Show original**.
-In [new Outlook or Outlook on the web](https://support.microsoft.com/en-us/office/view-internet-message-headers-in-outlook-cd039382-dc6e-4264-ac74-c048563d212c),
-open **More actions → View → View message details**. Classic Outlook
-shows Internet headers under **File → Properties** in the opened message.
+If a real message asks for personal data, money or access, I would
+stop here and use a contact I already have. The [FTC’s advice][ftc]
+applies even when the message looks familiar. We have the luxury of
+working out the rest on a specimen.
 
-For a real investigation, keep the original message, preferably as an
-`.eml` file. Forwarding it can change the evidence. A header view
-suffices for reading results. Rechecking a signature needs the original
-body and headers, including their line endings.
+## What did my provider see?
 
-If the message asks for money, access or personal data, pause
-here. Verify the request through a contact you already know.
-You can make that call before you understand a single DNS record.
+In [Gmail on a computer][gmail], open the menu beside Reply and choose
+**Show original**. In [new Outlook or Outlook on the web][outlook],
+choose **More actions → View → View message details**. In classic
+Outlook, open the message and look under **File → Properties**.
 
-Keep that file private. Headers can disclose recipients, internal
-hostnames, message identifiers and routing details. The body may
-contain a working sign-in link. Use a local text viewer with remote
-content disabled. At work, follow your reporting procedure.
+The headers suffice to read the provider’s verdicts. To repeat a
+signature check I need the original message, body and line endings
+included. Save it locally as an `.eml` file if possible. Forwarding it
+may change the very bytes we want to examine.
+
+Keep that file private. Even a header can disclose recipients, message
+identifiers and internal hostnames. A link in the body might contain a
+sign-in token. Use a local text viewer with remote content disabled. At work,
+follow your organisation’s reporting procedure.
 
 <div class="pair">
 <div class="explain">
 
-Find the point where the message entered a system you trust.
-Each receiving server normally adds a `Received` field at the top.
-Read down past known internal hops to the entry your **inbound
-gateway** wrote when it accepted mail from outside.
+I start with the machine on *my* side of the connection. In this
+exercise my provider accepts incoming mail at `mx.reader.example`.
+Look for that name after `by` in a `Received` field.
 
 </div>
 <div class="exhibit">
@@ -110,25 +110,23 @@ Received: from smtp.post.example
 </div>
 </div>
 
-Here we know that `mx.reader.example` is our gateway. It observed
-the peer at `192.0.2.44`. The name after `from` may include what
-the peer called itself. Entries below the trusted handoff may
-have arrived with the message. An impressive route typed into
-a header is cheap.
+At 08:00:03 UTC on 13 December, the gateway received the message
+from **192.0.2.44**. The computer at the other end, the *peer*, called
+itself `smtp.post.example`. The gateway could observe its IP address
+directly. The peer supplied its name.
+
+Why start there? Each server that accepts a message for delivery or
+relay prepends a trace field. Read down through the hops inside your
+provider until you find the handoff from outside. Earlier entries
+below it may have arrived with the message. I can type a convincing
+account of a journey into a text file without going anywhere.
 
 <div class="pair">
 <div class="explain">
 
-Now find the `Authentication-Results` field added inside that same
-trust boundary. The first token is the authentication service
-identifier, or `authserv-id`. Check which identifiers your provider
-uses and whether it removes incoming imitations. A familiar string
-alone proves nothing. If you cannot establish provenance, use the
-provider’s own security view or ask the mail administrator.
-
-In the sample, the gateway reports two different successful
-identities. Read the domain after each result before drawing
-any conclusion.
+Now find `Authentication-Results`. I want the results my provider
+added at that handoff. Read the domain beside each `pass`. How many
+distinct names do you get?
 
 </div>
 <div class="exhibit">
@@ -144,26 +142,40 @@ Authentication-Results: mx.reader.example;
 </div>
 </div>
 
-A line beginning with whitespace continues the previous field.
-I have folded long lines here for readability. Save the delivery
-time with these results. A key can rotate, a policy can change
-and a domain can change hands between delivery and your inspection.
+I get two. The first check names `post.example`. The other two
+name `meridian.example`. None mentions `booking.example`.
 
-## Read a DNS answer
+The name before the first semicolon identifies the authentication
+service. The standard calls it the `authserv-id`. My provider decides
+which services it trusts and how it handles incoming fields that
+claim one of those names. If I cannot establish who added a result,
+I use the provider’s security view or ask the administrator.
+[RFC 8601 describes this trust boundary][boundary].
 
-The Domain Name System (DNS) lets us ask for a particular kind
-of record at a particular name. I use `dig` from the BIND tools.
-For the exercises, work from the supplied answers. Public DNS
-will have no such records for `.example`.
+A line beginning with a space or tab continues the preceding field.
+I have folded some long fields here for reading. For a record of the
+investigation I would keep the originals with the time of receipt.
+The next step uses information that can change while we are reading.
+
+## Read one DNS record
+
+Before the message itself crossed the connection, the sending server
+gave the receiving server a return address for delivery errors. This
+is the `MAIL FROM` command of the Simple Mail Transfer Protocol
+(SMTP). The final delivery system records that *envelope address* in
+`Return-Path`.
+
+Our return address is `bounce@post.example`. Imagine a letter coming
+back undelivered. The address on the envelope would matter rather more
+than the letterhead. That is why I start the first check with
+`post.example`.
 
 <div class="pair">
 <div class="explain">
 
-To practise with a live message, use an ordinary receipt you
-already trust or mail sent between your own accounts. Substitute
-only the relevant domain, hostname or address. Queries disclose
-names to the resolver. Keep internal names on your organisation’s
-approved DNS service.
+The Domain Name System (DNS) lets me specify a name and a record type.
+Here I want text, `TXT`. The final dot on `post.example.` makes the
+name absolute. I use `dig` from the BIND tools to show the question.
 
 </div>
 <div class="exhibit">
@@ -178,12 +190,10 @@ dig post.example. TXT
 <div class="pair">
 <div class="explain">
 
-The final dot makes the name absolute. `TXT` asks for text. A
-fully qualified name, record type and status are worth writing down
-even when the answer section is empty.
-
-Here is an abbreviated reply. The number 300 is the remaining
-cache lifetime in seconds. `IN` denotes the Internet class.
+This is our supplied answer, abbreviated. The status applies to the
+query. The record gives the name, 300 seconds of remaining cache
+lifetime, the Internet class `IN`, the type and finally the text I
+asked for.
 
 </div>
 <div class="exhibit">
@@ -197,41 +207,32 @@ post.example. 300 IN TXT (
 </div>
 </div>
 
-**NOERROR** with the requested record gives you data to interpret.
-With no such record after following aliases, it can mean that the
-name exists but has no data of that type. **NXDOMAIN** means
-that the queried name does not exist. **SERVFAIL**, **REFUSED**
-and timeouts leave the question unresolved. A bare `+short` can
-make quite different outcomes look like a blank line.
+There is a good reason to keep the status. A blank line from
+`dig +short` could hide any of several quite different answers.
 
-A single TXT record may contain several quoted strings. Join those
-pieces without adding spaces. Keep separate records separate.
-This matters when a long public key occupies several strings.
+- **NOERROR** with the requested record gives us something to read.
+  After following aliases, NOERROR with no such data can mean the
+  name exists but has no record of this type.
+- **NXDOMAIN** says the name does not exist.
+- **SERVFAIL**, **REFUSED** and a timeout leave the question open.
 
-## SPF checks the connecting IP
+One TXT record can contain several quoted strings. For the mail
+policies and keys here, join the pieces of one record without adding
+spaces. Keep distinct records separate.
 
-In the Simple Mail Transfer Protocol (SMTP), the sender gives a
-return address in the `MAIL FROM` command before transmitting the
-message. Delivery errors normally go there. The final delivery
-system records that envelope address in `Return-Path`.
+Use the supplied answers throughout. Public DNS has no observatory
+at this name. If you repeat the exercise with a message between your
+own accounts, remember that DNS queries disclose names to the resolver.
+Keep internal names on your organisation’s approved service.
 
-**Sender Policy Framework** (SPF) asks whether the connecting
-IP is authorised to use that identity. Take the peer address
-from the trusted handoff and the domain from `smtp.mailfrom`.
-A forwarded message may have a rewritten envelope. Use the
-identity evaluated at the hop you are investigating.
-
-For an empty reverse path, `MAIL FROM:<>`, SPF constructs a
-MAIL FROM identity using `postmaster` and the greeting domain.
-An independent pass for `smtp.helo` on ordinary mail does not
-replace the envelope result for DMARC.
+## Which domain passed SPF?
 
 <div class="pair">
 <div class="explain">
 
-Read the sample policy from left to right. The first matching
-mechanism decides the result, provided evaluation reaches it
-without an error.
+**Sender Policy Framework** (SPF) asks whether the peer may send using
+a particular identity. Put a finger on `192.0.2.44` in the gateway’s
+trace. Now read the envelope domain’s policy from left to right.
 
 </div>
 <div class="exhibit">
@@ -243,53 +244,86 @@ v=spf1 ip4:192.0.2.44 -all
 </div>
 </div>
 
-The peer ending in `.44` matches `ip4`. With no prefix on that
-mechanism the qualifier is `+`, meaning pass. Change the last
-octet to `45`. The IP no longer matches, so evaluation reaches
-`all`, which always matches. Its `-` means fail. A qualifier of
-`~` gives softfail and `?` gives neutral. Neither is a pass.
+The version marker is `v=spf1`. The next term, `ip4:192.0.2.44`,
+matches the peer exactly. The default qualifier is `+`, which means
+pass. Evaluation stops there.
 
-The record authorises this peer to send for **post.example**.
-We have yet to connect that fact to the observatory.
+Suppose the last octet had been `45`. The first mechanism would miss
+and `all` would match, as it always does. Its `-` gives fail.
+Substituting `~all` would give softfail and `?all` would give neutral.
+Neither would produce a pass.
+
+The distinction between the two names in our results is already
+useful. We have accounted for `spf=pass` using only the delivery
+service’s policy. I have yet to type the observatory’s name.
 
 <div class="pair">
 <div class="explain">
 
-In a longer record, `ip4` and `ip6` can specify network prefixes.
-The `a` mechanism compares the peer with address records. The `mx`
-mechanism follows the named domain’s mail exchangers and checks
-their addresses. An `include` matches when the referenced SPF
-policy returns pass for this peer.
+For ordinary mail take the identity from `smtp.mailfrom` at the hop
+under investigation. A forwarder may have rewritten the envelope.
 
-A complete evaluator also handles macros, `redirect`, DNS failures
-and limits on lookups. Two applicable `v=spf1` records at the same
-name cause a permanent error. Do not merge them or count one
-favourable clause as a pass. For complex policies, retain the
-receiver’s full result.
+What if a delivery failure itself bounces? To avoid an endless exchange
+of failure notices, such notifications travel with an empty reverse
+path, `MAIL FROM:<>`. [SPF defines a substitute][spf-null] using
+`postmaster` at the domain in the SMTP greeting. A separate
+`smtp.helo` pass on ordinary mail cannot stand in for the envelope
+result in the author check we will make shortly.
 
 </div>
 
-<Challenge title="Exercise 1 · Whose policy?"
+<Challenge exercise={1} title="Which domain supplies the policy?"
   options={[
-    ['meridian.example', 'That is the visible author. The envelope in this delivery uses a different domain.'],
-    ['post.example', 'The envelope is bounce@post.example. Query TXT at post.example and compare the peer with its SPF policy.'],
-    ['smtp.post.example', 'That is the greeting host in this example. The reverse path is not empty.'],
-    ['booking.example', 'Reply-To determines where an answer goes. It plays no role in this SPF evaluation.'],
+    [
+      'meridian.example',
+      'The From address names the observatory. Check the return ' +
+      'address on the envelope.',
+    ],
+    [
+      'post.example',
+      'The gateway checked bounce@post.example. Its domain supplies ' +
+      'the TXT policy that permits this peer.',
+    ],
+    [
+      'smtp.post.example',
+      'That is the greeting name. Here the sender supplied a ' +
+      'non-empty reverse path.',
+    ],
+    [
+      'booking.example',
+      'A reply would go there. The delivery error address is a ' +
+      'different one.',
+    ],
   ]} answer={1}>
-  Which name should you query for the SPF result used by DMARC in the original message?
+  Which name supplies the SPF policy for the MAIL FROM identity in
+  our original delivery?
 </Challenge>
 
 </div>
 
-## DKIM checks the signed content
+The first match decides a longer SPF policy too, provided evaluation
+reaches it without error. `ip4` and `ip6` can describe address
+prefixes. The `a` mechanism checks address records and `mx` checks the
+addresses of a domain’s mail exchangers. An `include` matches if the
+referenced policy produces a pass for this peer.
+
+Two applicable SPF records at one name cause a permanent error. You
+cannot combine the favourable terms. A complete evaluator also handles
+macros, `redirect`, DNS errors and lookup limits. With a complex policy
+I keep the gateway’s full result.
+
+## Did the signer choose that reply address?
+
+The delivery service could have handed my provider any number of
+different letters. I want to know which parts of *this* letter survived
+the journey. In particular, was `desk@booking.example` already there?
 
 <div class="pair">
 <div class="explain">
 
-**DomainKeys Identified Mail** (DKIM) lets a domain sign selected
-parts of a message. Read `DKIM-Signature` in the original. The
-`d=` tag gives the signing domain, `s=` the selector. A selector
-lets the domain publish several keys and replace them independently.
+Look for `DKIM-Signature` in the original. **DomainKeys Identified
+Mail** (DKIM) lets a domain sign selected parts of a message. I have
+picked out five tags. Find `reply-to` in the list after `h=`.
 
 </div>
 <div class="exhibit">
@@ -308,9 +342,10 @@ h=from:to:reply-to:subject:date:message-id
 <div class="pair">
 <div class="explain">
 
-Build the name from the selector, the literal label `_domainkey`
-and the signing domain. Query TXT. If a provider hosts the key via
-a `CNAME` alias, follow the alias to the final TXT answer.
+The signing domain `d=` is the observatory’s. The selector `s=` is
+`east`. A domain can use several selectors so that it can replace one
+key at a time. Put the selector first, insert the label `_domainkey`
+and append the signing domain.
 
 </div>
 <div class="exhibit">
@@ -322,44 +357,40 @@ dig east._domainkey.meridian.example. TXT
 </div>
 </div>
 
-The `p=` value in the key record contains the public key. An empty
-`p=` revokes it. Finding a key only gets you to the start of
-verification.
+Follow a `CNAME` alias if the key is hosted elsewhere. The `p=` tag in
+the final TXT record contains the public key. An empty `p=` revokes
+the key. Here `a=rsa-sha256` tells us which signature algorithm (RSA)
+and hash function (SHA-256) the signer used. We need two checks.
 
-First, the verifier applies the body rules in `c=`, hashes the
-result and compares the digest with `bh=`. Our example uses SHA-256.
-There is no `l=` length limit, so the hash covers the entire
-canonicalised body. With `l=`, some trailing content can fall
-outside the signature.
+**First, check the body.** The two parts of `c=simple/simple` specify
+how to put the headers and body into a standard form, a process called
+*canonicalisation*. Even the simple body rule deals with empty lines
+at the end. This message has no `l=` length limit, so we take the
+whole canonicalised body. Its SHA-256 digest, encoded in base64, must
+equal the value of `bh=`. A length limit could leave a suffix outside
+the signature.
 
-Second, the verifier selects the headers listed in `h=` and adds
-the DKIM field itself with the `b=` signature value emptied. That
-field includes `bh=`. The verifier checks `b=` against those bytes
-using the public key. This is signature verification. The email
-remains readable throughout.
+**Then check the signature.** The verifier takes the header fields
+listed in `h=` and includes the DKIM field itself with just the
+signature value `b=` emptied. The field still contains `bh=`. The
+verifier checks the signature over these bytes using the public key.
+That detail ties the two checks together. Anyone can calculate a
+digest. Here the signer has also signed the digest we compare against.
 
 <div class="pair">
 <div class="explain">
 
-**Exercise 2.** Change just one digit in the visit time. Before
-looking at the results, decide whether the signature over the
-headers should still verify. Then restore the original and change
-only the subject.
+Predict what happens if the visit moves from 19:00 to 18:00.
+Would the signature on the *headers* still verify? Then put the
+time back and imagine changing the subject to “Visit cancelled”.
 
-The browser uses Web Crypto on this fixed specimen. The two lines
-show the checks separately so you can see which one failed.
-A real verifier needs both. The printed `Authentication-Results`
-in an edited copy would still say `pass`. That field records
-an earlier observation.
+In the first case the body hash changes and the header signature
+still verifies. In the second, the body hash agrees and the header
+signature fails. DKIM needs both checks to succeed.
 
-Now read `h=` again. The signer included `Reply-To`. We can say
-that the booking address was already there when this message was
-signed. Whether I may send it the list is a separate decision.
-
-For arbitrary mail use a maintained DKIM verifier or your
-gateway’s result. Repeated fields, folding, white space, MIME
-encoding and multiple signatures make a hand-built reconstruction
-unreliable. An old message may also outlive its key in DNS.
+The browser uses Web Crypto with the fixed sample and its supplied
+public key. The gateway’s original `dkim=pass` applies to the message
+it saw at delivery. It cannot vouch for either edited copy.
 
 </div>
 
@@ -367,14 +398,27 @@ unreliable. An old message may also outlive its key in DNS.
 
 </div>
 
-## DMARC connects the domains
+Now I can answer a narrower question than the heading suggests.
+The single `Reply-To` field in our specimen was covered by a valid
+signature. The booking address was present when that signature was
+made. I cannot tell who chose it, or whether that person had
+permission to collect the list.
+
+The message is readable throughout. A signature provides no secrecy.
+For real mail I use a maintained verifier or my provider’s result.
+Repeated fields, folding, MIME encoding, whitespace and multiple
+signatures matter. An old message can also outlive its public key.
+
+## Which pass counts for DMARC?
 
 <div class="pair">
 <div class="explain">
 
+We now have a pass for the envelope and a pass for the signature.
+Only one of them names the domain in the visible `From` address.
 **Domain-based Message Authentication, Reporting, and Conformance**
-(DMARC) starts with the domain in the visible `From` address.
-The display name and `Reply-To` are outside that comparison.
+(DMARC) makes that comparison explicit. Start with the author domain,
+`meridian.example`, and ask for its policy.
 
 </div>
 <div class="exhibit">
@@ -393,16 +437,22 @@ v=DMARC1; p=reject; aspf=r; adkim=r
 <div class="pair">
 <div class="explain">
 
-With an applicable policy, either of two paths suffices. SPF must
-pass for an aligned MAIL FROM domain, **or** at least one DKIM
-signature must verify with an aligned `d=` domain. In this message
-the first path stops at `post.example`. The second goes all the
-way to `meridian.example`.
+The comparison is called *alignment*. With an applicable policy,
+one complete path suffices. The envelope must pass SPF with an
+aligned domain, or at least one valid DKIM signature must have an
+aligned `d=`. In our example SPF authenticates `post.example`.
+DKIM supplies the match with `meridian.example`. The display name
+and `Reply-To` take no part in that comparison.
 
-`aspf` and `adkim` set the two alignment modes independently.
-Strict (`s`) requires matching domains. Relaxed (`r`, the default)
-allows the same organisational domain. For instance, `news.meridian.example`
-and `meridian.example` share one in our exercise.
+`aspf` controls SPF alignment and `adkim` controls DKIM alignment.
+Strict alignment (`s`) requires the same domain. Relaxed alignment
+(`r`, the default) permits the same organisational domain. In this
+exercise `news.meridian.example` and `meridian.example` share one.
+
+Choose **Subdomain**. Predict what switching to strict alignment will
+do when the envelope uses `news.meridian.example` and the vendor
+signs. We lose our only aligned path. SPF still passes for the
+subdomain, but its name no longer qualifies.
 
 </div>
 
@@ -410,78 +460,172 @@ and `meridian.example` share one in our exercise.
 
 </div>
 
-**Exercise 3.** Choose **Vendor only**. Both mechanisms pass,
-yet DMARC fails. Next choose **Subdomain** and change the alignment
-mode. Finally, check **Similar name** against the domain on the
-original reservation. The new sender can authenticate its own
-domain perfectly.
+There is a useful pair of counterexamples here. If the delivery
+service signs under its own name, both checks can pass while DMARC
+fails. If I change the author to `meridian-visits.example` and that
+domain authenticates its own mail, all three can pass. Read the
+domain on the reservation again.
 
-A missing record at the exact author name is only the first
-step. [RFC 9989](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.10)
-defines a bounded DNS tree walk to discover policy and organisational
-domains. A parent policy can cover a subdomain. Older implementations
-may still use a public suffix list. Taking the last two labels by
-eye breaks immediately for names under `co.jp`.
+How does a receiver find the organisational domain? [RFC 9989][walk]
+specifies a bounded walk up the DNS tree for policy discovery and
+organisational domains. If there is no policy at the author name,
+a parent policy may apply. Some older implementations use a public
+suffix list. Taking the last two labels would make a great many
+Japanese companies share the domain `co.jp`.
 
-The `p=` tag expresses the domain’s requested treatment of failures.
-`none` requests no special disposition, `quarantine` asks for
-suspicious handling and `reject` asks for rejection. Local receiver
-policy can affect delivery. A message can pass under `p=none`.
-A published `p=reject` record tells us nothing by itself about the
-outcome for this message.
+The same letter `p` has two jobs today. It introduced a public key
+in DKIM. In DMARC it describes the domain owner’s assessment of
+failures. With `none` the owner expresses no preference. With
+`quarantine` the owner considers the mail suspicious. With `reject`
+the owner considers the use of the domain invalid.
 
-## Who registered the domain?
+A message can pass under `p=none`. Delivery is a separate decision.
+For a receiver [fully implementing DMARC][enforcement], the published
+`p=reject` policy alone is insufficient grounds for rejecting a
+message. Forwarding helps explain why.
 
-I now have good evidence for `meridian.example`. My unanswered
-question concerns **booking.example**, so that is the second name
-I would investigate. Looking up the first domain twice is an easy
-mistake to make.
+## What survives forwarding?
 
-Take a domain from the actual address. Ignore the display name.
-For `visits@news.meridian.example`, look for the registered parent
-`meridian.example` as well as the full host. Check spelling label
-by label. In `meridian.example.someone.example` the controlling
-name in this exercise is `someone.example`. Compare internationalised
-names in both their displayed form and their ASCII `xn--` form.
+Imagine that the astronomy club receives the invitation and forwards
+it to its members. The club’s server now makes the connection to my
+provider. Its IP address may fall outside the original envelope
+domain’s SPF policy. If the signed parts survive intact, DKIM can still
+give DMARC its one aligned pass.
 
-For generic top-level domains such as `.com` and `.org`, start
-with [ICANN Lookup](https://lookup.icann.org/en). Enter the domain
-alone. Since January 2025 the primary source of registration data
-for these names has been the **Registration Data Access Protocol**
-(RDAP). The familiar word *WHOIS* survives on many search forms.
-[Who.is](https://who.is/) is a useful second interface. Check
-the source and date of any result against the authoritative service.
-
-Three parties can appear on one screen.
-
-**Registrant.** The person or organisation holding the registration
-rights. Look for a public registrant organisation, if provided.
-Privacy services, proxies and redaction are common. A blank field
-leaves the identity unknown.
-
-**Registrar.** The company administering the registration for the
-customer. Many registrars specialise in a region, language or
-country. Others serve customers worldwide. A registrar’s address
-or abuse contact belongs to the service provider.
-
-**Registry.** The operator maintaining registrations for a
-top-level domain. Country-code registries have their own rules and
-lookup services. Use the [IANA Root Zone Database](https://www.iana.org/domains/root/db/)
-to find the operator. For Japan’s `.jp`, try
-[JPRS WHOIS](https://whois.jprs.jp/en/). For France’s `.fr`, use
-[Afnic’s lookup](https://www.afnic.fr/en/domain-names-and-support/everything-there-is-to-know-about-domain-names/find-a-domain-name-or-a-holder-using-whois/).
+Suppose the club’s mailing list adds its customary footnote about
+unsubscribing. That is enough to change our body hash. What did the
+list see *before* it added the footnote?
 
 <div class="pair">
 <div class="explain">
 
-**Exercise 4.** Look up a public domain you know independently,
-such as `icann.org`. Repeat the lookup through Who.is. Record the
-exact name, source, registration date, last change, registrar,
-registrant organisation if visible and nameservers. Compare the
-entries. Did the second site consult a different source or simply
-show the same record?
+**Authenticated Received Chain** (ARC) allows intermediaries to
+record what they saw. Find three fields with the same instance
+number `i=`.
 
-Open the fields for the reply destination below. Which one identifies the customer?
+- `ARC-Authentication-Results` records that intermediary’s findings.
+- `ARC-Message-Signature` covers the message at that stage.
+- `ARC-Seal` connects the set to the earlier sets.
+
+Each seal and message signature has its own selector and signing
+domain. For `s=list1` and `d=club.example`, the key lookup uses the
+same naming rule as DKIM.
+
+</div>
+<div class="exhibit">
+
+```sh
+dig list1._domainkey.club.example. TXT
+```
+
+</div>
+</div>
+
+Check that the sets run consecutively from 1. The first seal has
+`cv=none`. In a passing chain, subsequent seals say `cv=pass`.
+That tells me what the intermediaries claimed. I still want my
+receiver’s ARC result. A validator checks the structure, the most
+recent message signature and the seals back through the chain.
+
+Even if the chain verifies, my receiver has to decide how much
+weight to give the club’s account of the original delivery.
+
+## Where did the logo come from?
+
+<div class="pair">
+<div class="explain">
+
+A logo beside the observatory’s name might come from my contacts,
+a provider’s directory or **Brand Indicators for Message
+Identification** (BIMI).
+
+For BIMI, the starting point is the author domain. The selector is
+usually `default`. A protected `BIMI-Selector` field can name a
+different one. The [BIMI draft][selector] recommends including that
+field in an aligned DKIM signature. Our specimen has no such field.
+
+</div>
+<div class="exhibit">
+
+```sh
+dig default._bimi.meridian.example. TXT
+```
+
+Here is an illustrative assertion with its tags shown separately.
+
+```text
+v=BIMI1
+l=https://meridian.example/mark.svg
+a=https://meridian.example/mark.pem
+```
+
+</div>
+</div>
+
+First check for a DMARC pass and an enforcement policy covering the
+organisation and its subdomains (`quarantine` or `reject`). The `l=`
+location can point to a logo in the restricted SVG Tiny PS format.
+The `a=` location can point to a Verified Mark Certificate (VMC) or
+a Common Mark Certificate (CMC). Providers differ in the certificates,
+validation and reputation they require.
+
+I leave retrieval and validation to a supporting provider or an
+approved validator. A published assertion cannot tell me which image
+my program displayed. And a perfectly genuine observatory logo would
+leave me with exactly the same problem about `booking.example`.
+
+## Who holds the reply domain?
+
+Here is where I put the two addresses side by side again. The
+author uses `meridian.example`. The proposed recipient of the names
+uses **booking.example**. Investigating the first domain a second
+time will teach me very little about the second.
+
+I copy the domain from the actual mailbox address and check each
+label. For `visits@news.meridian.example` I would consider the
+registered parent `meridian.example` as well as the full hostname.
+In `meridian.example.someone.example` the name that matters in this
+exercise is `someone.example`. For internationalised names I compare
+the displayed spelling with the ASCII form that uses `xn--` labels.
+
+For generic top-level domains such as `.com` and `.org` I start with
+[ICANN Lookup][lookup] and enter the domain alone. The **Registration
+Data Access Protocol** (RDAP) is the standard source for registration
+data here. In [January 2025][rdap] most generic registries and registrars
+ceased to be required to provide WHOIS as well. You will still see
+“WHOIS” on many search forms, including independent lookup services.
+
+A registration record can name three organisations with quite
+different jobs.
+
+- The **registry** maintains the registrations under a top-level
+  domain. Country-code domains have their own procedures. The
+  [IANA Root Zone Database][root-db] identifies the operator. For
+  `.jp` see [JPRS WHOIS][jprs] and for `.fr` see [Afnic][afnic].
+- The **registrar** administers the registration for a customer.
+  Some registrars specialise in one region or language. Others serve
+  customers worldwide. The registrar’s address and abuse contact
+  belong to that service provider.
+- The **registrant** holds the registration rights. An organisation
+  sometimes appears here. Privacy services, proxies and redaction
+  can leave us unable to identify the customer.
+
+<div class="pair" id="exercise-4" tabindex="-1"
+  data-example="Exercise 4 · Compare registration records">
+<div class="explain">
+<p class="exercise-title"><span class="figure-label">Exercise</span>
+4 · Compare registration records</p>
+
+Read the fictional registration extract. Which field would you need
+to connect the domain with the observatory? How much can you learn
+from the registration date alone?
+
+For comparison, take a public domain you administer. Compare the
+record from the authoritative service with the entry for the same
+name on [Who.is][whois]. Record the source, exact name, creation
+date, last change, registrar, visible registrant organisation and
+nameservers. Are the two interfaces showing independent evidence
+or two copies of one record?
 
 </div>
 
@@ -489,47 +633,39 @@ Open the fields for the reply destination below. Which one identifies the custom
 
 </div>
 
-If the sender says they have used this exact domain for years,
-a registration two days before delivery deserves an explanation.
-An update date may reflect a routine change. An old registration
-may have changed hands. Neither age nor a shared nameserver
-establishes a business relationship.
+The registrant is redacted. I can place the start of this registration
+on 11 December, just two days before the invitation. If someone
+claimed to have used this exact domain for years, I would ask about
+that date. The change on 12 December could have been routine. Even an
+old registration can change hands and unrelated customers can share
+nameservers.
 
-**IP addresses use regional registries.** To identify the network
-behind a peer address, use the appropriate Regional Internet
-Registry (RIR) or an IP RDAP service that follows referrals.
-[IANA lists five service regions](https://www.iana.org/numbers).
-APNIC covers Asia Pacific, RIPE NCC covers Europe and neighbouring
-regions, ARIN much of North America, LACNIC Latin America and parts
-of the Caribbean, and AFRINIC Africa.
+**The IP address has a different registry.** To identify the network
+behind a peer I would use the appropriate Regional Internet Registry
+(RIR) or an IP RDAP service that follows referrals. [IANA lists five
+regions][rir]. APNIC covers Asia Pacific, RIPE NCC covers Europe and
+neighbouring regions, ARIN much of North America, LACNIC Latin America
+and parts of the Caribbean, and AFRINIC Africa.
 
-Look for the most specific network allocation, any reassignment
-and the organisation listed for that range. You may find a cloud
-provider serving thousands of customers. The record will rarely
-identify the person at the keyboard. Our address `192.0.2.44`
-belongs to a documentation block, so there is no real customer
-to find.
+Look for the most specific network assignment, any reassignment and
+the organisation named for that range. A cloud operator could serve
+thousands of customers there. Our `192.0.2.44` belongs to a
+documentation block, so there is no real customer to find.
 
-For the observatory, the decisive evidence would be an independently
-obtained statement that it uses **this exact booking domain** for
-visitor data. I would check the reservation portal I used originally,
-then call the number on my original booking if necessary.
-
-## Hostnames, MX and blocklists
+## Does the host name lead back to the peer?
 
 <div class="pair">
 <div class="explain">
 
-In the SMTP greeting the sending machine introduces itself with
-`EHLO`, or the older `HELO`. Our gateway recorded
-`smtp.post.example`. When a name is supplied, look for a fully
-qualified hostname that resolves to the peer. SMTP also permits
+I still have the name `smtp.post.example` that the peer supplied in
+its SMTP greeting, `EHLO` or the older `HELO`. A host can give a
+fully qualified name that resolves to its address. SMTP also permits
 an address literal when a suitable name is unavailable.
 
-**Forward-confirmed reverse DNS** (FCrDNS) starts at the other
-end. Take the IP from the trusted `Received` field. Ask for its
-`PTR` pointer record, then resolve the returned name back to
-addresses.
+Try the comparison in reverse. Begin with the IP address that the
+gateway observed and ask for its pointer (`PTR`) record. Then ask for
+the addresses of the returned name. This is *forward-confirmed
+reverse DNS* (FCrDNS).
 
 ```sh focus=1
 dig -x 192.0.2.44
@@ -537,97 +673,43 @@ dig smtp.post.example. A
 dig smtp.post.example. AAAA
 ```
 
-For IPv4, `-x` constructs `44.2.0.192.in-addr.arpa.`. For IPv6 it
-reverses the expanded hexadecimal digits under `ip6.arpa.`.
-Use `A` for IPv4 and `AAAA` for IPv6. If several PTR names are
-returned, check whether at least one leads back to the exact peer.
-
 </div>
 
 <Route />
 
 </div>
 
-Repeat the forward lookup separately for the greeting name if
-it differs from the PTR name. A mail service can have more than
-one valid name. A mismatch merits investigation, especially
-alongside other failures. It cannot establish impersonation on
-its own.
+For IPv4, `-x` constructs `44.2.0.192.in-addr.arpa.`. For IPv6 it
+reverses the individual hexadecimal digits of the expanded address
+under `ip6.arpa.`. To go forward again, use `A` for IPv4 and `AAAA`
+for IPv6.
+
+Our answer contains both `192.0.2.41` and `192.0.2.44`. Stopping at
+the first address would give the wrong result. I want to find the
+original IP anywhere in the set. If several names come back from the
+reverse lookup, check whether at least one leads back to the peer.
+
+When the greeting name differs from the PTR name, resolve the
+greeting name separately and compare it with the same observed IP.
+One service can have several names. A mismatch warrants a closer
+look, especially alongside other failures. A match establishes
+consistency between records. The person who requested the list
+remains unidentified.
+
+## How far can I trust a DNS answer?
 
 <div class="pair">
 <div class="explain">
 
-**Mail exchangers.** An `MX` record tells other systems where
-to deliver mail **to** a domain. To investigate bounces, use the
-envelope domain. To investigate my reply, use `booking.example`.
+So far I have taken every DNS answer at face value, including the
+public key I used to verify the message. What allows a resolver to
+authenticate those records?
 
-</div>
-<div class="exhibit">
-
-```sh
-dig booking.example. MX
-dig inbound.booking.example. A
-dig inbound.booking.example. AAAA
-```
-
-</div>
-</div>
-
-Suppose the MX answer is `10 inbound.booking.example.` and that
-host has an address. There is a configured route. DNS cannot tell
-me that the service is up or the mailbox exists. The route may
-differ entirely from the outbound servers.
-
-With no MX records at an existing domain, SMTP can fall back to
-the domain’s own A or AAAA records. A single **null MX**,
-`0 .`, explicitly declines mail. There is no fallback in that case.
-
-<div class="pair">
-<div class="explain">
-
-**Reputation.** A DNS-based blocklist (DNSBL) may list IP addresses.
-A right-hand-side blocklist (RHSBL) takes a domain, often the part
-to the right of `@`. Read the operator’s documentation to choose
-the intended identity, resolver and access method. The following
-zones are invented.
-
-</div>
-<div class="exhibit">
-
-```sh
-dig 44.2.0.192.ip-list.example. A
-dig 44.2.0.192.ip-list.example. TXT
-dig booking.example.name-list.example. A
-```
-
-</div>
-</div>
-
-Reverse the IPv4 octets for the IP list. Keep the domain in normal
-order for the name list. Decode the A response with that list’s
-code table. TXT may explain the entry. Test the service with its
-documented positive control first. An unavailable list can look
-remarkably clean.
-
-For a functioning list that documents this behaviour, `NXDOMAIN`
-means no listing for that key at that moment. Timeouts, refusals
-and provider error codes leave the answer open. A shared relay’s
-reputation is shared too.
-
-## What DNSSEC protects
-
-<div class="pair">
-<div class="explain">
-
-So far we have trusted our DNS answers. **DNS Security Extensions**
-(DNSSEC) let a validator check the origin and integrity of signed
-records, including authenticated evidence that a record is absent.
-
-Start with a trusted root key. The parent zone’s `DS` record
-identifies a key in the child zone’s `DNSKEY` set. The validator
-authenticates the child’s key set and uses its keys to verify
-`RRSIG` signatures over record sets. The process continues down
-the signed delegations to the answer you asked for.
+**DNS Security Extensions** (DNSSEC) give a validator a chain to
+follow. Starting with a trusted root key, it authenticates the parent
+zone’s `DS` record for the child. That record identifies a key in the
+child’s `DNSKEY` set. The validator authenticates the set and can now
+verify the child’s `RRSIG` signatures over sets of records.
 
 </div>
 <div class="exhibit">
@@ -642,114 +724,66 @@ delv _dmarc.meridian.example. TXT
 </div>
 </div>
 
-`dig +dnssec` requests DNSSEC material. Seeing a signature in a
-reply says nothing about whether it verified. The `ad` flag
-reports authenticated data from a validating resolver. Rely on
-it only over a trusted path to a resolver you trust.
+Continue through the signed delegations to the answer. A signed zone
+can even provide authenticated evidence that a record is absent.
 
-With BIND’s `delv` and a current root trust anchor, try the same
-query locally. A **secure** answer validated. An **insecure**
-answer can come from a legitimately unsigned delegation. A
-**bogus** result means expected validation failed. Investigate
-the chain, the system clock and resolver errors. A generic
-`SERVFAIL` alone cannot distinguish all these causes.
+`dig +dnssec` requests the extra records. A signature in the response
+still needs verification. The `ad` flag reports authenticated data
+when set by a validating resolver. I rely on it only if I trust both
+the resolver and the path to it.
 
-A correctly signed DNS answer can faithfully publish a policy
-for a misleading domain. DNSSEC authenticates the data under
-that name. You still have to recognise the name.
+BIND’s `delv` can do its own validation with a current root trust
+anchor. A *secure* answer validated. An *insecure* answer can come
+from a legitimately unsigned delegation. A *bogus* result means the
+expected validation failed. Investigate the chain, the clock and the
+resolver’s diagnostics. A generic `SERVFAIL` leaves several possible
+causes.
 
-## ARC forwarding and BIMI logos
+A domain with a misleading name can publish perfectly authentic
+records. The spelling on the original reservation still matters.
 
-**Authenticated Received Chain (ARC).** Imagine a mailing list
-accepts the signed invitation, appends a footer and sends it on.
-Now the connecting IP has changed and so has the signed body.
-What did the list see before it made those changes?
+## Which server receives my reply?
 
 <div class="pair">
 <div class="explain">
 
-Look for three fields with the same instance number `i=`.
-`ARC-Authentication-Results` records upstream findings.
-`ARC-Message-Signature` covers the message at that hop.
-`ARC-Seal` binds the set into the chain. For each signature
-and seal, take its own `s=` and `d=`. For `s=list1` and
-`d=club.example`, inspect the key here.
+I have been following the message towards me. Before I can say
+anything about the journey of the visitor list, I have to turn
+around.
+
+A mail exchanger (`MX`) record says where a domain receives mail.
+For a delivery failure I would look up the envelope domain,
+`post.example`. For my reply I need `booking.example`.
 
 </div>
 <div class="exhibit">
 
 ```sh
-dig list1._domainkey.club.example. TXT
+dig booking.example. MX
+dig inbound.booking.example. A
+dig inbound.booking.example. AAAA
 ```
 
 </div>
 </div>
 
-Check for consecutive sets starting at 1. The first seal has
-`cv=none`. A passing chain has `cv=pass` on subsequent seals.
-Those are claims made by the intermediaries. Look for your
-receiver’s ARC verdict. A validator checks the structure, the
-latest message signature and the seals back through the chain.
-Even a valid chain leaves the decision of whether to trust
-the list operator to the receiver.
+Suppose the answer is `10 inbound.booking.example.`. The number is
+a preference. Of several exchangers, the lower number is tried first.
+Resolving the host to an address gives me a configured route. I still
+have no evidence that the machine is up or the mailbox exists.
+The same domain could send all its outgoing mail through a different
+service.
+
+If an existing domain has no MX records, SMTP can fall back to its
+own A or AAAA records. A single *null MX*, `0 .`, explicitly declines
+mail. There is no address fallback in that case.
 
 <div class="pair">
 <div class="explain">
 
-**Brand Indicators for Message Identification (BIMI).** A logo
-next to a name may come from your contacts, a provider’s own
-directory or BIMI. To inspect the latter, start with the author
-domain and the selector, normally `default`. A valid protected
-`BIMI-Selector` field can specify another selector.
-
-</div>
-<div class="exhibit">
-
-```sh
-dig default._bimi.meridian.example. TXT
-```
-
-Here are the tags of an illustrative assertion, separated for
-readability.
-
-```text
-v=BIMI1
-l=https://meridian.example/mark.svg
-a=https://meridian.example/mark.pem
-```
-
-</div>
-</div>
-
-Check for a passing DMARC result and an enforcement policy
-(`quarantine` or `reject`) covering the relevant domains.
-The `l=` location can identify a restricted SVG Tiny PS logo.
-The `a=` location can identify a Verified Mark Certificate (VMC)
-or Common Mark Certificate (CMC). Providers differ in certificate,
-validation and reputation requirements.
-
-Leave asset retrieval and certificate checks to a supporting
-provider or an approved validator. A TXT record cannot establish
-what your client actually displayed. Even a verified mark gives
-no permission to release visitor data.
-
-## DANE and MTA-STS on the right hop
-
-Here is a trap I find particularly easy to fall into. I receive
-a message from `post.example` and look up its inbound encryption
-policy. I have just investigated a journey in the opposite
-direction.
-
-<div class="pair">
-<div class="explain">
-
-For delivery **to me**, the sending mail transfer agent (MTA)
-looked up the destination `reader.example`. For a **reply**,
-my provider will look up `booking.example`. Each SMTP connection
-is a separate hop. Transport Layer Security (TLS) can secure that
-connection even when the message carries a fraudulent request.
-
-For the original delivery our worked DNS answer is
+For comparison, consider the original delivery to
+`guest@reader.example`. The sending mail transfer agent (MTA) needed
+the MX of `reader.example`. Here is our supplied record.
 
 </div>
 <div class="exhibit">
@@ -761,18 +795,19 @@ reader.example.  MX  10 mx.reader.example.
 </div>
 </div>
 
-Use the **MX host** for DANE and the **destination domain** for
-MTA-STS. The trusted `Received` field says `ESMTPS`, evidence of
-TLS on that hop. It does not say which policy the sending server
-applied. To establish that, obtain that server’s delivery logs
-for the time in question.
+The gateway recorded `ESMTPS`, evidence of Transport Layer Security
+(TLS) on that connection. Each SMTP hop gets its own connection.
+Which security policy did the sending MTA actually apply? For that I
+would need its delivery logs at the time. We can work out which names
+it would consult for two common policies.
 
 <div class="pair">
 <div class="explain">
 
-**DNS-Based Authentication of Named Entities (DANE).**
-For ordinary server-to-server SMTP, validate the MX route
-and look up `TLSA` at port 25 on the chosen host.
+**DNS-Based Authentication of Named Entities** (DANE) uses the
+**MX host**. For server-to-server SMTP, validate the MX route and
+look up the `TLSA` association for TCP port 25 on that host.
+The DNSSEC chain we just examined matters for both answers.
 
 </div>
 <div class="exhibit">
@@ -788,13 +823,13 @@ delv _25._tcp.mx.reader.example. TLSA
 <div class="pair">
 <div class="explain">
 
-Suppose the validated TLSA answer begins `3 1 1`. Read it
-as *end-entity certificate*, *public key information*, *SHA-256*.
-The remaining hexadecimal digits are the expected digest of the
-leaf certificate’s DER-encoded SubjectPublicKeyInfo.
+Imagine a secure TLSA record beginning `3 1 1`. The first number
+selects the end entity, the second selects its public key information
+and the third specifies SHA-256. The expected value is the digest of
+the leaf certificate’s DER-encoded `SubjectPublicKeyInfo`.
 
-If you administer the receiving server, try this with a saved
-copy of its public leaf certificate in PEM format.
+For a server you administer, you can reproduce the calculation from
+a saved public leaf certificate in PEM format.
 
 </div>
 <div class="exhibit">
@@ -808,19 +843,19 @@ openssl x509 -in leaf.pem -pubkey -noout |
 </div>
 </div>
 
-Compare all 64 hexadecimal digits with the association data
-of a secure, usable `3 1 1` record. During key rotation more
-than one record can be valid. A matching digest is useful only
-with the correct certificate and a validated DNS path. Other
-TLSA parameters require other checks. Missing TLSA data gives
-no DANE assurance.
+Compare all 64 hexadecimal digits with the association data for a
+secure, usable `3 1 1` record. During rotation several records might
+be valid. The certificate must belong to the connection in question.
+Different TLSA parameters call for different checks. Without TLSA data
+I have no DANE assurance.
 
 <div class="pair">
 <div class="explain">
 
-**Mail Transfer Agent Strict Transport Security (MTA-STS).**
-Start with the recipient domain. Its TXT record announces
-a policy version identifier.
+**Mail Transfer Agent Strict Transport Security** (MTA-STS) starts
+with the **destination domain**. The TXT record announces an
+identifier for the current policy. A sending MTA can compare the
+identifier with the one it has cached.
 
 </div>
 <div class="exhibit">
@@ -839,9 +874,13 @@ v=STSv1; id=20261213
 <div class="pair">
 <div class="explain">
 
-For a destination you administer, inspect the policy using HTTPS
-with certificate checks enabled. The host starts with `mta-sts`,
-without the underscore used in DNS.
+For a destination you administer, inspect the policy over HTTPS with
+certificate checks enabled. Notice the two spellings. DNS uses
+`_mta-sts`. The HTTPS host uses `mta-sts`.
+
+Check the response and version, then compare the actual exchanger
+with the permitted MX names. Here the name matches exactly. The
+maximum cache lifetime is 604,800 seconds, or seven days.
 
 </div>
 <div class="exhibit">
@@ -860,75 +899,198 @@ max_age: 604800
 </div>
 </div>
 
-Check the HTTPS response, the version, the mode, whether the
-actual MX matches an allowed name and the cache lifetime in
-seconds. Here a supporting sender with the policy in force must
+In `enforce` mode a supporting sender applying this policy must
 negotiate TLS and validate the MX certificate against a trusted
-CA and the MX hostname. On failure it must withhold delivery.
-`testing` allows delivery despite policy failures. `none`
-withdraws enforcement. The file alone cannot tell you what a
-remote sender had cached yesterday.
+certification authority and the MX hostname. If those checks fail,
+it must withhold delivery. In `testing` mode a policy failure can
+still allow delivery. The `none` mode withdraws enforcement. Today’s
+file cannot tell me which policy a sender had cached yesterday.
 
-## Make the decision
-
-<Challenge title="Exercise 5 · The receiver changes"
+<Challenge exercise={5} title="Follow the reply"
   options={[
-    ['_25._tcp.smtp.post.example', 'That is the outbound peer from the earlier delivery. Follow the new recipient’s MX.'],
-    ['_25._tcp.booking.example', 'The destination domain points to a separate MX host. Use that hostname.'],
-    ['_25._tcp.inbound.booking.example', 'The TLSA owner combines port 25, TCP and the chosen MX host. MTA-STS starts at _mta-sts.booking.example.'],
+    [
+      '_25._tcp.smtp.post.example',
+      'That machine sent the invitation. Which machine would receive ' +
+      'the list?',
+    ],
+    [
+      '_25._tcp.booking.example',
+      'That is the reply domain. Its MX record gives a separate host ' +
+      'for delivery.',
+    ],
+    [
+      '_25._tcp.inbound.booking.example',
+      'Port 25, TCP and the selected MX host give this TLSA name. ' +
+      'The MTA-STS query would use _mta-sts.booking.example.',
+    ],
   ]} answer={2}>
-  A reply would go to `booking.example`, whose MX is
-  `inbound.booking.example`. Where would your MTA look for its SMTP TLSA record?
+  I reply to `desk@booking.example`. The MX points to
+  `inbound.booking.example`. Which name would my MTA use for
+  the SMTP TLSA lookup?
 </Challenge>
 
-<Challenge title="Exercise 6 · A blocklist replies"
+Even if every hop were encrypted, I could deliver the list in perfect
+secrecy to the wrong organisation.
+
+## How to read a blocklist answer
+
+<div class="pair">
+<div class="explain">
+
+A DNS-based blocklist (DNSBL) might contain an entry for the IP
+address of the peer. A right-hand-side blocklist (RHSBL) takes a
+domain, often the part to the right of `@`. Those are separate
+questions. A busy relay can serve unrelated customers.
+
+Read the list operator’s rules for which identity to check, how to
+access the service and which resolver to use. These two list zones
+are fictional.
+
+</div>
+<div class="exhibit">
+
+```sh
+dig 44.2.0.192.ip-list.example. A
+dig 44.2.0.192.ip-list.example. TXT
+dig booking.example.name-list.example. A
+```
+
+</div>
+</div>
+
+The IPv4 list takes the octets in reverse order. The name list takes
+the domain in ordinary order. Decode the A response with the
+operator’s table. A TXT record may explain an entry.
+
+First check the documented positive and negative controls. If even
+the known positive looks absent, the service has told us very
+little. For a working list that documents `NXDOMAIN` as a negative
+answer, I can record that this key was absent from that list at that
+time. A timeout, a refusal or a service error leaves the question open.
+
+<Challenge exercise={6} title="Read the response code"
   options={[
-    ['The peer is listed', 'This address falls in the provider’s range of query errors. A response in 127/8 needs interpretation.'],
-    ['The result is inconclusive', 'Spamhaus uses this code for a query through a public or open resolver. Consult its access rules or official checker.'],
-    ['The peer is clean', 'This is a resolver error. Even a successful negative query would cover only one list at one time.'],
+    [
+      'The peer is listed',
+      'Some addresses in this range encode errors. Check the full ' +
+      'return code.',
+    ],
+    [
+      'The result is inconclusive',
+      'Spamhaus reports a query via a public or open resolver. ' +
+      'Consult the service’s access rules or approved checker.',
+    ],
+    [
+      'The peer is clean',
+      'The resolver error leaves this list unchecked. A negative ' +
+      'result would apply only to this list at this time.',
+    ],
   ]} answer={1}>
-  A Spamhaus query returns `127.255.255.254`. Read the
-  [operator’s return codes](https://www.spamhaus.org/faqs/dnsbl-usage/).
-  What can you record about the peer?
+  The recorded answer to a Spamhaus query is `127.255.255.254`.
+  Read the [operator’s return codes][spamhaus]. What does that
+  answer allow you to say about the peer?
 </Challenge>
 
-**My decision on the invitation.** I would keep the reservation
-and withhold the visitor list. The trusted receiver identified the
-delivery host. The signed message ties the reply address to the
-observatory’s domain. That is meaningful evidence. It still leaves
-open a compromised account, an incorrect booking address or a
-request the organisation has no business making.
+## Would I send the list?
 
-I would open the booking portal from my own records or call a
-known number. I would ask whether the visitor list is required,
-who operates the reply domain and which approved channel to use.
-If the observatory disowns the message, I would report it with
-the original attached through the designated reporting channel.
+I would keep the reservation and leave the reply unsent. Here is
+the finding I would write down.
 
-**Exercise 7.** Pick a routine message between accounts you control.
-Save the <a href={siteUrl('samples/sender-checklist.txt')} download>plain-text
-investigation worksheet</a> locally. Write a four-line finding
-before looking at the sender’s logo.
+1. **Observed.** At 08:00:03 UTC on 13 December 2026,
+   `mx.reader.example` received the message from `192.0.2.44`.
+   A reply would go to `desk@booking.example`.
+2. **Verified.** The gateway reports an SPF pass for `post.example`.
+   The valid signature from `meridian.example` covers the proposed
+   reply address. Its signing domain matches the author domain, so
+   DKIM accounts for the DMARC pass.
+3. **Unknown.** I have no independent evidence that the observatory
+   has authorised that mailbox to collect visitors’ names.
+4. **Decision.** I would open the portal from my original booking
+   or call a number I already know. I would ask whether the names
+   are needed, who handles them and which channel to use.
 
-1. **Observed.** Record the receiving gateway, time, peer IP and
-   the three domains used for SPF, DKIM and DMARC.
-2. **Verified.** Identify the aligned path, the signed fields
-   and exactly what your provider reported.
-3. **Unknown.** Record the reply destination and any missing
-   evidence connecting it to the expected organisation.
-4. **Decision.** Name the action you would take, the data it would
-   expose and one independent way to confirm it.
+A booking error, a compromised account and a perfectly ordinary
+contract with a supplier are all consistent with our results. If
+the observatory disowns the request, I would report it with the
+original message through the designated reporting channel.
 
-Then ask whether you would make the same decision if the request
-were to change a bank account. The DNS records would be identical.
+<div class="explain worksheet" id="exercise-7" tabindex="-1"
+  data-example="Exercise 7 · Write a finding">
+<p class="exercise-title"><span class="figure-label">Exercise</span>
+7 · Write a finding</p>
+
+Take a routine message between accounts you control. Save the
+<a href={siteUrl('samples/sender-checklist.txt')} download>plain-text
+investigation worksheet</a> locally. Write your own four lines under
+**Observed**, **Verified**, **Unknown** and **Decision**. Include
+the receiving hop, the domains that passed, the alignment path and
+the fields covered by the signature. Where would the data go? How
+would you confirm the request? Leave missing evidence marked unknown.
+
+Now suppose the same correspondent asks you to change a bank account.
+Which line of your finding would you change first? I would start with
+the decision. Every DNS record could stay exactly as it was.
+
+</div>
 
 ## Sources and tools
 
-- [RFC 8601, Authentication-Results and the trust boundary](https://www.rfc-editor.org/rfc/rfc8601.html), [RFC 5321, SMTP](https://www.rfc-editor.org/rfc/rfc5321.html) and [RFC 7505, null MX](https://www.rfc-editor.org/rfc/rfc7505.html).
-- [RFC 7208, SPF](https://www.rfc-editor.org/rfc/rfc7208.html), [RFC 6376, DKIM](https://www.rfc-editor.org/rfc/rfc6376.html) and [RFC 8301, signing algorithms and key sizes](https://www.rfc-editor.org/rfc/rfc8301.html).
-- [RFC 9989, DMARC](https://www.rfc-editor.org/rfc/rfc9989.html) and [RFC 8617, ARC](https://www.rfc-editor.org/rfc/rfc8617.html).
-- [BIMI Group implementation guide](https://bimigroup.org/implementation-guide/) and [certificate requirements by provider](https://bimigroup.org/vmc-issuers/).
-- [ICANN, the domain name registration process](https://www.icann.org/resources/pages/domain-name-registration-process-2023-11-02-en.html) and [the transition to RDAP](https://www.icann.org/en/contracted-parties/registry-operators/resources/registration-data-access-protocol).
-- [BIND manuals for dig and delv](https://bind9.readthedocs.io/en/bind-9.20/manpages.html), [RFC 4035, DNSSEC validation](https://www.rfc-editor.org/rfc/rfc4035.html) and [RFC 5782, DNS blocklists](https://www.rfc-editor.org/rfc/rfc5782.html).
-- [RFC 7672, SMTP security with DANE](https://www.rfc-editor.org/rfc/rfc7672.html) and [RFC 8461, MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html).
-- [FTC, how to recognise and avoid phishing](https://consumer.ftc.gov/articles/how-recognize-avoid-phishing-scams).
+- [RFC 5322, section 3.6.2][reply] defines the reply address.
+  [RFC 5321][smtp] describes SMTP greetings, delivery, trace fields
+  and MX selection. [RFC 7505][null-mx] specifies the null MX.
+- [RFC 8601][results] describes the scope and origin of a receiver’s
+  authentication results. [RFC 7208][spf] defines the SPF identities,
+  policy evaluation and error conditions.
+- [RFC 6376][dkim] describes the DKIM tags and the
+  [two inputs to verification][hashes]. [RFC 8301][sizes] updates the
+  algorithm and key-size requirements.
+- [RFC 9989][dmarc] defines DMARC alignment and policy discovery.
+  [RFC 8617][arc] specifies the ARC sets and their validation.
+- The BIMI Group publishes an [implementation guide][bimi] and
+  [certificate requirements by provider][certs].
+- ICANN describes [registration roles][roles] and the
+  [transition to RDAP][rdap]. The five [regional registries][rir]
+  deal with address resources.
+- The [BIND manuals][bind] explain the options for `dig` and `delv`.
+  [RFC 4035][dnssec] covers DNSSEC validation. [RFC 5782][lists]
+  describes DNS blocklists and their test entries.
+- [RFC 7672][dane] describes SMTP delivery with DANE.
+  [RFC 8461][sts] covers MTA-STS policy discovery, caching and
+  enforcement.
+- The [FTC’s phishing guide][ftc] explains how to contact an
+  organisation independently of a message.
+
+[gmail]: https://support.google.com/mail/answer/29436?hl=en
+[outlook]: https://support.microsoft.com/en-us/office/view-internet-message-headers-in-outlook-cd039382-dc6e-4264-ac74-c048563d212c
+[walk]: https://www.rfc-editor.org/rfc/rfc9989.html#section-4.10
+[lookup]: https://lookup.icann.org/en
+[whois]: https://who.is/
+[root-db]: https://www.iana.org/domains/root/db/
+[jprs]: https://whois.jprs.jp/en/
+[afnic]: https://www.afnic.fr/en/domain-names-and-support/everything-there-is-to-know-about-domain-names/find-a-domain-name-or-a-holder-using-whois/
+[rir]: https://www.iana.org/numbers
+[spamhaus]: https://www.spamhaus.org/faqs/dnsbl-usage/
+[results]: https://www.rfc-editor.org/rfc/rfc8601.html
+[smtp]: https://www.rfc-editor.org/rfc/rfc5321.html
+[null-mx]: https://www.rfc-editor.org/rfc/rfc7505.html
+[spf]: https://www.rfc-editor.org/rfc/rfc7208.html
+[dkim]: https://www.rfc-editor.org/rfc/rfc6376.html
+[sizes]: https://www.rfc-editor.org/rfc/rfc8301.html
+[dmarc]: https://www.rfc-editor.org/rfc/rfc9989.html
+[arc]: https://www.rfc-editor.org/rfc/rfc8617.html
+[bimi]: https://bimigroup.org/implementation-guide/
+[certs]: https://bimigroup.org/vmc-issuers/
+[roles]: https://www.icann.org/resources/pages/domain-name-registration-process-2023-11-02-en.html
+[rdap]: https://www.icann.org/en/contracted-parties/registry-operators/resources/registration-data-access-protocol
+[bind]: https://bind9.readthedocs.io/en/bind-9.20/manpages.html
+[dnssec]: https://www.rfc-editor.org/rfc/rfc4035.html
+[lists]: https://www.rfc-editor.org/rfc/rfc5782.html
+[dane]: https://www.rfc-editor.org/rfc/rfc7672.html
+[sts]: https://www.rfc-editor.org/rfc/rfc8461.html
+[ftc]: https://consumer.ftc.gov/articles/how-recognize-avoid-phishing-scams
+[reply]: https://www.rfc-editor.org/rfc/rfc5322.html#section-3.6.2
+[boundary]: https://www.rfc-editor.org/rfc/rfc8601.html#section-1.2
+[spf-null]: https://www.rfc-editor.org/rfc/rfc7208.html#section-2.4
+[hashes]: https://www.rfc-editor.org/rfc/rfc6376.html#section-3.7
+[selector]: https://datatracker.ietf.org/doc/html/draft-brand-indicators-for-message-identification#section-5.5
+[enforcement]: https://www.rfc-editor.org/rfc/rfc9989.html#section-8

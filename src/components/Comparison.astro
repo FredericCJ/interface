@@ -7,13 +7,15 @@ type Column = [
   label: string, align: 'start' | 'center' | 'end', format?: 'code',
 ];
 interface Props {
+  caption?: string;
   columns: Column[];
   rows: string[][];
 }
-const { columns, rows } = Astro.props;
+const { columns, rows, caption } = Astro.props;
 ---
 <div class="comparison">
   <table>
+    {caption && <caption>{caption}</caption>}
     <thead>
       <tr>
         {columns.map(([label, align]) =>
@@ -33,51 +35,68 @@ const { columns, rows } = Astro.props;
       </tr>)}
     </tbody>
   </table>
-  {rows.map(row => <dl>
-    {columns.map(([label, align, format], i) => <>
-      <dt><Cell value={label} /></dt>
-      <dd data-align={align}>
-        <Cell value={row[i]} binary={format === 'code'} />
-      </dd>
-    </>)}
-  </dl>)}
+  <div class="records" role="group" aria-label={caption}>
+    {caption && <strong>{caption}</strong>}
+    {rows.map(row => <dl>
+      {columns.map(([label, , format], i) => <>
+        <dt><Cell value={label} /></dt>
+        <dd><Cell value={row[i]} binary={format === 'code'} /></dd>
+      </>)}
+    </dl>)}
+  </div>
 </div>
 <style>
   .comparison {
     container-type: inline-size;
-    font-size: 1.05rem;
+    font-size: 1rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.5;
   }
+  caption, .records > strong {
+    text-align: start;
+    font-size: 1.125rem;
+    line-height: 1.35;
+    font-weight: 700;
+  }
+  caption { padding-block-end: .6rem; }
   .comparison table { font-size: inherit; }
-  thead { color: var(--subject); }
+  thead th {
+    color: var(--secondary);
+    vertical-align: bottom;
+    border-block-end: 2px solid var(--ink);
+  }
+  tbody th, td {
+    vertical-align: baseline;
+    border-block-end: 1px solid var(--rule-ink);
+  }
+  tbody th { font-weight: 700; color: var(--subject); }
   :is(th, td):first-child { padding-inline-start: 0; }
   :is(th, td):last-child { padding-inline-end: 0; }
   :is(th, td, dd) { text-wrap: pretty; }
   .comparison [data-align="start"] { text-align: start; }
   .comparison [data-align="center"] { text-align: center; }
   .comparison [data-align="end"] { text-align: end; }
-  tbody th { border-bottom-width: 1px; }
-  dl {
-    display: none;
-    margin: 0;
-    border-block-start: 1px solid;
-    padding-block: .75rem;
-    break-inside: avoid;
-  }
-  dt { font-weight: 700; color: var(--subject); }
-  dd { margin: 0; }
-  @container (width < 26rem) {
+  .records { display: none; }
+  @container (width < 28rem) {
     .comparison table { display: none; }
+    .records { display: block; }
+    .records > strong { display: block; margin-block-end: .75rem; }
     dl {
       display: grid;
+      margin: 0;
+      border-block-start: 1px solid var(--rule-ink);
+      padding-block: .625rem;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: .375rem .5rem;
+      gap: .25rem .75rem;
+      break-inside: avoid;
     }
+    dt { color: var(--secondary); }
+    dd { margin: 0; text-align: end; }
+    :is(dt, dd):first-of-type { font-weight: 700; color: var(--subject); }
   }
   @container (width < 16rem) {
-    dl { display: block; }
-    .comparison dd[data-align] { text-align: start; }
-    dd + dt { margin-top: .75rem; }
+    dl { grid-template-columns: 1fr; }
+    dd { text-align: start; }
+    dd + dt { margin-block-start: .5rem; }
   }
 </style>
