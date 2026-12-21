@@ -19,6 +19,7 @@ keywords: [
 ---
 
 import { url as siteUrl } from '../publication';
+import { subtractionRows, tieRows } from '../logic/numbers';
 import Comparison from '../components/Comparison.astro';
 import Word from '../components/numbers/Word.astro';
 import Integers from '../components/numbers/Integers.astro';
@@ -39,9 +40,9 @@ Suppose I have stopped the processor in a debugger. I can change the
 way the debugger reads the register as often as I like. The processor
 will stay stopped and the bits will stay put.
 
-I will try four readings of the same word. Look for the ones in
-which clearing the leftmost bit leaves the value unchanged.
-What job have we given that bit?
+I will try four readings of this first word. In which of them can
+I clear the leftmost bit and keep the same value? What job have
+we given that bit?
 
 </div>
 
@@ -146,13 +147,22 @@ comparison of the bits alone would distinguish two representations of
 the same number. Our full register has a minus sign and 31 zeros for
 the magnitude. That accounts for one of the two readings of **−0**.
 
-The awkward part comes when I ask an adder for $5 + (-3)$. Here are
-the bits I would feed it, with a bar separating the final carry from
-the four bits I keep.
+<div class="pair">
+<div class="explain">
+
+The awkward part comes when I ask an adder for $5 + (-3)$. I feed it
+`0101` and `1011`. What will I find to the right of the bar separating
+the final carry from the four bits I keep?
+
+</div>
+<div class="exhibit">
 
 $$
 0101 + 1011 = 1 \mid 0000
 $$
+
+</div>
+</div>
 
 The adder has faithfully added five and eleven. I wanted two.
 
@@ -278,11 +288,36 @@ In our 32-bit register the top weight is now $-2^{31}$. Clearing
 the bit **increases** the value by 2,147,483,648. This is the
 reading that goes up.
 
+<div class="pair">
+<div class="explain">
+
 A useful check on this rule is **sign extension**. To widen `1101`
-to eight bits, copy its top bit into each new position. Together
-the new bits contribute $-128 + 64 + 32 + 16 = -16$. The old top
-position now contributes +8. Between them they have preserved the
-original −8. With four leading zeros I would have obtained +13.
+to eight bits, copy its top bit into each new position. What would
+happen if I filled all four new positions with zeros instead?
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Two ways to widen 1101"
+  columns={[
+    ['Eight bits', 'center', 'code'],
+    ['New positions', 'end'],
+    ['Low four bits', 'end'],
+    ['Total', 'end'],
+  ]}
+  rows={[
+    ['11111101', '−16', '+13', '−3'],
+    ['00001101', '0', '+13', '+13'],
+  ]}
+/>
+
+</div>
+</div>
+
+The four leading ones contribute $-128 + 64 + 32 + 16 = -16$. The
+old top position now contributes +8. Between them they have preserved
+the original −8. Four leading zeros would leave me with +13.
 
 There is one negative value whose positive counterpart we cannot
 store. In four bits, inverting `1000` and adding one gives `1000`
@@ -361,15 +396,39 @@ when $A$ is at least $B$. A final carry $C_4$ of one therefore means
 *no borrow*. The borrow is $1-C_4$ on this circuit. A processor can
 choose how it reports that information.
 
+<div class="pair">
+<div class="explain">
+
 For the **signed** question, −2 fits comfortably. There is no signed
 overflow. Try the same circuit with `0111` minus `1111`. The signed
-operation is $7 - (-1)$. The stored word `1000` reads as −8 even
-though the exact result is +8.
+operation is $7 - (-1)$. That gives +8, one more than fits. Can I
+tell these two cases apart by looking at $C_4$ alone?
 
-On a two’s complement adder I can detect this error by comparing
-the carries into and out of the sign position. The XOR of $C_3$ and
-$C_4$ is one when they differ. It detects signed overflow in both
-addition and subtraction.
+Compare the carry into the sign position, $C_3$, with the carry
+out, $C_4$. In which row do they differ?
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="The two carries at the sign bit"
+  columns={[
+    ['Subtraction', 'start', 'code'],
+    ['Stored', 'center', 'code'],
+    ['$C_3$', 'center'],
+    ['$C_4$', 'center'],
+    ['Signed overflow?', 'center'],
+  ]}
+  rows={subtractionRows()}
+/>
+
+</div>
+</div>
+
+Only the second row has a carry into the sign position and none out.
+The stored word `1000` reads as −8. On a two’s complement adder the
+XOR of $C_3$ and $C_4$ is one when they differ, in either order.
+It detects signed overflow in both addition and subtraction.
 
 One last test is `1000` minus `1000`. Inverting the second word gives
 `0111`. Adding the first word and the incoming one produces
@@ -385,13 +444,22 @@ We have one zero left to explain. It comes from a format designed
 to hold fractions. To get there I want to recover a number we
 already know, thirteen, and add a quarter.
 
+<div class="pair">
+<div class="explain">
+
 A step to the right divides the weight by two. Take two more steps
 past the units position. The new weights are one half and one quarter.
 A **binary point** marks the boundary.
 
+</div>
+<div class="exhibit">
+
 $$
 1101.01_2 = 8 + 4 + 1 + \frac{1}{4} = 13.25
 $$
+
+</div>
+</div>
 
 Suppose I tell you that my readings always come in quarters. The
 six bits `110101` give the count of quarters, 53. Divide by four
@@ -410,6 +478,12 @@ ability to record 13.25.
 the point three places to the left. Each move divides the number
 by two. What must happen to the scale to keep the value at 13.25?
 
+</div>
+
+<Point />
+
+</div>
+
 After three moves the digits stand for an eighth of the original
 value. I multiply by $2^3$, or eight, to undo the change.
 
@@ -418,12 +492,6 @@ significant digits. The **exponent**, 3, sets their scale. You may
 also hear *mantissa* used for the significand. I will call the part
 stored after the point the *fraction field*. That distinction is
 worth a whole bit.
-
-</div>
-
-<Point />
-
-</div>
 
 ## Why do 23 fraction bits give 24 bits of precision?
 
@@ -472,9 +540,15 @@ normal number. For example, an exponent of −3 goes into binary32 as
 $-3 + 127 = 124$. The exponent field uses its own convention even on
 a machine that uses two’s complement for integer arithmetic.
 
+<div class="pair">
+<div class="explain">
+
 Let $t$ be the width of the fraction field. Read $F$ as an unsigned
 integer. Dividing by $2^t$ puts its digits just after the point.
 Restore the leading 1, apply the scale and give the result its sign.
+
+</div>
+<div class="exhibit">
 
 $$
 \begin{aligned}
@@ -482,6 +556,9 @@ e &= E - \mathrm{bias} \\
 x &= (-1)^s \left(1 + \frac{F}{2^t}\right) 2^e
 \end{aligned}
 $$
+
+</div>
+</div>
 
 ### Packing minus thirteen and a quarter
 
@@ -512,10 +589,27 @@ original number exactly.
 
 ### Why a tenth is harder than a quarter
 
+<div class="pair">
+<div class="explain">
+
 A terminating binary fraction can always be written as an integer
-divided by a power of two. A quarter fits that description. The
-denominator of $\frac{1}{10}$ has a factor of five that no power
-of two will cancel.
+divided by a power of two. Can I write a tenth that way?
+
+</div>
+<div class="exhibit">
+
+$$
+\begin{aligned}
+\frac{1}{4} &= \frac{1}{2^2} \\
+\frac{1}{10} &= \frac{1}{2 \times 5}
+\end{aligned}
+$$
+
+</div>
+</div>
+
+The denominator of a tenth has a factor of five that no power of
+two will cancel.
 
 In the [word inspector](#word-inspector), the **0.1 rounded** example
 in binary32 is `0x3DCCCCCD`. Its exact value is
@@ -685,7 +779,8 @@ Under the default rounding rule the count stops advancing at
 
 The starting number in the example is $2^{24}$. How much do I have
 to add in a single operation to make the stored word change? Try
-one, then two. Before trying three, decide which way it should round.
+one. Before trying three, decide which way it should round. What
+happens in between, when I add two?
 
 </div>
 
@@ -716,15 +811,36 @@ The last step *up to* $2^{24}$ was one. The first step *away from*
 it towards larger numbers is two. So the exact sum $2^{24}+1$ falls
 precisely halfway between two representable numbers.
 
-The default IEEE rounding rule for binary arithmetic is **round to
-nearest, ties to even**. Evenness refers to the last bit of the
-retained significand. Both integers we are choosing between are
-even. Look at the last fraction bit instead.
+<div class="pair">
+<div class="explain">
 
-- At offsets 0 and 2 from our starting value, the last bits are `0`
-  and `1`. Adding one rounds back to the starting value.
-- At offsets 2 and 4, the last bits are `1` and `0`. Adding three
-  rounds up to 16,777,220.
+The default IEEE rounding rule for binary arithmetic is **round to
+nearest, ties to even**. Which neighbour is even? Both integers
+are even in each of these pairs.
+
+Look at the last bit of the retained significand, shown in brackets.
+At a tie I choose the neighbour whose last bit is zero. Why does
+that send the first sum down and the second up?
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Two ties above 16,777,216 in binary32"
+  columns={[
+    ['Add', 'end'],
+    ['Lower neighbour (bit)', 'end'],
+    ['Upper neighbour (bit)', 'end'],
+    ['Stored value', 'end'],
+  ]}
+  rows={tieRows()}
+/>
+
+</div>
+</div>
+
+The two ties share a neighbour, 16,777,218. It loses both times.
+Its last fraction bit is `1`. The two outer neighbours end in `0`.
 
 That explains why the counter sticks. Every second it attempts the
 same addition and loses the same one. Adding two in one operation
@@ -764,11 +880,27 @@ to see which column produces the new leading digit.
 
 </div>
 
-At the common scale the sum is $1.10_2 + 0.11_2 = 10.01_2$. A
-carry from the halves enters the units column, which sends another
-carry to the twos. Normalising gives $1.001_2 \times 2^1$, exactly
-2.25. We can drop the leading 1 again. The sign is zero, $E=128$
-and the fraction starts with `001`. The result is `0x40100000`.
+<div class="pair">
+<div class="explain">
+
+A carry from the halves enters the units column, which sends another
+carry to the twos. After normalising we can drop the leading 1
+again. The sign is zero, $E=128$ and the fraction starts with
+`001`. The result is `0x40100000`.
+
+</div>
+<div class="exhibit">
+
+$$
+\begin{aligned}
+1.10_2 + 0.11_2 &= 10.01_2 \\
+  &= 1.001_2 \times 2^1 \\
+  &= 2.25
+\end{aligned}
+$$
+
+</div>
+</div>
 
 Those six steps describe the work of a **floating-point unit**
 (FPU). They count logical operations. How many clock cycles they
@@ -815,9 +947,35 @@ The sticky bit records whether any of those remaining bits was a 1.
 </div>
 </div>
 
-One ULP here is two, so the guard position is worth one. An increment
-of one leaves `100` in guard, round and sticky order. An increment of
-1.25 leaves `101`. That final 1 is enough to change the decision.
+<div class="pair">
+<div class="explain">
+
+One ULP here is two, so the guard position is worth one. The
+round position is worth one half. Where did the quarter in
+1.25 go?
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Discarded bits when adding to 16,777,216"
+  columns={[
+    ['Add', 'end'],
+    ['Guard', 'center', 'code'],
+    ['Round', 'center', 'code'],
+    ['Sticky', 'center', 'code'],
+  ]}
+  rows={[
+    ['1', '1', '0', '0'],
+    ['1.25', '1', '0', '1'],
+  ]}
+/>
+
+</div>
+</div>
+
+The quarter falls beyond the round position. It sets the sticky bit.
+That final 1 changes the decision from a tie to rounding up.
 
 At a tie we still need the last retained bit. If it is 1, increment
 the retained significand. A carry from the rounding step can itself

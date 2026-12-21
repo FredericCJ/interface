@@ -10,7 +10,7 @@ interface Props {
 }
 const { label, compact, singleStep, playId } = Astro.props;
 ---
-<div class="transport" hidden role="group" aria-label={label}>
+<div class="transport" data-play-region hidden role="group" aria-label={label}>
   <button type="button" id={playId} data-play class="primary">
     <span>Trace from start</span>
   </button>

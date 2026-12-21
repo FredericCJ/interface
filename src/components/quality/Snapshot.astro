@@ -13,7 +13,6 @@ const records = [
 ] as const;
 ---
 <Panel id="torque-snapshot" number={11} kind="live"
-  example="Six orders of reads and writes"
   title="Which command supplied each field?"
   hint="Predict the output for RWWR. Select that order, then press Next four
     times or Resume.">
@@ -28,7 +27,7 @@ const records = [
     )}
   </div>
   <Transport label="Step through the selected order" />
-  <div class="copy-lab" data-live hidden>
+  <div class="copy-lab" data-live hidden data-play-region>
     <p class="q-result" role="status" aria-atomic="true">
       <span data-action></span>{' '}<b data-result></b>
     </p>

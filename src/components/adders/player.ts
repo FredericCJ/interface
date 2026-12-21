@@ -10,6 +10,41 @@ const labels = {
   completed: 'Replay',
 };
 
+// A figure can also hold static instructions, worked answers and tables.
+// Only the live drawing, transport and changing readings sustain playback.
+function watchRegions(root: HTMLElement, signal: AbortSignal,
+  pause: () => void) {
+  const regions = root.querySelectorAll('[data-play-region]');
+  const mast = document.querySelector('.mast')!;
+  let visibility: IntersectionObserver | undefined;
+  // IntersectionObserver margins are immutable. Rebuild when the sticky
+  // masthead changes size, including after a menu opens or text resizes.
+  const size = new ResizeObserver(() => {
+    if (signal.aborted) return;
+    visibility?.disconnect();
+    const inset = Math.ceil(mast.getBoundingClientRect().height);
+    const visible = new Set<Element>();
+    // The default zero threshold includes edge contact. Require a
+    // positive area inside the reading window.
+    visibility = new IntersectionObserver((entries, observer) => {
+      if (signal.aborted || observer !== visibility) return;
+      // Fold the whole batch before testing. One plot may enter the
+      // reading area just as the controls leave it.
+      for (const { target, intersectionRect: rect } of entries) {
+        if (rect.height && rect.width) visible.add(target);
+        else visible.delete(target);
+      }
+      if (!visible.size) pause();
+    }, { rootMargin: `-${inset}px 0px 0px`, threshold: Number.EPSILON });
+    for (const el of regions) visibility.observe(el);
+  });
+  size.observe(mast, { box: 'border-box' });
+  signal.addEventListener('abort', () => {
+    size.disconnect();
+    visibility?.disconnect();
+  });
+}
+
 // Render logical changes once per event. Only figures with a continuously
 // moving quantity need a second callback, for the marker between events.
 export function player(root: HTMLElement, total: number,
@@ -44,13 +79,7 @@ export function player(root: HTMLElement, total: number,
   function watch() {
     watching = new AbortController();
     const { signal } = watching;
-    // A trace entirely behind the pinned masthead is already out of sight.
-    const inset = document.querySelector('.mast')!.getBoundingClientRect().height;
-    const visibility = new IntersectionObserver(entries => {
-      if (!entries.at(-1)!.isIntersecting) pause();
-    }, { rootMargin: `-${inset}px 0px 0px` });
-    visibility.observe(root);
-    signal.addEventListener('abort', () => visibility.disconnect());
+    watchRegions(root, signal, pause);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) pause();
     }, { signal });

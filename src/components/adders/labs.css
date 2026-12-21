@@ -253,6 +253,8 @@
   .one-bit [data-result] :is(math, semantics) { display: block; }
   .one-bit [data-result] semantics > mrow {
     display: flex;
+    /* Equal space for 00 and 11 despite different MathML glyph metrics. */
+    min-block-size: 1em;
     align-items: baseline;
     flex-wrap: wrap;
     column-gap: .2em;

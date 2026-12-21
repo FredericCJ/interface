@@ -41,6 +41,8 @@ once the specification image has been built.
 ./scripts/interface guide --article therac-25-software-quality --figure torque-snapshot
 ./scripts/interface guide --article binary-adders --section the-full-adder
 ./scripts/interface guide --article binary-adders --figure timing-diagram --theme dark
+./scripts/interface guide --article verify-email-senders --feature prose --width wide
+./scripts/interface guide --article plain-text-rfcs --figure port-fields
 ./scripts/interface guide --article plain-text-rfcs --medium print --full
 ./scripts/interface guide --practice P067
 ./scripts/interface guide --source D71
@@ -52,6 +54,15 @@ Follow its links to the readings. Inspect the locator and limits of a
 worked example before applying it. Use `--full` for the methods, IF
 statements, conditions, IV procedures and readings. Use `--json` for the
 complete structured report including matching panel IDs.
+
+Use P102 to review a long passage alongside the evidence. Measure the
+space below the sticky masthead and inspect both sides of a paired row.
+Record the passage, viewport, state, dimensions and reason for keeping,
+moving or splitting the material. A deliberate pause may help a reader
+answer a question. For a prediction, follow P026 through the question,
+evidence and worked check. Keep actual responses separate from a review
+of the layout. For playback, P092 includes a check with only the static
+reference material left in view.
 
 The software quality proposal includes P109. The torque figure uses P105,
 which asks the reader to check where both inputs came from before
@@ -125,8 +136,11 @@ in the `object` column. The build checks these relationships against
 the order of headings and figures in the published HTML.
 
 For a new technical figure, add one line to the brief register. Match
-the article slug, fragment and rendered kind. Give each experiment a
-`data-example` label for the Examples index. Record the question,
+the article slug, fragment and rendered kind. Give each figure, including
+a still, a short label in the [example catalogue](../src/example-labels.ts).
+Check that the same label appears in Examples and leads to the fragment
+from Search. Compare the index with the 50 registered figures and both
+additional mail exercises in this edition. Record the question,
 reference state, action and expected observation (`claim`). For a
 static panel the action can describe what to compare. Name the data
 source, omissions, likely misreading and script-free alternative.

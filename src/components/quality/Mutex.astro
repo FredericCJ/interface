@@ -11,15 +11,14 @@ const lanes = lockComparison();
 const strategies = ['Lock each field', 'Lock the pair'];
 ---
 <Panel id="whole-command" number={12} kind="trace"
-  example="One mutex, two scopes"
   title="When can the writer take the mutex?"
   hint="The writer tries after the first read. Predict where it waits,
     then choose Trace from start.">
   <p>R reads, W writes. 1 means request, 2 means limit. Each position
     marks an event, with no time scale. Torque is in N·m.</p>
   <Transport label="Compare two uses of the same mutex" />
-  <p role="status" aria-atomic="true" data-live hidden></p>
-  <div class="lanes">
+  <p role="status" aria-atomic="true" data-live hidden data-play-region></p>
+  <div class="lanes" data-play-region>
     {lanes.map((frames, i) => {
       const final = frames.at(-1)!;
       return <div class="lane" data-lane>

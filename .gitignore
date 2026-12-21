@@ -12,5 +12,9 @@ coverage/
 .DS_Store
 Thumbs.db
 
-/AGENTS.md
-/.codex/
+# Share the authoring guides. Keep other agent state private by default.
+/.codex/*
+!/.codex/README.md
+!/.codex/editorial/
+/.codex/editorial/*
+!/.codex/editorial/*.md

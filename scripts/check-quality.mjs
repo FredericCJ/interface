@@ -14,7 +14,9 @@ async function inventory(page) {
   assert.equal(await figures.count(), 18);
   assert.deepEqual(await figures.locator('.fig-id').allInnerTexts(),
     Array.from({ length: 18 }, (_, i) => String(i + 1).padStart(2, '0')));
-  assert.equal(await page.locator('.quality-panel[data-example]').count(), 13);
+  assert.equal(await page.locator('.quality-panel[data-example]').count(), 18);
+  assert.equal(await page.locator(
+    '.quality-panel:not([data-figure="static"])').count(), 13);
 }
 
 // Verify the answers readers can actually see, including the plausible

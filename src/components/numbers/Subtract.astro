@@ -15,7 +15,7 @@ const labels = [
 const choices = Array.from({ length: 16 }, (_, i) => i);
 ---
 <figure class="lab subtract" data-figure="trace"
-  id="four-bit-subtractor" data-example="Adder and subtractor"
+  id="four-bit-subtractor"
   aria-label="Four-bit adder and subtractor">
   <figcaption>
     <FigureLabel /> <span class="fig-id">02</span>{' '}
@@ -43,7 +43,7 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
     <b data-mode>M = 1</b>
     <span data-control>Invert B and set the first carry to 1.</span>
   </div>
-  <table>
+  <table data-play-region>
     <caption>Follow the carry from bit 0 to bit 3.</caption>
     <thead><tr>
       <th scope="col">Bit</th>
@@ -57,7 +57,7 @@ const choices = Array.from({ length: 16 }, (_, i) => i);
     </tbody>
   </table>
   <Transport label="Trace the adder and subtractor" />
-  <div role="status" aria-atomic="true" class="explanation">
+  <div role="status" aria-atomic="true" class="explanation" data-play-region>
     <b data-state>Result</b>
     <strong class="calculation-band" data-result
       set:html={readout(start.equation)} />

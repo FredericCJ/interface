@@ -85,8 +85,12 @@ math {
   .formula annotation, .inline-math annotation { display: none; }
 }
 @container page (width < 11rem) {
-  /* Leave room for the longest parenthesised term with extra tracking. */
   .formula math { font-size: 1em; }
+}
+@container page (width < 10rem) {
+  /* Keep a parenthesised term intact at double text size with a
+     scrollbar and extra tracking. Retain the full user-selected rem. */
+  .formula math { font-size: 1rem; }
 }
 /* Preserve the complete word when a binary64 significand is 53 bits long. */
 .lab :is([data-equation], [data-result], [data-expanded], .sum, [data-base],

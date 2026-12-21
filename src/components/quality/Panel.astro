@@ -9,14 +9,13 @@ interface Props {
   number: number;
   kind: 'static' | 'live' | 'trace' | 'inspection' | 'exercise';
   title: string;
-  example?: string;
   hint?: string;
 }
-const { id, number, kind, title, example, hint } = Astro.props;
+const { id, number, kind, title, hint } = Astro.props;
 const caption = id + '-label';
 ---
 <figure class="quality-panel" id={id} data-figure={kind}
-  data-example={example} aria-labelledby={caption}>
+  aria-labelledby={caption}>
   <figcaption id={caption}>
     <FigureLabel /> <span class="fig-id">{String(number).padStart(2, '0')}</span>{' '}
     {title}

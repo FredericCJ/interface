@@ -10,7 +10,6 @@ const reversed = acknowledgementTrace('B');
 ---
 <Panel id="late-reply" number={16} kind="trace"
   title="Which command did the actuator accept?"
-  example="A late acknowledgement"
   hint="Press Previous once. Does the reply name the command now pending?">
   <div class="q-controls" role="group" aria-label="Reply order" data-live hidden>
     {(['A', 'B'] as const).map(id =>
@@ -19,7 +18,7 @@ const reversed = acknowledgementTrace('B');
       </button>
     )}
   </div>
-  <div class="exchange">
+  <div class="exchange" data-play-region>
     <div class="sequence">
       <div class="parties">
         <b>

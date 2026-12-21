@@ -96,7 +96,7 @@ check({"D-SCOPE", "D-OBJ", "D-MODE"} <= seen, "Visual design scope")
 references = re.findall(r"metadata <(R\d+)> \w+ : DesignReference", text)
 check(Counter(references) == Counter(f"R{i:02d}" for i in range(1, 31)),
       "Design reference coverage")
-check({f"U{i:02d}" for i in range(1, 15)} <= seen, "Author request coverage")
+check({f"U{i:02d}" for i in range(1, 16)} <= seen, "Author request coverage")
 
 check({"DAAS-" + key for key in "MCFLSV"} <= seen, "Course coverage")
 

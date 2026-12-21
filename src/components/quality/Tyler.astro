@@ -9,7 +9,6 @@ const last = observations.at(-1)!;
 ---
 <Panel id="tyler-race" number={8} kind="trace"
   title="Which entry did each task see?"
-  example="Two readings of MEOS"
   hint="Trace from start. Which setting still belongs to A when Hand uses B?">
   <p class="scope">One possible event order, reconstructed from the
     investigation. Steps show sequence only. A dash means no observation
@@ -18,7 +17,7 @@ const last = observations.at(-1)!;
     <span><b data-entry="A">A</b> X-ray</span>
     <span><b data-entry="B">B</b> Electron</span>
   </div>
-  <table aria-label="Settings after each event">
+  <table aria-label="Settings after each event" data-play-region>
     <thead>
       <tr>
         <th scope="col">Step</th>
@@ -40,7 +39,8 @@ const last = observations.at(-1)!;
       )}
     </tbody>
   </table>
-  <dl class="snapshot" aria-label="Settings after the selected event">
+  <dl class="snapshot" aria-label="Settings after the selected event"
+    data-play-region>
     {channels.map(({ key, name }) =>
       <div>
         <dt>{name}</dt>
@@ -49,7 +49,8 @@ const last = observations.at(-1)!;
     )}
   </dl>
   <Transport label="Compare successive readings of the Tyler setup" />
-  <p class="q-result" data-live hidden role="status" aria-atomic="true">
+  <p class="q-result" data-live hidden role="status" aria-atomic="true"
+    data-play-region>
     {last.note}
   </p>
   <ol class="q-steps q-fallback" start="0">

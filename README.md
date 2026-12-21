@@ -68,7 +68,9 @@ interactive figures, selected values and highlighted lines in both themes.
 
 Use the [authoring guide](spec/README.md#prepare-an-article-or-review-a-figure)
 to plan a piece or review a figure. Run `./scripts/interface guide --list`
-to see the subjects, article slugs and figure IDs.
+to see the subjects, article slugs and figure IDs. [AGENTS.md](AGENTS.md)
+and the [editorial checklist](.codex/editorial/article-checklist.md)
+give authors and their tools the same instructions in every checkout.
 
 Run `./scripts/interface test` in Docker. The browser suite reads
 [the display profiles](spec/Displays.csv) and exercises the built site.

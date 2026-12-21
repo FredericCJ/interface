@@ -17,6 +17,7 @@ keywords: [
 ---
 
 import { url as siteUrl } from '../publication';
+import { layout, profiles } from '../logic/models';
 import Comparison from '../components/Comparison.astro';
 import Widths from '../components/models/Widths.astro';
 import Bitmap from '../components/models/Bitmap.astro';
@@ -105,8 +106,8 @@ width of `unsigned long`, the type of both `stride` and `rows`.
 <div class="pair">
 <div class="explain">
 
-Cover the left-hand side of the last line with your thumb.
-All I need to determine the type of the product is `stride * rows`.
+In `unsigned long long bytes = stride * rows`, ignore the destination
+for a moment. What type does `stride * rows` have on its own?
 
 Here the suffix `UL` makes each constant an `unsigned long`.
 The two variables have that type too. When C applies the
@@ -115,8 +116,15 @@ they already agree. The product has type **`unsigned long`**.
 
 Our row count and stride are both $2^{16}$. Their product is
 $2^{32}$. Written in binary, that is a single one followed by 32
-zeros. I need **33** positions to write it down. Predict the result with
-one more row, then widen the first operand and compare.
+zeros. I need **33** positions to write it down.
+
+In a 32-bit `unsigned long`, the
+<a href={siteUrl('articles/a-number-in-bits/')}>bit positions</a>
+run from 0 to 31. The only one I need is bit 32. Which half of the
+destination should contain it?
+
+Predict the result with one more row, then widen the first operand
+and compare.
 
 </div>
 
@@ -124,12 +132,9 @@ one more row, then widen the first operand and compare.
 
 </div>
 
-In a 32-bit `unsigned long`, the
-<a href={siteUrl('articles/a-number-in-bits/')}>bit positions</a>
-run from 0 to 31. The only one I need is bit 32.
-
-For an unsigned result with $n$ value bits, C takes the remainder
-on division by $2^n$. At precisely 65,536 rows we get
+Bit 32 belongs in the high half. For an unsigned result with $n$
+value bits, C takes the remainder on division by $2^n$. At precisely
+65,536 rows we get
 
 $$
 2^{32} \bmod 2^{32} = 0
@@ -208,9 +213,6 @@ its result type, C leaves the behaviour undefined.
 
 ## Who chooses the width of a long?
 
-<div class="pair">
-<div class="explain">
-
 We kept the processor the same in both examples. How much say
 does it have in the size of a `long`?
 
@@ -226,24 +228,8 @@ operand in a pair of registers and
 <a href={siteUrl('articles/binary-adders/')}>carry from the low
 word into the high word</a>.
 
-</div>
-<div class="exhibit">
-
-<Comparison
-  caption="Common data models by target environment"
-  columns={[
-    ['Model', 'start'],
-    ['Common targets', 'start'],
-  ]}
-  rows={[
-    ['ILP32', 'Arm Cortex-M with AAPCS32, 32-bit x86 Linux, 32-bit Windows'],
-    ['LP64', '64-bit Linux on x86-64 and AArch64, macOS on Apple silicon'],
-    ['LLP64', '64-bit Windows on x64 and Arm64'],
-  ]}
-/>
-
-</div>
-</div>
+<div class="pair">
+<div class="explain">
 
 **What have the compiler and the library agreed on?** Suppose
 I pass `rows` to a function in a library somebody else compiled.
@@ -256,6 +242,29 @@ alignment. When I cross-compile firmware on an LP64 workstation
 for a Cortex-M using [Arm’s AAPCS32][aapcs32], the target gives
 me a four-byte `long`. I need that agreement even if there is
 no operating system on the board.
+
+Which two models could I use on x86-64 Linux?
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Common data models by target environment"
+  columns={[
+    ['Model', 'start'],
+    ['Example targets', 'start'],
+  ]}
+  rows={[
+    ['ILP32', 'Arm Cortex-M with AAPCS32, 32-bit x86 Linux and Windows, '
+      + 'x86-64 Linux with the x32 ABI'],
+    ['LP64', 'x86-64 Linux with the usual 64-bit ABI, '
+      + '64-bit Linux on AArch64, macOS on Apple silicon'],
+    ['LLP64', '64-bit Windows on x64 and Arm64'],
+  ]}
+/>
+
+</div>
+</div>
 
 On x86-64 Linux I can change the data model without even changing
 the instruction set. GCC’s [`-m64` and `-mx32` options][gcc] both
@@ -292,9 +301,8 @@ The next field starts at offset 8. Can you recover the height?
 
 </div>
 
-The two low bytes of the height are `38 04`, giving
-$4 \times 256 + 56 = 1{,}080$ pixels. If I read eight bytes for
-the width starting at offset 4, I consume the height as well.
+The low bytes `38 04` give $4 \times 256 + 56 = 1{,}080$ pixels.
+Reading eight bytes for the width would consume the height as well.
 
 Windows defines [`LONG`][wintypes] as a signed `long`. In his
 [account of the Win64 design][chen], Raymond Chen uses precisely
@@ -378,9 +386,16 @@ struct block {
 ```
 
 How far apart are two consecutive descriptors in an array?
-Add the field sizes on x86-64 Linux and you get
+Add the field sizes on x86-64 Linux with LP64 and you get
 $4 + 8 + 8 = 20$ bytes. Yet the next descriptor starts **24 bytes**
-after the first. Would putting `id` last save four bytes?
+after the first. Where do the extra four bytes go?
+
+Under the [System V AMD64 ABI][sysv], `len` must begin at an
+eight-byte boundary. The first available byte after `id` is at
+offset 4. The first suitable one is at offset 8. The four unused
+bytes in between are **padding**.
+
+Would moving `id` to the end save those four bytes?
 
 </div>
 
@@ -388,26 +403,44 @@ after the first. Would putting `id` last save four bytes?
 
 </div>
 
-Under the [System V AMD64 ABI][sysv], `len` must begin at an
-eight-byte boundary. The first available byte after `id` is at
-offset 4. The first suitable one is at offset 8. The four unused
-bytes in between are **padding**.
+<div class="pair">
+<div class="explain">
 
-On the Cortex-M target the members occupy four bytes each, for
-a total of 12. On [Windows x64][x64], `id` and `len` together occupy
-eight bytes. The pointer can follow immediately, making 16 bytes.
-
-With `id` last, the Linux layout has no gaps between
-members. Can the second descriptor start at offset 20? Its first
-member would be `len`, four bytes short of the next eight-byte
-boundary.
+With `id` last, the Linux layout has no gaps between members.
+Can the second descriptor start at offset 20? Its first member
+would be `len`, four bytes short of the next eight-byte boundary.
 The padding has simply moved to the end.
 
-On Windows x64 the same edit makes the structure grow from 16 to
-24 bytes. Four bytes of padding go before the pointer and four
-after `id`. On the Cortex-M it still takes 12. To predict all three
-results we needed the alignment rules of the particular ABIs as
-well as the widths in the data models.
+On the Cortex-M target all three members take four bytes each
+in either order. Which target actually needs *more* space after
+the change?
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Array stride in bytes"
+  columns={[
+    ['Target', 'start'],
+    ['id first', 'end'],
+    ['id last', 'end'],
+  ]}
+  rows={profiles.map(profile => [
+    profile.target,
+    String(layout(profile, false).size),
+    String(layout(profile, true).size),
+  ])}
+/>
+
+</div>
+</div>
+
+On [Windows x64][x64], `id` and `len` together occupy eight bytes.
+In the original order the pointer can follow immediately. With
+`id` last, four bytes of padding go before the pointer and four
+after `id`. The stride grows from 16 to 24 bytes. To predict the
+[member offsets](#structure-offsets) I needed each ABI’s alignment
+rules as well as the widths in its data model.
 
 ## Ask the compiler
 
@@ -460,8 +493,12 @@ int main(void)
 
 </div>
 
-The choice I have to make in the original program depends on what
-the number describes.
+<div class="pair">
+<div class="explain">
+
+In the original program I need several kinds of byte count. Would
+I use the same type for the size of one block and for the number
+of bytes in the whole image?
 
 **The size of an object.** I use `size_t`, the unsigned type of
 `sizeof`, and print it with `%zu`. On x86-64 Linux with LP64,
@@ -470,6 +507,27 @@ Windows x64 a `size_t` takes eight bytes, but `%lu` still requires
 an `unsigned long` of four. Passing the wrong type to `printf`
 has undefined behaviour. For a representable difference between
 pointers into the same array, I use `ptrdiff_t`.
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Which quantity am I storing?"
+  columns={[
+    ['Quantity', 'start'],
+    ['C type where available', 'start', 'code'],
+  ]}
+  rows={[
+    ['Size of one object', 'size_t'],
+    ['Difference in elements within one array', 'ptrdiff_t'],
+    ['Unsigned 32-bit field in the file', 'uint32_t'],
+    ['Unsigned integer that can hold a void * value', 'uintptr_t'],
+    ['Byte count for my 4 GiB image', 'uint64_t'],
+  ]}
+/>
+
+</div>
+</div>
 
 **A field in a file.** For an unsigned field exactly 32 bits wide
 I use `uint32_t` from `<stdint.h>` where available, and encode the

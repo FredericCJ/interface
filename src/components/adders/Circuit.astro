@@ -21,12 +21,14 @@ const values = signals(cell, fullAdder);
     Separate wires
   </span>
 </div>
-<span data-circuit class="sr-only">{describeCircuit(values)}</span>
-{fullAdder ? <>
-  <div class="wide-board"><Board layout="full" {values} /></div>
-  <div class="split-board">
-    <p>1 · First half adder</p><Board layout="first" {values} />
-    <p>2 · Second half adder</p><Board layout="second" {values} />
-    <p>3 · Combine the carries</p><Board layout="or" {values} />
-  </div>
-</> : <div class="half-board"><Board layout="first" {values} /></div>}
+<div data-play-region>
+  <span data-circuit class="sr-only">{describeCircuit(values)}</span>
+  {fullAdder ? <>
+    <div class="wide-board"><Board layout="full" {values} /></div>
+    <div class="split-board">
+      <p>1 · First half adder</p><Board layout="first" {values} />
+      <p>2 · Second half adder</p><Board layout="second" {values} />
+      <p>3 · Combine the carries</p><Board layout="or" {values} />
+    </div>
+  </> : <div class="half-board"><Board layout="first" {values} /></div>}
+</div>

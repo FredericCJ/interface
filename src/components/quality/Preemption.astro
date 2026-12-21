@@ -17,9 +17,9 @@ const fields = [
 ] as const;
 ---
 <Panel id="one-processor" number={7} kind="trace"
-  title="Which task has the processor?" example="Preemption on one core"
+  title="Which task has the processor?"
   hint="Choose Trace from start. Watch the copy while Edit runs.">
-  <table class="schedule">
+  <table class="schedule" data-play-region>
     <caption>
       Follow the thick line from left to right. Each column shows the
       state after one event. Column width does not represent duration.
@@ -62,7 +62,7 @@ const fields = [
       )}
     </tbody>
   </table>
-  <ol class="compact" aria-label="Event order">
+  <ol class="compact" aria-label="Event order" data-play-region>
     {events.map(({ task, state, label }, i) =>
       <li data-step={i+1} data-task={task}>
         <strong>{task} · {label}</strong>
@@ -76,7 +76,7 @@ const fields = [
     {notes.slice(1, -1).map(text => <p>{text}</p>)}
   </div>
   <p class="q-result" role="status" aria-atomic="true"
-    data-notes={JSON.stringify(notes)}>
+    data-notes={JSON.stringify(notes)} data-play-region>
     {notes.at(-1)}
   </p>
 </Panel>

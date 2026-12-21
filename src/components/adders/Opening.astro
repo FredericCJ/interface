@@ -25,14 +25,14 @@ const notes = stages.map((cell, i) => {
 });
 ---
 <figure id="column-addition"
-  data-example="Seven plus one"
   class="column-demo" data-figure="trace" aria-labelledby="opening-label">
   <figcaption id="opening-label">
     <FigureLabel /> Seven plus one in binary
   </figcaption>
   <p class="task-hint">Start on the right. Trace the carry into each
     column and look for the first one that keeps a 1 in the sum.</p>
-  <table class="pencil" aria-label="Binary addition by place value">
+  <table class="pencil" aria-label="Binary addition by place value"
+    data-play-region>
     <thead>
       <tr>
         <th scope="col">Weight</th>
@@ -67,7 +67,7 @@ const notes = stages.map((cell, i) => {
     </tfoot>
   </table>
   <Transport compact label="Play the four columns" />
-  <p role="status" aria-atomic="true" class="explanation">
+  <p role="status" aria-atomic="true" class="explanation" data-play-region>
     <strong>Column sum</strong>
     <span data-explain>{notes.at(-1)}</span>
     <span class="print-total">{notes.at(-1)}</span>
@@ -135,7 +135,10 @@ const notes = stages.map((cell, i) => {
     .pencil b { font-size: 1.25rem; }
   }
   @container (width < 11rem) {
-    .pencil b { font-size: 1rem; }
+    /* Keep “Weight” on one line and leave four equal digit columns
+       even with extra tracking and a classic scrollbar. */
+    .pencil th:first-child { width: 4.15em; }
+    .pencil b, .pencil .small-bit { font-size: 1rem; }
   }
   @media print {
     .column-demo [data-explain] { display: none; }

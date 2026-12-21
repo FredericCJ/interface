@@ -9,10 +9,9 @@ const last = consoleReading(display.length - 1);
 ---
 <Panel id="ready-display" number={4} kind="trace"
   title="What changed with the correction?"
-  example="The console and the machine"
   hint="Trace from start. When the target catches up with the screen,
     has the beam current preset changed?">
-  <div class="views-of-setup">
+  <div class="views-of-setup" data-play-region>
     <div class="terminal">
       <b>Console</b>
       <div class="glass">
@@ -49,7 +48,8 @@ const last = consoleReading(display.length - 1);
   <p class="key">Reconstruction without recorded timings. The dashed line
     marks the beam axis. The beam is off during setup.</p>
   <Transport label="Trace the correction at Tyler" />
-  <p class="q-result" data-live hidden role="status" aria-atomic="true">
+  <p class="q-result" data-live hidden role="status" aria-atomic="true"
+    data-play-region>
     {last.note}
   </p>
   <ol class="q-steps q-fallback" start="0">

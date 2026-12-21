@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  arithmetic, bitRuns, decode, integers, rounded, samples, views,
+  arithmetic, bitRuns, decode, integers, rounded, samples, subtractionRows,
+  tieRows, views,
 } from '../src/logic/numbers.ts';
 
 test('the same bits give different integers and preserve both zeros', () => {
@@ -17,6 +18,31 @@ test('the same bits give different integers and preserve both zeros', () => {
   assert.deepEqual(words[15], ['15', '−7', '−1']);
   assert.equal(new Set(words.map(row => row[2])).size, 16);
   assert.equal(new Set(words.map(row => row[1].replace('−0','0'))).size, 15);
+});
+
+test('changing bit 31 leaves two NaN encodings with the same payload', () => {
+  for (const word of [0xffffffff, 0x7fffffff]) {
+    const { fields, kind } = decode(BigInt(word), 32);
+    assert.equal(fields[1], '11111111');
+    assert.equal(fields[2], '1'.repeat(23));
+    assert.equal(kind, 'NaN');
+    assert.equal(views(word).outputs[3], 'NaN');
+  }
+});
+
+test('two borrows, only one signed overflow', () => {
+  assert.deepEqual(subtractionRows(), [
+    ['0011 − 0101', '1110', '0', '0', 'No'],
+    ['0111 − 1111', '1000', '1', '0', 'Yes'],
+    ['1000 − 1000', '0000', '1', '1', 'No'],
+  ]);
+});
+
+test('the odd significand loses both ties just above 2²⁴', () => {
+  assert.deepEqual(tieRows(), [
+    ['+1', '16,777,216 (0)', '16,777,218 (1)', '16,777,216'],
+    ['+3', '16,777,218 (1)', '16,777,220 (0)', '16,777,220'],
+  ]);
 });
 
 test('the four-bit adder and subtractor agree with exact arithmetic', () => {
@@ -123,7 +149,9 @@ test('the static article includes worked answers without any scripts', () => {
   const html = readFileSync(path, 'utf8');
   for (const value of ['−2147483648', '3 − 5 = −2', 'Normal · −13.25',
     '1.5 + 0.75 = 2.25', '0x41200000', '−1.10101₂ × 2^(3)',
-    'Bits 30–27', 'Bits 22–20', 'Bits 3–0']) {
+    'Bits 30–27', 'Bits 22–20', 'Bits 3–0',
+    '0011 − 0101', '0111 − 1111', '1000 − 1000',
+    '16,777,216 (0)', '16,777,218 (1)', '16,777,220 (0)']) {
     assert.ok(html.includes(value), value);
   }
   assert.match(html, /Exact input[^]*?data-requested[^]*?<mn>16777217<\/mn>/);

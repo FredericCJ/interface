@@ -13,7 +13,6 @@ const solved = reading(duration);
 ---
 <Panel number={13} id="deadline-test" kind="trace"
   title="Can an unrelated task make H miss its deadline?"
-  example="Three schedules on one core"
   hint="M arrives at 2 ms. Who runs next? Move the slider to 2 ms and compare the three rows.">
   <div class="q-legend">
     <b>Base priorities</b>
@@ -21,7 +20,8 @@ const solved = reading(duration);
     <span data-job="M">M · medium</span>
     <span data-job="H">H · high</span>
   </div>
-  <div class="schedules" style={`--due:${deadline / duration}`}>
+  <div class="schedules" data-play-region
+    style={`--due:${deadline / duration}`}>
     <div class="axis">
       <strong>Time (ms)</strong>
       <span>H due at {deadline} ms</span>
@@ -55,7 +55,7 @@ const solved = reading(duration);
     )}
   </div>
   <div class="q-controls" hidden data-live>
-    <label class="seek">
+    <label class="seek" data-play-region>
       <b data-time>{duration} ms</b>
       <input type="range" min="0" max={duration} value={duration}
         step="1" aria-label="Time in milliseconds" />
@@ -63,7 +63,7 @@ const solved = reading(duration);
     <button type="button" data-reset>Reset time</button>
   </div>
   <Transport label="Compare the schedules in millisecond steps" />
-  <p class="q-result" role="status" aria-atomic="true">
+  <p class="q-result" role="status" aria-atomic="true" data-play-region>
     <b data-event>{duration} ms.</b>{' '}
     <span data-note>{solved.note}</span>
   </p>

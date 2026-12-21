@@ -22,7 +22,7 @@ const steps = [
 ];
 ---
 <figure class="lab addition" data-figure="trace"
-  id="binary32-addition" data-example="Binary32 addition"
+  id="binary32-addition"
   aria-label="Floating-point addition in six steps">
   <figcaption>
     <FigureLabel /> <span class="fig-id">05</span> Inside a binary32 addition
@@ -35,7 +35,7 @@ const steps = [
   </div>
   <p>The significands below use binary digits. These six operations
     illustrate the calculation, independent of processor timing.</p>
-  <ol>
+  <ol data-play-region>
     {steps.map(([label,value,reason], i) =>
       <li class="step-line">
         <b><span class="number">{i + 1}</span>{label}</b>
@@ -46,7 +46,7 @@ const steps = [
     )}
   </ol>
   <Transport label="Step through floating-point addition" />
-  <div class="explanation" role="status" aria-atomic="true">
+  <div class="explanation" role="status" aria-atomic="true" data-play-region>
     <b data-state>Result</b>
     <strong class="calculation-band" data-result
       set:html={readout('1.5 + 0.75 = 2.25')} />

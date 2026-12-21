@@ -75,17 +75,13 @@ read, edit and archive the text across many different machines.
 <div class="pair">
 <div class="explain">
 
-A fixed character width also gives you a surprisingly good ruler.
-Look at [the TCP header on page 15 of RFC 793][tcp]. Count the
-positions along the top, from 0 to 31. Follow the stroke between
-bits 15 and 16 down the page. Where does it stop?
+In [the TCP header on page 15 of RFC 793][tcp], a character position
+does a second job. It measures a distance. If I follow a vertical
+stroke down from the ruler, I can tell which bits belong together.
 
-The vertical stroke halfway
-across the first row separates the two 16-bit port numbers. In the
-next row it disappears. The sequence number gets all 32 bits.
-
-Try reading that drawing in a proportional font. Every letter can be
-correct and the boundary can still land under the wrong number.
+I’ve redrawn the first two rows. Count from bit 0 on the left to
+bit 31 on the right. Follow the divider between bits 15 and 16
+down the drawing. Where does it stop?
 
 </div>
 

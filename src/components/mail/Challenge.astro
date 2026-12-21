@@ -17,7 +17,7 @@ const technical = options.every(([name]) => name.endsWith('.example'));
 const parts = (name: string) => name.split(/(?<=\.)/);
 ---
 <figure class:list={['mail-lab challenge', { technical }]}
-  id={`exercise-${exercise}`} tabindex="-1" data-example={label}
+  id={`exercise-${exercise}`} tabindex="-1"
   data-figure="exercise">
   <figcaption><FigureLabel /> {exercise} · {title}</figcaption>
   <slot />

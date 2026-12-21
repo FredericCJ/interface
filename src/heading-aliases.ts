@@ -34,7 +34,8 @@ export const headingAliases = new Map<string, Record<string, string>>([
     'why-an-ordinary-or-fails': 'which-row-rules-out-or',
     'where-the-missing-half-went': 'the-same-two-inputs-give-different-sums',
     'three-ways-to-handle-a-carry': 'when-does-a-carry-get-through',
-    'three-experiments': 'three-experiments-with-four-bits',
+    'three-experiments': 'four-experiments-with-four-bits',
+    'three-experiments-with-four-bits': 'four-experiments-with-four-bits',
     'why-a-single-wire-per-boundary-suffices':
       'why-one-wire-suffices-at-every-boundary',
     'how-long-does-a-carry-take': 'when-can-i-trust-the-result',
