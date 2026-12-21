@@ -26,16 +26,22 @@ SPDX-License-Identifier: AGPL-3.0-only
   year. Follow `.editorconfig` and [the schema](../../src/content.config.ts).
   Set `title`, `description`, `published` and `topic`. Check the UTC date.
   Add search `keywords` and use `inDepth: true` for a long feature.
-- [ ] If using `drawing`, check its listing artwork and article opening.
-  A new kind needs schema and rendering support. The template supplies
-  the title and byline. Use `##` headings for the contents navigation.
-- [ ] Use `.pair` for an explanation beside evidence. Put the prose in
-  `.explain` and the figure or `.exhibit` alongside it. Check the stacked
-  order. Use labelled code fences and `$…$` or `$$` blocks for maths.
+- [ ] Check that the template shows title, description and byline in order,
+  with the coloured rule beside the description. Keep this group intact
+  with or without `drawing`. Check the listing artwork too. A new kind
+  needs schema and rendering support. Use `##` headings for Contents.
+- [ ] [Compose each lesson](compose-a-lesson.md) in source order. Pair
+  evidence with its explanation and resume both prose columns immediately
+  after a wide figure when there is related text. Read each group through
+  the next heading. Record the reason for intentional pauses.
+- [ ] Use labelled code fences and `$…$` or `$$` blocks for maths.
   Build internal links with `url` from `../publication` for the Pages base.
-- [ ] Give each figure a caption and a useful static result. Enable controls
-  when scripts are ready. Test new logic in `src/logic/` with cases in
-  `test/` covering the worked example and boundaries.
+- [ ] Record each figure’s span, limits, smallest useful width, compact
+  layout, initial state and accessible fallback. Enable controls when
+  scripts are ready. Check the initial frame, caption, neighbouring prose
+  and tables for premature answers. Make each worked solution available
+  without scripts and in print. Test new logic in `src/logic/` with cases
+  in `test/` covering the worked example and boundaries.
 
 ## Connect the article to the specification
 
@@ -47,8 +53,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 - [ ] Map each teaching section in [Sections.csv](../../spec/Sections.csv).
   Give every technical figure a stable fragment, a
   [brief](../../spec/Figures.csv) and a short, searchable
-  [Examples label](../../src/example-labels.ts). Test the exact label,
-  keyboard jump and existing inbound links.
+  [Examples label](../../src/example-labels.ts). Check the caption, role
+  and number in Examples. Search for the exact label, a distinctive phrase
+  and a broad topic. Test keyboard jumps and existing inbound links.
 - [ ] After reviewing changes to the model or its registers, run
   `./spec/validate --refresh-checksums` and inspect the manifest diff.
 
@@ -69,6 +76,10 @@ SPDX-License-Identifier: AGPL-3.0-only
   Check 320 CSS pixels and 200% text. Inspect code, equations, diagrams and
   tables for clipping. Apply the spacing overrides in the
   [README](../../README.md) together.
+- [ ] Check the figure’s allocated space and its visible frame separately.
+  Verify centring, labels, controls and results as the figure reaches its
+  limit. Toggle **Justify paragraphs**, reload and check that the setting
+  persists. Inspect the narrowest text with and without hyphenation.
 - [ ] Measure rendered contrast across themes and states. Require 7:1 for
   informative text and 3:1 for essential non-text distinctions. Review
   forced colours, greyscale and colour-vision simulations manually.

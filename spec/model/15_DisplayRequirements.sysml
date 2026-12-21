@@ -14,17 +14,23 @@ package DisplayRequirements {
              * At each of the ten specified configurations, the page layout shall use the whole
              * available CSS viewport width.
              */
-            attribute :>> sourceRefs = "U07 S3 T2 U13";
+            attribute :>> sourceRefs = "U07 S3 T2 U13 U16";
             require constraint {
                 doc /*
-                 * The outer layout spans the usable CSS viewport. Header, main
-                 * and footer content share a centred inner frame on each page.
-                 * When the frame reaches its defined maximum, equal additional
-                 * inline margins absorb further width. Prose and figures keep
-                 * their own maximum measures. No essential content or control
-                 * is clipped, hidden or displaced outside the usable area.
-                 * Determine layout from available frame, body and component
-                 * widths independently of which example appears first.
+                 * Use the available width after scrollbars. Centre header,
+                 * main and footer content in a common frame. Additional width
+                 * beyond the frame goes to equal outer margins. Choose one or
+                 * two equal reading tracks from the available body width
+                 * before limiting prose. Reserve one column or the full body
+                 * for each outer exhibit. Inside a pair use one column. Give
+                 * standalone quotations, code and displayed equations a
+                 * column by default. Give standalone figures and worksheets
+                 * the full allocation by default. Centre each complete frame
+                 * there, including caption, keys, controls and feedback. Keep
+                 * figure limits independent of track widths and neighbouring
+                 * prose. At narrow widths both spans use the single reading
+                 * column. No essential content or control is clipped, hidden
+                 * or displaced outside the usable area.
                  */
             }
         }
@@ -34,11 +40,18 @@ package DisplayRequirements {
              * Every specified display configuration shall have a usable, optimised rendering of
              * the entire blog.
              */
-            attribute :>> sourceRefs = "U07 D-OBJ V1";
+            attribute :>> sourceRefs = "U07 D-OBJ V1 U16";
             require constraint {
                 doc /*
-                 * Reading order, figure legibility, access to controls and visual balance
-                 * survive full and split windows and the specified scaling changes.
+                 * Keep reading order, legibility, balance and controls through
+                 * scaling and reflow. For illustrations, comparisons,
+                 * listings, excerpts, quotations, equations, worksheets, labs
+                 * and embedded media, bound the frame by the smallest of the
+                 * allocated space, component preset, hard maximum, applicable
+                 * intrinsic limit and any tighter instance limit. Clamp and
+                 * report an override beyond the hard maximum. Define the
+                 * smallest useful width and recompose or provide a labelled
+                 * equivalent below it. Preserve text size and proportions.
                  */
             }
         }

@@ -117,15 +117,20 @@ package InterfaceVerification {
          * details in full and split windows. Check purpose for each ornament or
          * motion. On every article compare heading rules with the body edges,
          * numbers with Contents and keyboard order with the intended sequence.
-         * Verify that a following paragraph keeps its edge and a centred
-         * reflection occupies a whole section. At 1920, 2160 and 2560 CSS
-         * pixels inspect runs of unpaired material and excess height on either
-         * side of a pair. For each gap at least as tall as the viewport below
-         * the masthead, record the section, state, dimensions, whether to keep,
-         * split or move it and why. Separate deliberate pauses, references and
-         * reading-only passages from gaps in the evidence. Treat height as a
-         * review prompt. At 1280, 960 and 320 check the question, evidence and
-         * answer in order.
+         * With and without art, check title, single ruled introduction and
+         * metadata in one group. Check both tracks under shared headings
+         * and after full exhibits. A centred reflection occupies a whole
+         * section. At 1600, 1920, 2160, 2560 and 3440 CSS pixels inspect
+         * unpaired material and excess height on either side of each pair.
+         * Within each teaching section let H be the viewport height below
+         * the visible masthead. Count the actual height of a right-hand
+         * companion or an exhibit reaching beyond 55% of body width as
+         * support. For continuous unsupported gaps G, record the longest
+         * gap and sum max(0, G − H). Inspect the drawing and short gaps too.
+         * For each gap reaching H or omitted continuation, record section,
+         * state, dimensions and why to keep, split or move the material.
+         * Separate deliberate pauses and references from missing evidence.
+         * At 1280, 960 and 320 check question, evidence and answer in order.
          */
         subject candidate : Interface;
         objective {
@@ -300,18 +305,24 @@ package InterfaceVerification {
          * outer coverage and equal inner margins across header, main and
          * footer. Use a gutter of 4vw bounded by 1rem and 4rem. Limit frames to
          * 100rem on articles and 88rem elsewhere. Collapse the rail below 52rem
-         * of usable width. Otherwise reserve 14rem and a 2rem gap. Below 64rem
-         * of remaining body width stack ordinary pairs and dense experiments in
-         * source order. At or above this threshold allow a 2rem gap. Give the
-         * first track of an ordinary pair the lesser of 52% of the body and
-         * 30em. For dense experiments allocate the lesser of 56rem and body
-         * width minus 26rem to the primary panel. Count each outer inset once.
-         * Give comparable traces equal widths and scales or stack with aligned
-         * axes. Limit compact tools to 32rem and the adder opener to 30rem.
-         * Measure nested text and controls at each frame, body and component
-         * transition and one CSS pixel on either side, including classic
-         * scrollbars. Only outer margins grow beyond the wide limit. Reject
-         * hidden overflow.
+         * of usable page width. Otherwise reserve 14rem and a 2rem gap.
+         * Below 64rem of available body width centre one reading column
+         * limited to 32.8em of running text. At or above that threshold,
+         * before the measure limit, divide the body into equal tracks
+         * separated by 2rem. Test both spans in both themes after fonts
+         * load. Allocate one track for column and both plus their gap for
+         * full. Both use one column when stacked. Measure allocation and
+         * visible border box separately. Verify width against the smallest
+         * applicable limit and centre within the allocation to 1 CSS pixel.
+         * Never exceed the hard maximum. Keep compact conversion and page
+         * break tools within 32rem and the adder opener within 30rem.
+         * Place the same exhibit in left, right and full slots.
+         * Try an embedded example, a limit smaller
+         * than a column and an excessive override. Check exact transitions
+         * and one CSS pixel on either side for frame, body and components.
+         * Include classic scrollbars at 1582 CSS pixels. Check controls
+         * against inner width after insets, stack with aligned axes and
+         * reject clipping, hidden overflow and scaling text to fit.
          */
         subject candidate : Interface;
         objective {
@@ -370,7 +381,8 @@ package InterfaceVerification {
          * the checks are opened, ask a reader to locate the stopping point of
          * the TCP divider and to show a half-adder row where OR and XOR
          * disagree. Record the reader’s answers separately or state that no
-         * response has been observed.
+         * response has been observed. Record unsupported reading distances
+         * separately from observed reader behaviour.
          */
         subject candidate : Interface;
         objective {
@@ -399,7 +411,9 @@ package InterfaceVerification {
         doc /*
          * Compare the rendering with these recommended starting points. Evaluate the script,
          * audience and content. Record the reason for justified departures from SHOULD
-         * provisions. Recommendations are assessed separately from mandatory acceptance.
+         * provisions. Inspect uneven spacing at 320 CSS pixels with and
+         * without a hyphenation dictionary and after a change of alignment.
+         * Assess recommendations separately from mandatory acceptance.
          */
         subject candidate : Interface;
         objective {
@@ -528,6 +542,9 @@ package InterfaceVerification {
          * directions and after reset. Compare FFFFFFFF with 7FFFFFFF. Both have
          * an all-ones exponent and nonzero fraction. Check both NaN readings
          * and the prompt. Inspect both ties next to the rounding rule.
+         * Read the three packing instructions beside the fields. For
+         * −13.25 verify sign 1, biased exponent 130 and fraction 10101
+         * followed by 18 zeros, giving C1540000 hexadecimal.
          */
         subject candidate : Interface;
         objective {
@@ -621,7 +638,9 @@ package InterfaceVerification {
          * its explanation. Match every teaching section to its recorded
          * question, evidence, result and fallback. Compare the first requested
          * action in single and paired layouts and the complete worked lesson
-         * with scripts disabled.
+         * with scripts disabled. Before acting, inspect the panel, captions,
+         * comparison rows and nearby text for premature answers. Verify the
+         * explanation follows completion or a deliberate reveal.
          */
         subject candidate : Interface;
         objective {
@@ -672,7 +691,10 @@ package InterfaceVerification {
 
     verification def CheckReadingExperience {
         doc /*
-         * Inspect all routes, both themes and both catalogue views. Match the
+         * Inspect all routes, both themes and both catalogue views. Test
+         * five through ten entries in one, two and three columns. Check
+         * the horizontal first record, story order and saved view. Test
+         * the home link and Articles link separately. Match the
          * featured action to its destination by keyboard and pointer. Test
          * current and historical headings in forced colours as well. Check each
          * example address with and without scripts. Follow an article
@@ -682,13 +704,20 @@ package InterfaceVerification {
          * print as applicable. After fonts load, measure both scroll ranges of
          * short formulae and the longest binary64 result with classic
          * scrollbars. Derive the expected Examples inventory independently from
-         * the figure briefs and separately addressed exercises. In this edition
-         * check all 50 figures plus exercises 4 and 7 in the mail article.
+         * the figure briefs and separately addressed exercises. Retain all
+         * 50 figures and mail exercises 4 and 7 from release 18. Check
+         * numbers, roles and captions against visible markup.
          * Search every displayed label, including Timing diagram. Activate each
          * exact match by keyboard and check the fragment below sticky content.
          * Try heading and title queries, both apostrophes in two’s complement
          * and both word separators in ripple-carry. Check counts, empty
-         * results, Escape and focus return.
+         * results, Escape, focus return and history. Verify article grouping
+         * for broad terms and a direct path to deadline-test for deadline
+         * and Three schedules on one core. Measure 22.5px desktop and 17px
+         * phone prose at default roots of 18px and 16px respectively. Check
+         * line height, measure, justification and final lines. Toggle the
+         * footer choice. Test reload, navigation, denied storage and blocked
+         * scripts. Verify that alignment leaves figure placement unchanged.
          */
         subject candidate : Interface;
         objective {
@@ -713,8 +742,8 @@ package InterfaceVerification {
          * commands used in Actions and inspect the exported files and served
          * Pages base. Start separate reference and candidate previews and
          * verify the publication guard. Compare matched tasks in both themes at
-         * 320, 375, 390, 960, 1080, 1280, 1363, 1920, 2160, 2560 and 3440 CSS
-         * pixels. Record the conditions, first action, loss of position,
+         * 320, 375, 390, 960, 1080, 1280, 1363, 1600, 1920, 2160, 2560 and
+         * 3440 CSS pixels. Record conditions, first action, loss of position,
          * backtracking and ability to explain the result where observed.
          * Distinguish measurements, inspection and reader reports.
          */
@@ -738,15 +767,27 @@ package InterfaceVerification {
         doc /*
          * Compare historical claims with the reports and reconstruction.
          * Check the two beam paths, Tyler edit and distinct Yakima mechanism.
-         * Step the shared-state model. For the six abstract orders expect two
-         * mixed snapshots, (+80, 80) and (−10, 20), and no mixed pair under
-         * whole-command exclusion. Verify the coherent outputs of +20 and −10
-         * N·m. Compare the 9 ms and 5 ms finishes with the 6 ms deadline.
-         * Check AUTOSAR assumptions against the cited release. Replay a late
-         * reply and explain why one passing run cannot settle the restart
-         * case. Review the release decision with and without scripts and in
-         * print. Compile executable C examples separately from configured API
-         * illustrations. Check all 18 figures against their briefs.
+         * Compare the first test and the reconstruction. Start after Edit
+         * at event two of three. Predict the saved value before resuming.
+         * Check why data race detection alone cannot establish freshness.
+         * Verify coherent outputs of +20 and −10 N·m at 574 and 726 CSS
+         * pixels of allocated width. From completed RRWW try all six orders.
+         * Check step zero on new selections. Complete RWWR and WRRW and
+         * compare (+80, 80) and (−10, 20) together. Verify +80 and −10 N·m,
+         * no duplicate results, deliberate reveal and clear, and no mixed
+         * pair under whole-command exclusion. Print without changing the
+         * comparison. Check 9 ms and 5 ms finishes against the 6 ms deadline.
+         * At 2 ms expect M, L, L. At 1600, 1920, 2160, 2560 and 3440 CSS
+         * pixels check the two explanations occupy both tracks, first lines
+         * level within 1 CSS pixel. Jump to Trace 13 at 1920 × 900 and
+         * 2560 × 1260. Check that both starts are visible at 0, 2 and 9 ms.
+         * Verify stacked reading and focus order. Check AUTOSAR assumptions
+         * against the cited release. Compare motion before and after
+         * permission. Follow the old reply labelled 1 across a restart.
+         * Check for a premature verdict. Review the release decision with
+         * and without scripts and in print. Compile executable C examples
+         * separately from configured API illustrations. Check all 18 figures
+         * against their briefs.
          */
         subject candidate : Interface;
         objective {

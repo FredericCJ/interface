@@ -192,14 +192,15 @@ package ComputingArticles {
              * The article shall explain IEEE 754 single and double precision, binary32 and
              * binary64.
              */
-            attribute :>> sourceRefs = "U06 U15";
+            attribute :>> sourceRefs = "U06 U15 U16";
             require constraint {
                 doc /*
                  * The two layouts identify sign, exponent and fraction fields
-                 * and distinguish their precision. Place the two halfway cases
-                 * beside the rounding rule. Show why changing only the sign bit
-                 * of a NaN leaves both words classified as NaN, without
-                 * implying numerical equality.
+                 * and distinguish their precision. Pair the three packing
+                 * steps for −13.25 with the corresponding binary32 fields.
+                 * Place the two halfway cases beside the rounding rule. Show
+                 * why changing only the sign bit of a NaN leaves both words
+                 * classified as NaN, without implying numerical equality.
                  */
             }
         }

@@ -55,8 +55,9 @@ worked example before applying it. Use `--full` for the methods, IF
 statements, conditions, IV procedures and readings. Use `--json` for the
 complete structured report including matching panel IDs.
 
-Use P102 to review a long passage alongside the evidence. Measure the
-space below the sticky masthead and inspect both sides of a paired row.
+Use P086 for screen paragraphs and P102 to review a passage alongside
+the evidence. Measure the space below the sticky masthead and inspect
+both sides of a paired row, including the first lines after a figure.
 Record the passage, viewport, state, dimensions and reason for keeping,
 moving or splitting the material. A deliberate pause may help a reader
 answer a question. For a prediction, follow P026 through the question,
@@ -95,6 +96,29 @@ Screen review starts in the light theme with scripts enabled. Request
 to inspect another condition. Print and projection use static proofs.
 Select `--basis measurement` to include sampling advice for comparisons.
 An omitted audience or width leaves that specialisation out.
+
+### Compose a passage
+
+Use the [worked MDX patterns](../.codex/editorial/compose-a-lesson.md).
+Follow `IF-LAY-04` for the title, introduction and section questions.
+Under a shared heading, put two short related passages in a
+`.text-pair`. Use `.pair` for an explanation and its evidence. Keep
+the same source order on narrow screens. Apply `IF-READ-02` to the
+paragraphs and verify both positions of **Justify paragraphs**.
+
+Check a figure twice under `IV-VIEW`. First measure the space reserved
+by `data-span="column"` or `data-span="full"`. Then measure the complete
+visible frame centred within that space, including its caption and
+controls. Check the component preset, hard limit and any tighter
+`--figure-limit`. At the smallest useful width check the alternative
+arrangement or equivalent labelled view. P050 applies this inspection to
+the figure’s reference and most demanding states.
+
+For example, at 1920 × 900 with the standard 18px root and no reserved
+scrollbar, two 726px tracks and a 36px gap give 1488px of available
+width. A 1152px trace leaves 168px on each side. The explanation
+below it resumes on the two 726px tracks. Verify this continuation
+under `IV-LAY` and the timing example under `IV-SWQ`.
 
 ### Authority and evidence
 
@@ -138,9 +162,10 @@ the order of headings and figures in the published HTML.
 For a new technical figure, add one line to the brief register. Match
 the article slug, fragment and rendered kind. Give each figure, including
 a still, a short label in the [example catalogue](../src/example-labels.ts).
-Check that the same label appears in Examples and leads to the fragment
-from Search. Compare the index with the 50 registered figures and both
-additional mail exercises in this edition. Record the question,
+Check that the same label appears in Examples with the panel’s visible
+number, role and caption where present. Test the fragment from Search.
+Compare the index with all registered figures and both additional mail
+exercises. Retain the 52 destinations from release 18. Record the question,
 reference state, action and expected observation (`claim`). For a
 static panel the action can describe what to compare. Name the data
 source, omissions, likely misreading and script-free alternative.

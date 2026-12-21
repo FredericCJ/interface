@@ -50,14 +50,17 @@ package SoftwareQuality {
              * The article shall reconstruct the missed edit at Tyler and
              * identify which evidence supports each causal step.
              */
-            attribute :>> sourceRefs = "U14";
+            attribute :>> sourceRefs = "U14 U16";
             require constraint {
                 doc /*
-                 * Trace the shared mode and energy information, concurrent
-                 * consumers, magnet preparation and completion indication.
-                 * Explain how the consumers could act on different versions.
-                 * Distinguish the published reconstruction from original code
-                 * and from the separate teaching models.
+                 * Compare the unsuccessful test and the clinic’s
+                 * reconstruction. Identify when the edit occurred and preserve
+                 * uncertainty about the dose. Trace the shared mode and energy
+                 * information, concurrent consumers, magnet preparation and
+                 * completion indication. Explain how the consumers could act
+                 * on different versions. Distinguish the published
+                 * reconstruction from original code and from the separate
+                 * teaching models.
                  */
             }
         }
@@ -68,14 +71,15 @@ package SoftwareQuality {
              * and race conditions to a control engineer new to concurrent
              * programming.
              */
-            attribute :>> sourceRefs = "U14";
+            attribute :>> sourceRefs = "U14 U16";
             require constraint {
                 doc /*
                  * Illustrate task progress and retained local values on one
-                 * processor. Move one edit across the check and observe how
-                 * the conclusion changes. Distinguish a timing-dependent
-                 * protocol failure from a C data race and explain the
-                 * latter’s undefined behaviour.
+                 * processor. Pause immediately after Edit for a prediction.
+                 * Move the edit across the check and observe how the
+                 * conclusion changes. Trace Read A, Store B and Approve A.
+                 * Distinguish checking for a C data race and its undefined
+                 * behaviour from checking whether an approval is current.
                  */
             }
         }
@@ -85,16 +89,19 @@ package SoftwareQuality {
              * The article shall demonstrate how individually atomic accesses
              * can produce an inconsistent vehicle torque command.
              */
-            attribute :>> sourceRefs = "U14";
+            attribute :>> sourceRefs = "U14 U16";
             require constraint {
                 doc /*
-                 * Use a fictional symmetric magnitude limit. The requested
-                 * torque and limit change from (+80, 20) to (−10, 80) in N·m.
-                 * Compare all six orders of two sequentially consistent
-                 * writes and two reads that preserve each task’s order.
-                 * Identify both mixed pairs, including the one whose output
-                 * looks correct. Distinguish possible orders from
-                 * probabilities and schedules on a particular target.
+                 * Use a fictional symmetric magnitude limit. Compare (+80, 20)
+                 * and (−10, 80) in N·m on shared scales. Retain the C example.
+                 * Compare all six orders of two sequentially consistent writes
+                 * and two reads that preserve each task’s order. Start with
+                 * RRWW solved and a new selection at step zero. Reveal each
+                 * answer on completion or request. Keep completed orders in
+                 * one comparison until cleared. Identify each mixed field’s
+                 * origin even where the output looks correct. Distinguish
+                 * possible orders from probabilities and schedules on a
+                 * particular target.
                  */
             }
         }
@@ -121,14 +128,17 @@ package SoftwareQuality {
              * The chapter shall show when a correctly synchronised
              * computation can still miss a deadline.
              */
-            attribute :>> sourceRefs = "U14";
+            attribute :>> sourceRefs = "U14 U16";
             require constraint {
                 doc /*
                  * Keep work, release instants, time scale and deadline fixed
-                 * for the scheduling comparison. Locate the blocking
-                 * interval, priority inversion and medium-priority
-                 * interference. Explain how inheritance differs from a
-                 * ceiling applied on resource acquisition. State the model
+                 * across three schedules. Start with the complete trace. Keep
+                 * time, transport and feedback beside the plot where space
+                 * permits. Follow the plot with the chronology and the
+                 * difference between processor and elapsed time. Locate the
+                 * blocking interval, priority inversion and medium-priority
+                 * interference. Explain how inheritance differs from a ceiling
+                 * applied on resource acquisition. State the model
                  * assumptions.
                  */
             }
@@ -157,14 +167,16 @@ package SoftwareQuality {
              * The chapter shall distinguish a coherent command from a fresh
              * acknowledgement and a verified physical state.
              */
-            attribute :>> sourceRefs = "U14";
+            attribute :>> sourceRefs = "U14 U16";
             require constraint {
                 doc /*
                  * Present an acknowledgement for A after B supersedes it.
-                 * Compare a readiness flag with a guard that checks the reply
-                 * against the pending command. Explain the remaining risk of
-                 * identifier reuse across a restart and the need for physical
-                 * feedback.
+                 * Compare a readiness flag with a guard matching the pending
+                 * command. Record five observations on one clock to compare
+                 * illustrative orders with motion before and after permission.
+                 * Trace the old reply through a controller restart and reuse
+                 * of identifier 1. Distinguish session labels from transmitted
+                 * fields and explain why physical feedback is needed.
                  */
             }
         }
@@ -175,16 +187,17 @@ package SoftwareQuality {
              * release of the fictional controller and justify the decision
              * with evidence.
              */
-            attribute :>> sourceRefs = "U14";
+            attribute :>> sourceRefs = "U14 U16";
             require constraint {
                 doc /*
                  * Trace a hazard through the requirement, architecture,
                  * implementation, tests, change history, independent review
                  * and unresolved problems. Explain the distinct purposes of
-                 * ISO 26262 and Automotive SPICE. Review missing evidence for
-                 * the target build and return to the original question about
-                 * readiness. Keep the decision possible without scripts and
-                 * avoid claims of certification.
+                 * ISO 26262 and Automotive SPICE. Place tested, modelled and
+                 * missing evidence for the target build beside the choices.
+                 * Reserve the verdict until a decision or explicit reveal.
+                 * Keep the decision possible without scripts, return to the
+                 * readiness question and avoid claims of certification.
                  */
             }
         }
