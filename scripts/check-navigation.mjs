@@ -74,6 +74,20 @@ export async function checkNavigation(browser, base) {
       await page.setViewportSize(wide);
       await first.waitFor();
     }
+    // The home page has a local jump. Without scripts, the native menu
+    // stays open above the catalogue after following this link.
+    await page.setViewportSize(narrow);
+    await page.goto(base);
+    await page.evaluate(() => document.fonts.ready);
+    await menu.press('Enter');
+    await links.first().press('Enter');
+    await page.waitForURL(base + '#articles');
+    assert.ok(await page.evaluate(() => {
+      const title = document.querySelector('#articles').getBoundingClientRect();
+      const mast = document.querySelector('.mast').getBoundingClientRect();
+      return title.top >= mast.bottom - 1 && title.bottom <= innerHeight;
+    }), 'Menu obscures catalogue at narrow width, scripts ' + scripts);
+    assert.equal(await links.first().isVisible(), !scripts);
     await page.close();
   }
   await checkContents(browser, article);
@@ -179,6 +193,20 @@ async function checkDiscovery(browser, base) {
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
   await page.goto(base + 'topics/');
+  const catalogue = page.locator('#menu nav a', { hasText: 'Articles' });
+  await catalogue.press('Enter');
+  assert.equal(page.url(), base + '#articles');
+  await page.waitForFunction(() => {
+    const heading = document.querySelector('#articles').getBoundingClientRect();
+    const mast = document.querySelector('.mast').getBoundingClientRect();
+    return heading.top >= mast.bottom - 1 && heading.bottom <= innerHeight;
+  });
+  await page.locator('.brand').press('Enter');
+  assert.equal(page.url(), base);
+  await page.goBack();
+  assert.equal(page.url(), base + '#articles');
+  await page.goBack();
+  assert.equal(page.url(), base + 'topics/');
   await page.evaluate(() => document.fonts.ready);
   const articles = await checkDirectory(page);
   const examples = [];
@@ -231,11 +259,25 @@ async function checkDiscovery(browser, base) {
     const ids = await page.locator('[id]').evaluateAll(nodes =>
       nodes.map(node => node.id));
     assert.equal(new Set(ids).size, ids.length, article);
+    const toggle = page.locator('.examples summary');
+    if (await toggle.count()) await toggle.press('Enter');
     const jumps = await page.locator('.examples a').evaluateAll(links =>
-      links.map(a => ({ url: a.href, id: a.hash.slice(1), label: a.textContent })));
+      links.map(a => {
+        const id = a.hash.slice(1);
+        const target = document.getElementById(id);
+        const caption = a.querySelector('.example-caption').innerText;
+        const role = a.querySelector('.example-key span').innerText;
+        const actual = target.querySelector('.figure-label').innerText;
+        const label = target.dataset.example;
+        return { url: a.href, id, label, caption, role, actual };
+      }));
+    for (const { id, role, actual } of jumps) {
+      assert.equal(role, actual.trim(), article + '#' + id);
+    }
     examples.push(...jumps);
-    assert.deepEqual(jumps.map(jump => jump.id), await page.locator('[data-example]')
-      .evaluateAll(nodes => nodes.map(node => node.id)));
+    const targets = await page.locator('[data-example]').evaluateAll(
+      nodes => nodes.map(node => node.id));
+    assert.deepEqual(jumps.map(jump => jump.id), targets);
   }
   await checkSearch(page, base, articles, examples);
   await page.goto(base + 'about/');
@@ -248,7 +290,8 @@ async function checkDiscovery(browser, base) {
   ]);
   assert.ok((await urls('.about a')).includes(base + 'rss.xml'));
   await page.goto(base + '404.html');
-  assert.deepEqual(await urls('.not-found a'), [base, base + 'topics/']);
+  assert.deepEqual(await urls('.not-found a'),
+    [base + '#articles', base + 'topics/']);
   await page.close();
   console.log('V09 Topic aliases, counts, example IDs, next stories and links');
 }
@@ -257,7 +300,7 @@ async function checkSearch(page, base, articles, examples) {
   await page.goto(base);
   const find = page.locator('#find');
   const input = page.locator('#query');
-  const links = page.locator('#search li:visible a');
+  const links = page.locator('#search li:visible > a:first-of-type');
   const results = async query => {
     await input.fill(query);
     const urls = await links.evaluateAll(items => items.map(a => a.href));
@@ -283,7 +326,37 @@ async function checkSearch(page, base, articles, examples) {
     assert.deepEqual(await results(variant), [numbers]);
   }
   assert.equal((await results('timing diagram'))[0], gates + '#timing-diagram');
+  const trace = base + investigation + '#deadline-test';
+  for (const alias of ['Three schedules on one core', 'Trace 13',
+    'Priority inheritance']) {
+    assert.equal((await results(alias))[0], trace);
+  }
+  for (const { url, caption } of examples) {
+    assert.ok((await results(caption)).includes(url), caption);
+  }
+  assert.deepEqual(await results('deadline'), [base + investigation]);
+  const suggestion = page.locator('#search .example-hit');
+  assert.equal(await suggestion.evaluate(a => a.href), trace);
+  await input.press('Tab');
+  await page.keyboard.press('Tab');
+  assert.ok(await suggestion.evaluate(a => a === document.activeElement));
+  await page.keyboard.press('Enter');
+  await page.waitForURL(trace);
+  await page.locator('#deadline-test:focus').waitFor();
+  await page.goBack();
+  await page.waitForURL(base);
+  await page.setViewportSize({ width: 320, height: 440 });
+  await find.press('Enter');
   assert.deepEqual(await results(''), articles);
+  await links.last().focus();
+  assert.ok(await page.evaluate(() => {
+    const list = document.querySelector('#search ul');
+    const top = list.getBoundingClientRect().top;
+    return list.scrollTop > 0 && ['#search button', '#query'].every(selector => {
+      const rect = document.querySelector(selector).getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= top;
+    });
+  }), 'Search and dismissal remain visible above the scrolling matches');
   await input.press('Escape');
   await page.locator('#find:focus-visible').waitFor();
 

@@ -1,10 +1,8 @@
 ---
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render } from 'astro:content';
-import { examplesFor } from '../example-labels';
-import { author, intro, latest, permalink, repository, url } from '../publication';
-import { searchText } from '../search';
+import { author, intro, permalink, repository, url } from '../publication';
+import { searchIndex } from '../search-index';
 import StoryTitle from './StoryTitle.astro';
 import Icon from './Icon.astro';
 import Profiles from './Profiles.astro';
@@ -18,18 +16,10 @@ interface Props {
   noindex?: boolean;
 }
 const { title, description = intro, section, published, noindex } = Astro.props;
-const items = await Promise.all((await latest()).map(async item => {
-  const { headings } = await render(item);
-  const { title, topic, description, keywords } = item.data;
-  const terms = searchText([
-    title, topic, description, ...keywords, ...headings.map(h => h.text),
-    ...Object.values(examplesFor(item.id)),
-  ].join(' '));
-  return { item, terms };
-}));
+const items = await searchIndex();
 const pageTitle = title ? title + ' — Interface' : 'Interface by ' + author;
 const navigation = [
-  ['Articles', ''], ['Topics', 'topics/'], ['About', 'about/'],
+  ['Articles', '#articles'], ['Topics', 'topics/'], ['About', 'about/'],
 ];
 ---
 <!doctype html>
@@ -62,6 +52,8 @@ const navigation = [
       checkZoom();
       window.addEventListener('resize', checkZoom);
       try {
+        if (localStorage.getItem('interface-align') === 'start')
+          document.documentElement.dataset.align = 'start';
         if (localStorage.getItem('interface-theme') === 'dark')
           document.documentElement.dataset.theme = 'dark';
       } catch {}
@@ -112,6 +104,10 @@ const navigation = [
         <span>© 2026 {author}</span>
         <Profiles />
       </div>
+      <label class="align-choice" hidden>
+        <input type="checkbox" id="justify-paragraphs" checked />
+        Justify paragraphs
+      </label>
       <a href={repository}>Articles and source</a>
       <a href={repository + '/blob/main/LICENSE'}>AGPLv3</a>
       <a href={url('rss.xml')}>RSS feed</a>
@@ -122,12 +118,16 @@ const navigation = [
         <h2 id="find-title">Search articles</h2>
         <form method="dialog"><button aria-label="Close search"><Icon name="close" /></button></form>
       </div>
-      <label for="query">Search by title, topic, keyword, heading or example</label>
-      <input id="query" type="search" autofocus autocomplete="off" />
-      <p role="status" id="matches"></p>
+      <label for="query" id="find-label">
+        Search by title, topic, keyword, heading or example
+      </label>
+      <input id="query" type="search" aria-labelledby="find-label"
+        autofocus autocomplete="off" placeholder="Search articles" />
+      <div role="status" id="matches"></div>
       <ul>
-        {items.map(({ item, terms }) => <li data-drawing={item.data.drawing}
-          data-article={item.id} data-terms={terms}>
+        {items.map(({ item, terms, examples }) => <li
+          data-article={item.id} data-drawing={item.data.drawing}
+          data-examples={JSON.stringify(examples)} data-terms={terms}>
           <span>{item.data.topic}</span>
           <a href={permalink(item)}>
             <span class="example-name" hidden></span>
@@ -137,8 +137,7 @@ const navigation = [
       </ul>
     </dialog>
     <script>
-      import { examplesFor } from '../example-labels';
-      import { searchText } from '../search';
+      import { indexExamples, searchText } from '../search';
 
       const root = document.documentElement;
       const mast = document.querySelector<HTMLElement>('.mast')!;
@@ -148,6 +147,14 @@ const navigation = [
         if (height) root.style.setProperty('--mast-height', height + 'px');
       }).observe(mast, { box: 'border-box' });
 
+      const justify = document.querySelector<HTMLInputElement>('#justify-paragraphs')!;
+      justify.checked = root.dataset.align !== 'start';
+      justify.onchange = () => {
+        const mode = justify.checked ? 'justify' : 'start';
+        root.dataset.align = mode;
+        try { localStorage.setItem('interface-align', mode); } catch {}
+      };
+      justify.parentElement!.hidden = false;
       const theme = document.querySelector<HTMLButtonElement>('#theme')!;
       theme.hidden = false;
       theme.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
@@ -180,16 +187,24 @@ const navigation = [
           summary.focus();
         }
       });
+      // The catalogue link can be a same-page jump on the home page.
+      menu.addEventListener('click', event => {
+        if (!small || event.button || event.ctrlKey || event.metaKey
+          || event.shiftKey || event.altKey) return;
+        if ((event.target as Element).closest('a')) menu.open = false;
+      });
       const find = document.querySelector<HTMLButtonElement>('#find')!;
       const dialog = document.querySelector<HTMLDialogElement>('#search')!;
       const input = document.querySelector<HTMLInputElement>('#query')!;
       const list = dialog.querySelector('ul')!;
       const results = [...list.querySelectorAll('li')].map(row => {
         const link = row.querySelector('a')!;
-        const examples = Object.entries(examplesFor(row.dataset.article!))
-          .map(([id, label]) => ({ id, label, key: searchText(label) }));
+        const examples = indexExamples(JSON.parse(row.dataset.examples!));
+        const terms = row.dataset.terms + ' ' + examples.terms;
+        const hint = document.createElement('a');
+        hint.className = 'example-hit';
         return {
-          row, link, examples, path: link.getAttribute('href')!,
+          row, link, examples, terms, hint, path: link.getAttribute('href')!,
           name: link.querySelector<HTMLElement>('.example-name')!,
         };
       });
@@ -200,18 +215,26 @@ const navigation = [
         const direct: HTMLElement[] = [];
         const rest: HTMLElement[] = [];
         let hits = 0;
-        for (const { row, link, examples, path, name } of results) {
-          row.hidden = !words.every(word => row.dataset.terms!.includes(word));
+        for (const result of results) {
+          const { row, link, name, path, terms, hint, examples } = result;
+          hint.remove();
+          row.hidden = !words.every(word => terms.includes(word));
           if (!row.hidden) hits++;
-          const exact = examples.find(example => example.key === query);
+          const { exact, suggestion } = examples.match(query);
+          if (suggestion) {
+            hint.href = path + '#' + suggestion.id;
+            hint.textContent = suggestion.title;
+            row.append(hint);
+          }
           name.hidden = !exact;
-          name.textContent = exact?.label ?? '';
+          name.textContent = exact?.title ?? '';
           link.setAttribute('href', exact ? path + '#' + exact.id : path);
           (exact ? direct : rest).push(row);
         }
         // Keep the tab order identical to the visual order. A broad query
         // restores the original article order and links to the openings.
         list.append(...direct, ...rest);
+        list.scrollTop = 0;
         report.textContent = hits
           ? hits + (hits === 1 ? ' article' : ' articles')
           : 'No matches. Try a shorter search.';
@@ -240,3 +263,57 @@ const navigation = [
     </script>
   </body>
 </html>
+
+<style>
+  /* Keep the query and dismissal available while scrolling the matches. */
+  #search[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  #search ul {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-inline: -.4rem;
+    padding-inline: .4rem;
+  }
+  #search :global(.example-hit) {
+    display: block;
+    margin-top: .25rem;
+    padding-inline-start: .75rem;
+    border-inline-start: .2rem solid var(--subject);
+    font-size: 1rem;
+  }
+  #search .flex { flex-wrap: nowrap; gap: .35rem; margin-bottom: .35rem; }
+  #find-title { font-size: clamp(1.125rem, 5vw, 1.875rem); }
+  #matches { margin-block: clamp(.35rem, 2dvh, 1rem); }
+  #search input { min-block-size: var(--target); }
+  @container page (width < 34rem) {
+    #search { padding-block: .5rem; max-height: 96dvh; }
+    #search label { display: none; }
+  }
+  @media (max-height: 35rem) {
+    #search { padding-block: .5rem; max-height: 96dvh; }
+    #search label { display: none; }
+    #find-title { font-size: 1.125rem; }
+    #search input { padding-block: .35rem; }
+  }
+  #search input::placeholder { opacity: 0; }
+  @media (max-height: 26rem) {
+    #search[open] {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr);
+      column-gap: .6rem;
+    }
+    #search input::placeholder { color: var(--secondary); opacity: 1; }
+    #find-title { display: none; }
+    #matches, #search ul { grid-column: 1 / -1; }
+  }
+  @container page (width < 52rem) {
+    /* The native menu stays open without scripts. Reserve its maximum
+       height on a jump from the home page to its own catalogue. */
+    body:has(#menu[open]) :global(#articles) {
+      scroll-margin-block-start: calc(50dvh - var(--mast-height));
+    }
+  }
+</style>

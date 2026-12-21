@@ -16,12 +16,16 @@ import AddressLines from '../components/AddressLines.astro';
 import Capacity from '../components/Capacity.astro';
 import Comparison from '../components/Comparison.astro';
 
+<div class="text-pair">
+
 The box says **8 TB**. The operating system says **7.28 TB**. Where
 did the other 720 gigabytes go?
 
 Before I go looking for them, I want one more reading. How many
 **bytes** can the whole drive hold? Suppose the answer is
 8,000,000,000,000. Let’s recover both numbers from that one.
+
+</div>
 
 ## How many bytes make a terabyte?
 
@@ -102,12 +106,18 @@ meaning throughout.
 
 </div>
 
+<div class="text-pair">
+
 In December 1998 the International Electrotechnical Commission (IEC)
 [approved a second set of prefixes][nist]. A kilobyte (kB) holds
-1,000 bytes. A kibibyte (KiB) holds 1,024. That little “i”
-tells me which calculation you did, provided you print it. In 2009
+1,000 bytes. A kibibyte (KiB) holds 1,024.
+
+That little “i” tells me which calculation you did, provided you
+print it. In 2009
 [Raymond Chen][explorer] explained why Windows Explorer still used
 the familiar KB for 1,024 bytes.
+
+</div>
 
 ## Three readings of one file
 
@@ -161,6 +171,8 @@ enter the calculation?
 </div>
 </div>
 
+<div class="text-pair">
+
 The first command counts bytes. The second divides by 1,024 twice
 and gets exactly one. The third divides by 1,000 twice and rounds
 1.048576 *up* to 1.1.
@@ -169,6 +181,8 @@ and gets exactly one. The third divides by 1,000 twice and rounds
 if the last block is only partly full. A sparse file can occupy less
 because some ranges have no blocks allocated to them. Free space on a
 volume also depends on filesystem metadata and the files already there.
+
+</div>
 
 I check two things before I subtract. Am I measuring the same thing
 twice? Am I using the same unit? In our example both readings start

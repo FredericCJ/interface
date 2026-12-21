@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Frédéric C. J. Ferragne
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { Element, Root } from 'hast';
+import { visit, SKIP } from 'unist-util-visit';
+
 // Short names shared by search and the Examples links. The order in the
 // article comes from the rendered figures and exercises, not this index.
-type Labels = Readonly<Record<string, string>>;
+type Labels = Readonly<Record<string, string | readonly [string, ...string[]]>>;
 const catalogue: Readonly<Record<string, Labels>> = {
   'a-number-in-bits': {
     'word-interpretations': 'Four readings of a word',
@@ -50,9 +53,11 @@ const catalogue: Readonly<Record<string, Labels>> = {
     'tyler-race': 'Two readings of MEOS',
     'event-order': 'Three positions for the edit',
     'torque-path': 'Torque limiter curves',
-    'torque-snapshot': 'Six orders of reads and writes',
+    'torque-snapshot': ['Six orders of reads and writes', 'Mixed copies'],
     'whole-command': 'One mutex, two scopes',
-    'deadline-test': 'Three schedules on one core',
+    'deadline-test': [
+      'Three schedules on one core', 'Priority inversion', 'Priority inheritance',
+    ],
     'runnable-path': 'A command through AUTOSAR Classic',
     'sharing-choices': 'Ways to share a command',
     'late-reply': 'A late acknowledgement',
@@ -73,6 +78,68 @@ const catalogue: Readonly<Record<string, Labels>> = {
   },
 };
 
-export function examplesFor(article: string): Labels {
-  return catalogue[article] ?? {};
+// A figure caption has several alternative labels but only one title.
+// The two separately addressed worksheets use the same pattern with
+// .exercise-title in place of figcaption.
+function describe(target: Element) {
+  const parts: string[] = [];
+  const kind = target.properties.dataFigure ?? 'exercise';
+  let role = '';
+  let number = '';
+  visit(target, 'element', node => {
+    if (node.tagName !== 'figcaption'
+      && !node.properties.className?.includes('exercise-title')) return;
+    visit(node, child => {
+      if (child.type === 'text') parts.push(child.value);
+      if (child.type !== 'element') return;
+      const { className, hidden, ariaHidden } = child.properties;
+      if (hidden || ariaHidden === 'true') return SKIP;
+      if (className?.includes('figure-label')) {
+        const value = child.children.find(el => el.type === 'element'
+          && el.properties.className?.includes(
+            kind === 'static' ? 'fallback' : String(kind))) ?? child;
+        visit(value, 'text', text => { role += text.value; });
+        return SKIP;
+      }
+      if (className?.includes('fig-id')) {
+        visit(child, 'text', text => { number += text.value; });
+        return SKIP;
+      }
+    });
+    return false;
+  });
+  let caption = parts.join('').replace(/\s+/gu, ' ').trim();
+  // Mail exercises have their number in the title itself.
+  const prefix = kind === 'exercise' && caption.match(/^(\d+) · /);
+  if (prefix) {
+    number = prefix[1];
+    caption = caption.slice(prefix[0].length);
+  }
+  if (!role || !caption) {
+    throw new Error('Missing role or caption for #' + target.properties.id);
+  }
+  const interactive = kind === 'live' || kind === 'trace';
+  return { role, number, caption, interactive };
+}
+
+export function examplesFor(article: string, tree: Root) {
+  const labels = new Map(Object.entries(catalogue[article] ?? {}));
+  const examples = new Map<string, ReturnType<typeof describe> & {
+    label: string;
+    aliases: string[];
+  }>();
+  visit(tree, 'element', node => {
+    const { id, dataFigure } = node.properties;
+    const name = typeof id === 'string' && labels.get(id);
+    if (!name && (!dataFigure || dataFigure === 'listing')) return;
+    if (typeof id !== 'string' || !name || examples.has(id)) {
+      throw new Error('Missing or repeated example for ' + article + '#' + id);
+    }
+    const [label, ...aliases] = typeof name === 'string' ? [name] : name;
+    examples.set(id, { label, aliases, ...describe(node) });
+  });
+  for (const id of labels.keys()) {
+    if (!examples.has(id)) throw new Error('Missing target ' + article + '#' + id);
+  }
+  return examples;
 }

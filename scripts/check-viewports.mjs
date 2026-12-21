@@ -12,6 +12,8 @@ import { checkMail } from './check-mail.mjs';
 import { checkNumbers } from './check-numbers.mjs';
 import { checkQuality, checkQualityFallback } from './check-quality.mjs';
 import { checkNavigation } from './check-navigation.mjs';
+import { checkCatalogue } from './check-catalogue.mjs';
+import { checkComposition } from './check-composition.mjs';
 import { checkReading } from './check-reading.mjs';
 import { measurePlates } from './check-plates.mjs';
 import { measureFigures } from './check-figure-briefs.mjs';
@@ -590,6 +592,8 @@ try {
   server = await preview({ server: { host: '127.0.0.1' }, logLevel: 'silent' });
   const base = 'http://127.0.0.1:' + server.port + '/interface/';
   await checkNavigation(browser, base);
+  await checkCatalogue(browser, base);
+  await checkComposition(browser, base);
   await checkReading(browser, base);
   for (const [id, exercise] of [
     ['binary-adders', checkAdders],

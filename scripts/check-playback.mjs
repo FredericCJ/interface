@@ -27,13 +27,35 @@ async function sample(timing) {
   }));
 }
 
-async function tablesOnly(page, timing, resize) {
-  const play = timing.locator('[data-play]');
-  const slider = timing.locator('input[type=range]');
-  await slider.evaluate(el => {
+async function seekBetweenTicks(timing) {
+  await timing.locator('input[type=range]').evaluate(el => {
     el.value = '3.5';
     el.dispatchEvent(new Event('input'));
   });
+}
+
+async function reducedScrub(page, timing) {
+  const play = timing.locator('[data-play]');
+  const slider = timing.locator('input[type=range]');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seekBetweenTicks(timing);
+  await play.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await play.press('Enter');
+  await page.clock.fastForward(210);
+  assert.equal(await slider.inputValue(), '3.5');
+  await play.press('Enter');
+  assert.equal(await slider.inputValue(), '3.5');
+  await play.press('Enter');
+  await page.clock.fastForward(105);
+  assert.equal(await slider.inputValue(), '4');
+  await play.press('Enter');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+}
+
+async function tablesOnly(page, timing, resize) {
+  const play = timing.locator('[data-play]');
+  const slider = timing.locator('input[type=range]');
+  await seekBetweenTicks(timing);
   await play.evaluate(el => el.scrollIntoView({ block: 'center' }));
   await play.press('Enter');
   await settle(page);
@@ -112,6 +134,50 @@ async function checkPlayers(page, expected) {
   }
 }
 
+// One tick is a millisecond on the shared plot. The cursor may move
+// continuously, but task ownership changes only at an event.
+async function checkSchedules(page) {
+  const fig = page.locator('#deadline-test');
+  for (const selector of [
+    '.schedules', '.seek', '.transport', '[role=status]',
+  ]) {
+    assert.ok(await fig.locator(selector + '[data-play-region]').isVisible(),
+      'Trace 13 missing playback region ' + selector);
+  }
+  const play = fig.locator('[data-play]');
+  const slider = fig.getByRole('slider');
+  const positions = () => fig.locator('.needle').evaluateAll(nodes =>
+    nodes.map(node => node.getBoundingClientRect().left));
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    await page.emulateMedia({ reducedMotion });
+    await slider.press('Home');
+    await play.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await settle(page);
+    const start = await positions();
+    assert.equal(start.length, 3);
+    await play.press('Enter');
+    await page.clock.fastForward(850);
+    const halfway = await positions();
+    assert.equal(await slider.inputValue(), '0');
+    assert.deepEqual(await fig.locator('[data-running]').allInnerTexts(),
+      ['L runs', 'L runs', 'L runs']);
+    await play.press('Enter');
+    assert.deepEqual(await positions(), halfway, 'Pause holds the marker');
+    await play.press('Enter');
+    await page.clock.fastForward(2550);
+    await play.press('Enter');
+    assert.equal(await slider.inputValue(), '2');
+    assert.deepEqual(await fig.locator('[data-running]').allInnerTexts(),
+      ['M runs', 'L runs', 'L runs']);
+    const end = await positions();
+    for (const [i, first] of start.entries()) {
+      assert.ok(end[i] > first && Math.abs(end[i] - end[0]) <= 1);
+      const expected = reducedMotion === 'reduce' ? 0 : (end[i] - first) / 4;
+      assert.ok(Math.abs(halfway[i] - first - expected) <= 1, reducedMotion);
+    }
+  }
+}
+
 // Run last on the same paused Playwright clock as checkTiming.
 export async function checkPlayback(page) {
   const currentTheme = async () =>
@@ -135,12 +201,14 @@ export async function checkPlayback(page) {
         const timing = page.locator('#timing-diagram');
         await timing.locator('details').evaluate(el => { el.open = true; });
         await timing.locator('.transport select').selectOption('2');
+        await reducedScrub(page, timing);
         for (const operand of ['both', '0', '1']) {
           await timing.locator('.input-bar select').selectOption(operand);
           await tablesOnly(page, timing, false);
           await tablesOnly(page, timing, true);
         }
       }
+      if (slug === 'therac-25-software-quality') await checkSchedules(page);
       await checkPlayers(page, count);
     }
   }

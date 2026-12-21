@@ -61,6 +61,10 @@ export function player(root: HTMLElement, total: number,
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let index = -1;
   let displayed = total;
+  // A reduced-motion run holds the last visible tick, even while paused.
+  // Keep a hand-set fractional start until the next tick. The clock
+  // retains its full precision so resuming preserves the remaining dwell.
+  let steppedFrom: number | undefined;
   let frame: number;
   let watching: AbortController | undefined;
 
@@ -105,7 +109,8 @@ export function player(root: HTMLElement, total: number,
       if (count) count.textContent = `Step ${index} of ${total}`;
       next?.setAttribute('aria-disabled', String(index === total));
     }
-    displayed = !move || (running && reduced.matches) ? event : clock.position;
+    displayed = !move ? event : steppedFrom === undefined
+      ? clock.position : Math.max(steppedFrom, event);
     move?.(displayed);
     if (prev) {
       const disabled = String(displayed === 0);
@@ -121,16 +126,19 @@ export function player(root: HTMLElement, total: number,
   }
 
   function reset(length = total) {
+    steppedFrom = undefined;
     total = length;
     index = -1; // A new input can produce different data at the same event.
     clock.reset(length);
     paint();
   }
   function seek(to: number) {
+    steppedFrom = undefined;
     clock.seek(to);
     paint();
   }
   function step(direction: -1 | 1) {
+    steppedFrom = undefined;
     clock.step(direction, displayed);
     paint();
   }
@@ -159,6 +167,8 @@ export function player(root: HTMLElement, total: number,
   });
   play.onclick = () => {
     if (clock.state === 'running') return pause();
+    const start = clock.state === 'paused' ? displayed : 0;
+    steppedFrom = reduced.matches ? start : undefined;
     clock.play();
     paint();
   };

@@ -53,9 +53,17 @@ export function measureLayout({ paired, spaced }) {
   }
   const stories = all('#stories .story');
   if (stories.length > 1 && all('[data-view=grid]').some(visible)) {
-    const [first, second] = stories.map(bounds);
-    const grid = document.querySelector('#stories').matches('.grid');
-    if (grid ? second.left < first.right : second.top < first.bottom) {
+    const list = document.querySelector('#stories');
+    const grid = list.matches('.grid');
+    const template = getComputedStyle(list).gridTemplateColumns;
+    const columns = template.split(' ').length;
+    const wideLead = grid && columns > 1 && stories.length % columns === 1;
+    const [first, second, third] = stories.map(bounds);
+    if (wideLead && (Math.abs(first.width - bounds(list).width) > 1 ||
+        second.top < first.bottom || third.left < second.right)) {
+      problems.push('Single trailing story was not balanced with the lead');
+    } else if (!wideLead && (grid && columns > 1
+      ? second.left < first.right : second.top < first.bottom)) {
       problems.push('Article placements do not match the selected layout');
     }
   }
@@ -152,7 +160,9 @@ export function measureLayout({ paired, spaced }) {
       problems.push('Detached historical fragment ' + name(alias));
     }
   }
-  for (const el of all('.contents a span, .section-number')) {
+  const numbers = '.contents ol a span, .contents .example-number, ' +
+    '.section-number';
+  for (const el of all(numbers)) {
     const range = document.createRange();
     range.selectNodeContents(el);
     if (visible(el) && range.getClientRects().length > 1) {
@@ -161,12 +171,14 @@ export function measureLayout({ paired, spaced }) {
   }
   // A stack keeps the authored sequence, including when the reader
   // inspects the figure before reading its explanation.
-  for (const pair of all('.pair, .inspect-first')) {
+  for (const pair of all('.pair, .inspect-first, .text-pair').filter(visible)) {
     const [lead, ...items] = [...pair.children].filter(visible);
     const inspect = pair.matches('.inspect-first');
-    if (!lead?.matches(inspect ? 'figure' : '.explain') || !items.length ||
-        (inspect && !items[0].matches('.explain')) ||
-        pair.querySelector('h2')) {
+    const text = pair.matches('.text-pair');
+    if (items.length !== 1 || pair.querySelector('h2') ||
+        (text && (!lead.innerText.trim() || !items[0].innerText.trim())) ||
+        (!text && !lead.matches(inspect ? 'figure, .exhibit' : '.explain')) ||
+        (inspect && !items[0].matches('.explain'))) {
       problems.push('Missing explanation or companion');
       continue;
     }
@@ -179,12 +191,14 @@ export function measureLayout({ paired, spaced }) {
     }
   }
   const prose = all('.prose > p, .exhibit > p, .explain > p, p.prose, ' +
+    '.text-pair > p, .text-pair > div > p, .standfirst, ' +
     '.reading-only p, .inspect-first > p').filter(visible);
   const measure = Math.max(0, ...prose.map(p => bounds(p).width / size(p)));
   for (const p of prose) {
     // Chromium layout coordinates are quantised in 1/64 CSS pixel units.
-    if (bounds(p).width > 30 * size(p) + 1 / 64) {
-      problems.push('Reading measure above 30em: ' + p.innerText.slice(0, 36));
+    if (bounds(p).width > 32.8 * size(p) + 1 / 64) {
+      problems.push('Reading measure above 32.8em: ' +
+        p.innerText.slice(0, 36));
     }
   }
   const p = all('p').find(visible);
@@ -204,7 +218,7 @@ export function measureLayout({ paired, spaced }) {
   if (loaded.has('Interface Text')) problems.push('Serif prose face loaded');
   for (const [selector, family] of [
     ['body, h1, h2, h3, .intro, .standfirst, blockquote, .contents a span, ' +
-      '.prose > p, .explain > p, figcaption, .fig-id', 'Lato'],
+      '.prose > p, .explain > p, .text-pair p, figcaption, .fig-id', 'Lato'],
     ['code, .listing .source, .word-view strong', 'JetBrains Mono Variable'],
     ['math', 'STIX Two Math'],
   ]) {

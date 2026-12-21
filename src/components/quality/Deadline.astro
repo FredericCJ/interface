@@ -7,66 +7,83 @@ import {
   duration, jobs, reading, schedules,
 } from '../../logic/quality/schedule';
 
+interface Props {
+  'data-span'?: 'column' | 'full';
+}
 const ticks = Array.from({ length: duration + 1 }, (_, i) => i);
 const deadline = jobs.H.deadline;
 const solved = reading(duration);
 ---
-<Panel number={13} id="deadline-test" kind="trace"
+<Panel data-span={Astro.props['data-span']}
+  number={13} id="deadline-test" kind="trace"
   title="Can an unrelated task make H miss its deadline?"
-  hint="M arrives at 2 ms. Who runs next? Move the slider to 2 ms and compare the three rows.">
-  <div class="q-legend">
-    <b>Base priorities</b>
-    <span data-job="L">L · low</span>
-    <span data-job="M">M · medium</span>
-    <span data-job="H">H · high</span>
-  </div>
-  <div class="schedules" data-play-region
-    style={`--due:${deadline / duration}`}>
-    <div class="axis">
-      <strong>Time (ms)</strong>
-      <span>H due at {deadline} ms</span>
-      <div class="ruler" aria-hidden="true">
-        {ticks.map(ms =>
-          <b class:list={{ due: ms === deadline, minor: ms % 3 !== 0 }}
-            style={`--start:${ms / duration}`}>{ms}</b>
+  hint="At 2 ms, M arrives. Compare the three rows. Which task runs next in each one?">
+  <div class="experiment-grid">
+    <div>
+      <div class="q-legend">
+        <b>Base priorities</b>
+        <span data-job="L">L · low</span>
+        <span data-job="M">M · medium</span>
+        <span data-job="H">H · high</span>
+      </div>
+      <div class="schedules" data-play-region
+        style={`--due:${deadline / duration}`}>
+        <div class="axis">
+          <strong>Time (ms)</strong>
+          <span>H due at {deadline} ms</span>
+          <div class="ruler" aria-hidden="true">
+            {ticks.map(ms =>
+              <b class:list={{ due: ms === deadline, minor: ms % 3 !== 0 }}
+                style={`--start:${ms / duration}`}>{ms}</b>
+            )}
+          </div>
+        </div>
+        {schedules.map(({ policy, label, bars, intervals, result }) =>
+          <div class="schedule" data-policy={policy}>
+            <div class="row-label">
+              <strong>{label}</strong>
+              <span class="running" data-solved={result}>
+                <span data-running>{result}</span>
+              </span>
+            </div>
+            <div class="track" role="img"
+              aria-label={`Task intervals in milliseconds. ${intervals}.`}>
+              {bars.map(({ start, end, task }) =>
+                <b data-job={task}
+                  style={`--start:${start / duration};--span:${(end - start) / duration}`}>
+                  <span>{task}</span>
+                </b>
+              )}
+              <div class="needle" hidden data-live></div>
+            </div>
+            <span class="intervals" aria-hidden="true">{intervals} ms</span>
+          </div>
         )}
       </div>
     </div>
-    {schedules.map(({ policy, label, bars, intervals, result }) =>
-      <div class="schedule" data-policy={policy}>
-        <div class="row-label">
-          <strong>{label}</strong>
-          <span class="running" data-solved={result}>
-            <span data-running>{result}</span>
-          </span>
-        </div>
-        <div class="track" role="img"
-          aria-label={`Task intervals in milliseconds. ${intervals}.`}>
-          {bars.map(({ start, end, task }) =>
-            <b data-job={task}
-              style={`--start:${start / duration};--span:${(end - start) / duration}`}>
-              <span>{task}</span>
-            </b>
-          )}
-          <div class="needle" hidden data-live></div>
-        </div>
-        <span class="intervals" aria-hidden="true">{intervals} ms</span>
+    <div class="case-actions">
+      <div class="q-controls" hidden data-live>
+        <label class="seek" data-play-region>
+          <b data-time>{duration} ms</b>
+          <input type="range" min="0" max={duration} value={duration}
+            step="1" aria-label="Time in milliseconds" />
+        </label>
+        <button type="button" data-reset>Show completed schedule</button>
       </div>
-    )}
+      <Transport label="Compare the schedules in millisecond steps" />
+      <div class="feedback">
+        <p class="q-result" role="status" aria-atomic="true" data-play-region>
+          <b data-event>{duration} ms.</b>{' '}
+          <span data-note>{solved.note}</span>
+        </p>
+        {ticks.map(ms =>
+          <p aria-hidden="true" class="q-result reserve">
+            <b>{ms} ms.</b>{' '}{reading(ms).note}
+          </p>
+        )}
+      </div>
+    </div>
   </div>
-  <div class="q-controls" hidden data-live>
-    <label class="seek" data-play-region>
-      <b data-time>{duration} ms</b>
-      <input type="range" min="0" max={duration} value={duration}
-        step="1" aria-label="Time in milliseconds" />
-    </label>
-    <button type="button" data-reset>Reset time</button>
-  </div>
-  <Transport label="Compare the schedules in millisecond steps" />
-  <p class="q-result" role="status" aria-atomic="true" data-play-region>
-    <b data-event>{duration} ms.</b>{' '}
-    <span data-note>{solved.note}</span>
-  </p>
   <p class="q-fallback">
     At 1 ms H blocks on either mutex. With inheritance L now takes H’s
     priority. Under the immediate ceiling L has run at that priority since
@@ -111,7 +128,7 @@ const solved = reading(duration);
   .q-legend span { color: var(--task-ink); font-weight: 700; }
   .q-legend { column-gap: 1.4rem; }
   /* Leave half a marker at either end of the shared scale. */
-  .schedules { --extent: calc(100% - 1.2rem); margin-block: 1rem; }
+  .schedules { --extent: calc(100% - 1.2rem); margin-block: 1rem 0; }
   .ruler b, .track b { left: calc(.6rem + var(--start) * var(--extent)); }
   .axis, .row-label {
     display: flex;
@@ -196,6 +213,16 @@ const solved = reading(duration);
     flex: 1 1 6rem;
     min-height: var(--target);
     margin: 0;
+  }
+  /* Let the tallest note set the space at the reader’s chosen measure. */
+  .reserve { display: none; }
+  @media screen {
+    :global([data-enhanced]) .feedback { display: grid; }
+    .feedback > p { grid-area: 1 / 1; }
+    :global([data-enhanced]) .reserve {
+      display: block;
+      visibility: hidden;
+    }
   }
   .intervals { display: none; }
   @container (width < 17rem) {

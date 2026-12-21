@@ -15,13 +15,18 @@ drawing: printer
 import PortFields from '../components/PortFields.astro';
 import PageBreak from '../components/PageBreak.astro';
 
-How many times does `^L` occur in [RFC 2223][instructions]?
+<div class="text-pair">
 
-I can make a case for **one** and for **twenty**. Open the plain
-text in an editor that shows control characters. You may see `^L`
+How many times does `^L` occur in [RFC 2223][instructions]?
+I can make a case for **one** and for **twenty**.
+
+Open the plain text in an editor that shows control characters.
+You may see `^L`
 just below `[Page 1]` and at the foot of every subsequent page.
 Yet a literal search for a caret followed by a capital L finds a
 single match, in the appendix.
+
+</div>
 
 ## What the printer sees
 
@@ -45,11 +50,17 @@ to page 2?
 
 </div>
 
+<div class="text-pair">
+<div>
+
 I count three. In hexadecimal they are `0A 0C 0A`. The two `0A` bytes
 end lines in this copy. Between them sits ASCII character 12, the form
 feed. In C you can write it as `\f`. An editor can draw it as `^L`.
 The two printable characters themselves would occupy two bytes,
 `5E 4C`.
+
+</div>
+<div>
 
 The document itself explains why the byte is there. RFC 2223 is the
 1997 *Instructions to RFC Authors*. [Section 3a][rules] allowed
@@ -63,14 +74,23 @@ a line of its own in the output of the `nroff` formatter. They show the
 layout they wanted in the [appendix][appendix]. That’s where they
 typed the caret and the L.
 
+</div>
+</div>
+
 ## When a space carries information
+
+<div class="text-pair">
 
 Why distribute an Internet specification in a form so closely tied
 to a printer? Some early Requests for Comments (RFCs) were handwritten
-or typed. Others came from mainframe layout programs. As those tools
-disappeared, some source files became unreadable. [RFC 6949][history]
+or typed. Others came from mainframe layout programs.
+
+As those tools disappeared, some source files became unreadable.
+[RFC 6949][history]
 explains the appeal of US-ASCII. A common character set let people
 read, edit and archive the text across many different machines.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -117,9 +137,15 @@ for number in (2223, 9110):
 </div>
 </div>
 
+<div class="text-pair">
+
 I get `2223 20` and `9110 0`. Even the last page of RFC 2223 ends in
-a form feed. For the other answer to my opening question, replace
+a form feed.
+
+For the other answer to my opening question, replace
 `b"\x0c"` with `b"^L"`. Now the first count drops to one.
+
+</div>
 
 <div class="reading-only">
 

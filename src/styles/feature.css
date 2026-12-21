@@ -46,15 +46,15 @@
 }
 .feature-head .drawing { max-width: 30rem; justify-self: end; }
 .standfirst {
-  color: var(--secondary);
+  border-inline-start: .22rem solid var(--subject);
+  padding-inline-start: 1rem;
   margin-top: 1rem;
-  font-size: 1.33rem;
-  letter-spacing: -.01em;
-  line-height: 1.4;
-  max-width: 30em;
-  text-wrap: pretty;
+  font-size: var(--prose-size);
+  line-height: var(--leading);
+  max-inline-size: var(--measure);
 }
 .feature-grid {
+  container: composition / inline-size;
   display: grid;
   grid-template-columns: var(--rail) minmax(0, 1fr);
   align-items: start;
@@ -63,18 +63,41 @@
   border-top: var(--rule);
 }
 .feature-grid .contents { grid-row: span 2; }
-.feature-grid .prose { min-width: 0; container: body / inline-size; }
-.feature .prose > :is(p, ul, ol, h3, blockquote, details, .formula),
-.prose :is(.explain, .reading-only), .pair > .exhibit > p {
-  max-inline-size: var(--measure);
+.feature-grid .prose {
+  container: body / inline-size;
+  min-inline-size: 0;
+  inline-size: min(100%, var(--measure));
+  margin-inline: auto;
+  --slot: 100%;
 }
-.prose :is(.explain, .exhibit, .pair, .inspect-first, .reading-only) > * + * {
+/* Decide before the single-column limit applies. At 80rem the rail and
+   clearance take 16rem, leaving two tracks and the aisle in 64rem. */
+@container composition (min-width: 80rem) {
+  .feature-grid .prose {
+    inline-size: 100%;
+    --slot: calc((100% - var(--aisle)) / 2);
+  }
+}
+.feature .prose > :is(p, ul, ol, details, .reading-only) {
+  max-inline-size: min(var(--slot), var(--measure));
+}
+.prose :is(.explain, .exhibit, .pair, .inspect-first, .reading-only,
+  .text-pair, .text-pair > :where(div)) > * + * {
   margin-block-start: var(--task-gap);
 }
 .prose > :is(.pair, .inspect-first, figure, .comparison) + *,
 .prose > :is(figure, .comparison) { margin-block-start: var(--after-task); }
 .prose > :first-child { margin-block-start: 0; }
 .prose figure > :last-child { margin-block-end: 0; }
+@media screen {
+  /* Leave half a pixel for the trailing glyph on fractional tracks. */
+  .prose :is(.text-pair, .explain, .exhibit, .reading-only) p {
+    max-inline-size: var(--measure);
+  }
+  .prose > p, .prose :is(.text-pair, .explain, .exhibit, .reading-only) p {
+    padding-inline-end: .5px;
+  }
+}
 .feature .prose h2 {
   display: flex;
   align-items: baseline;
@@ -99,30 +122,27 @@
 }
 .feature .prose h3 { font-size: 1.45rem; margin-block-start: 1.65em; }
 .feature .prose :is(h2, h3) + * { margin-block-start: .75em; }
-.prose :is(.pair, .inspect-first, .explain, .exhibit) > :first-child {
-  margin-block-start: 0;
+.prose :is(.pair, .inspect-first, .explain, .exhibit,
+  .text-pair, .text-pair > :where(div)) > :first-child { margin-block-start: 0; }
+:is(.pair, .inspect-first, .text-pair, .experiment-grid) > * {
+  min-inline-size: 0;
 }
-:is(.pair, .inspect-first, .experiment-grid) > * { min-inline-size: 0; }
-.prose :where(figure, .exhibit, .comparison) {
-  inline-size: 100%;
-  max-inline-size: 42rem;
-  justify-self: start;
+.feature .prose > :is(.text-pair, figure) + :is(.text-pair, figure, h3) {
+  margin-block-start: 1.5rem;
 }
-.prose :where(.capacity, .page-break) { max-inline-size: 32rem; }
-.prose :where(.chain, .timing, .floating, .listing, .comparison) {
-  max-inline-size: 56rem;
-}
-.prose .mail-lab { max-inline-size: 45rem; }
-.prose .mail-lab.challenge { max-inline-size: 36rem; }
-.prose :is(.experiment, .timing) {
-  --inset: 0px;
-  max-inline-size: none;
-}
+.feature .prose h3 { text-wrap: balance; }
 .experiment-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--task-gap);
   align-items: start;
+}
+/* The experiment is sized by its own content box after padding. */
+@container (min-width: 58rem) {
+  .experiment-grid {
+    grid-template-columns: minmax(0, 1fr) 36%;
+    gap: 1.6rem;
+  }
 }
 .feature .after {
   border-top: var(--rule);
@@ -134,34 +154,24 @@
 .related a { font-size: 1.4rem; text-decoration: none; }
 .related p { margin-top: var(--near); line-height: var(--leading); }
 
-/* Only explicitly associated examples sit next to their explanation. */
 @container page (min-width: 90rem) {
   .feature-head h1 { font-size: 4.5rem; }
   .feature .feature-head { row-gap: 2.25rem; padding-block-end: 3rem; }
 }
 @container body (min-width: 64rem) {
-  .prose :is(.pair, .inspect-first) {
+  .prose :is(.pair, .inspect-first, .text-pair) {
     display: grid;
     align-items: start;
-    grid-template-columns: minmax(0, min(52%, var(--measure))) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--aisle);
   }
-  .prose .pair > :nth-child(2), .inspect-first > .explain { margin-block: 0; }
-  /* The diagram and table share one frame. Count its inset once on each
-     outer edge, keeping the central aisle clear at every body width. */
-  .experiment-grid {
-    grid-template-columns:
-      minmax(0, min(56rem - var(--inset), 100% - 26rem + var(--inset)))
-      minmax(0, 1fr);
-    column-gap: var(--aisle);
-  }
+  .prose :is(.pair, .inspect-first, .text-pair) > * { margin-block: 0; }
   .prose > .reading-only { margin-inline: auto; }
 }
 @container page (width < 52rem) {
   .feature-grid { display: block; padding-top: 0; }
   .feature-head h1 { font-size: 2.6rem; }
   .feature .feature-head { row-gap: 1rem; padding-block-end: 1.2rem; }
-  .standfirst { font-size: 1.2rem; }
   .feature .prose h2 { font-size: 1.65rem; }
 }
 @container page (width < 40rem) {
@@ -181,7 +191,7 @@
     margin-inline: auto;
   }
   .feature .feature-head, .feature-grid, .prose :is(.pair, .inspect-first),
-  .experiment-grid { display: block; }
+  .text-pair, .experiment-grid { display: block; }
   .feature .prose h2 { margin-block-start: 1.25em; }
   /* Keep captions and short tables with their evidence. A long lesson
      can still break between the explanation and its figure. */
@@ -195,7 +205,7 @@
   .feature .feature-head h1 { font-size: 24pt; }
   .feature-head .drawing, .article-nav a, .feature .after { display: none; }
   .feature .prose > *, .feature .pair > * { max-inline-size: 100%; }
-  .feature .prose .pair > * + * { margin-block-start: 1em; }
+  .prose :is(.text-pair, .pair, .inspect-first) > * + * { margin-block-start: 1em; }
 }
 
 /* Print and unenhanced pages name the evidence that is actually available. */
@@ -281,4 +291,51 @@
 @media print {
   .prose details > summary { padding-inline-start: 0; }
   .prose details > summary::before { display: none; }
+}
+
+/* Keep the entire frame together inside its slot. Per-instance limits
+   can only reduce the cap. Components reflow below their useful widths. */
+@media screen {
+  :where(.feature .prose [data-span]) {
+    --figure-max: 42rem;
+    --figure-hard-max: 756px;
+  }
+  .feature .prose [data-span] {
+    --allocation: 100%;
+    --visible: min(var(--allocation), var(--figure-max),
+      var(--figure-hard-max), var(--figure-limit, 100%),
+      var(--figure-intrinsic, 100%));
+    min-inline-size: 0;
+    inline-size: var(--visible);
+    max-inline-size: 100%;
+    margin-inline: auto;
+    justify-self: center;
+  }
+  .feature .prose > [data-span=column] {
+    --allocation: var(--slot);
+    margin-inline-start: calc((var(--allocation) - var(--visible)) / 2);
+  }
+  :is(.chain, .floating, .listing, .comparison) {
+    --figure-max: 56rem;
+    --figure-hard-max: 1008px;
+  }
+  :is(.timing, .experiment, .worksheet) {
+    --figure-max: 72rem;
+    --figure-hard-max: 1296px;
+  }
+  :is(.capacity, .page-break) {
+    --figure-max: 32rem;
+    --figure-hard-max: 576px;
+  }
+  .column-demo { --figure-max: 30rem; --figure-hard-max: 540px; }
+  .mail-lab { --figure-max: 45rem; --figure-hard-max: 810px; }
+  .mail-lab.challenge { --figure-max: 36rem; --figure-hard-max: 648px; }
+}
+.prose figure > :is(iframe, video) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border: var(--rule);
 }

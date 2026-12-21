@@ -27,6 +27,7 @@ math {
 /* At 1.09em, STIX and Lato have matching x-heights on the same baseline.
    Set standalone derivations between rules. */
 .formula {
+  container-type: inline-size;
   color: var(--ink);
   border-block: 1px solid var(--math);
   padding-block: .75em;
@@ -48,7 +49,7 @@ math {
 @container page (width < 26rem) {
   .formula math { font-size: 1.04em; }
 }
-@container page (width < 23rem) {
+@container (width < 25rem) {
   /* At 200% text on a phone, preserve the size of indices and fractions.
      Only the outer rows may wrap. Stack side-by-side equalities in pairs. */
   .inline-math {

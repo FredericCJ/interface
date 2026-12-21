@@ -132,13 +132,24 @@ and compare.
 
 </div>
 
+<div class="pair">
+<div class="explain">
+
 Bit 32 belongs in the high half. For an unsigned result with $n$
 value bits, C takes the remainder on division by $2^n$. At precisely
 65,536 rows we get
 
+</div>
+<div class="exhibit">
+
 $$
 2^{32} \bmod 2^{32} = 0
 $$
+
+</div>
+</div>
+
+<div class="text-pair">
 
 Only now does C convert the product to `unsigned long long` to
 initialise `bytes`. There is plenty of room for zero.
@@ -149,6 +160,8 @@ I find the case of 65,537 rows more troublesome. The exact
 size is 4,295,032,832 bytes. Subtract
 $2^{32}$ and the 32-bit product comes to 65,536 bytes. A whole
 image has shrunk to one row, and the answer looks quite plausible.
+
+</div>
 
 ## When to widen an operand
 
@@ -196,6 +209,8 @@ if (stride != 0 && rows > ULLONG_MAX / stride)
 </div>
 </div>
 
+<div class="text-pair">
+
 `ULLONG_MAX` comes from `<limits.h>`. I use `SIZE_ERROR` here for
 the function’s error code. The short circuit in `&&` skips the
 division when the stride is zero. Whether the format permits zero
@@ -207,11 +222,16 @@ row count I can pass in that type fits. On LP64 I can pass a row
 count that defeats the wider multiplication. I need the check
 *before* I multiply.
 
+</div>
+
 All of this reasoning uses unsigned arithmetic. If a signed
 integer multiplication produces a value outside the range of
 its result type, C leaves the behaviour undefined.
 
 ## Who chooses the width of a long?
+
+<div class="text-pair">
+<div>
 
 We kept the processor the same in both examples. How much say
 does it have in the size of a `long`?
@@ -221,12 +241,18 @@ does it have in the size of a `long`?
 `long long` require at least 32 and 64 bits respectively.
 Two distinct types can have the same size.
 
+</div>
+<div>
+
 **What can the processor do?** The **instruction set architecture**
 (ISA) supplies registers, operations and addressing modes. Even
 a 32-bit Arm core can add two 64-bit integers. It can hold each
 operand in a pair of registers and
 <a href={siteUrl('articles/binary-adders/')}>carry from the low
 word into the high word</a>.
+
+</div>
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -266,12 +292,18 @@ Which two models could I use on x86-64 Linux?
 </div>
 </div>
 
+<div class="text-pair">
+
 On x86-64 Linux I can change the data model without even changing
 the instruction set. GCC’s [`-m64` and `-mx32` options][gcc] both
-generate x86-64 code. The usual `-m64` target uses LP64. The x32 ABI
-uses ILP32. Running the latter requires kernel support and matching
-libraries. Even the number of bits a pointer occupies tells us
+generate x86-64 code.
+
+The usual `-m64` target uses LP64. The x32 ABI uses ILP32. Running
+the latter requires kernel support and matching libraries. Even
+the number of bits a pointer occupies tells us
 little about how many address bits the hardware actually implements.
+
+</div>
 
 ## Why Windows kept long short
 
@@ -301,6 +333,9 @@ The next field starts at offset 8. Can you recover the height?
 
 </div>
 
+<div class="text-pair">
+<div>
+
 The low bytes `38 04` give $4 \times 256 + 56 = 1{,}080$ pixels.
 Reading eight bytes for the width would consume the height as well.
 
@@ -311,12 +346,18 @@ had put these types in files, shared memory and network messages.
 Changing the width of a type in a compiler could change the
 meaning of data written years earlier.
 
+</div>
+<div>
+
 Win64 kept `long` at 32 bits. Pointers grew to 64. A pointer
 generally makes sense only in its own process, so it was far
 less likely to turn up in a file another program had to read.
 The cost fell on code that had assumed it could store a pointer
 in a `long`. The Windows API provides `LONG_PTR` for a signed
 integer that follows the pointer width.
+
+</div>
+</div>
 
 ## When is minus one greater than one?
 
@@ -339,17 +380,26 @@ int less = delta < count;
 </div>
 </div>
 
+<div class="pair">
+<div class="explain">
+
 A `long` outranks an `int` even when they take the same space.
 An `unsigned int` has the rank of `int`. To compare this particular
 pair of types, ask whether `long` can represent **every** value of
 `unsigned int`. The compiler has to settle this for the types,
 even when the value of `count` happens to be one.
 
+</div>
+<div class="exhibit">
+
 - On LP64, `long` can hold all those values. Converting `count`
   to `long` gives $-1 < 1$, so `less` is **1**.
 - On ILP32 and LLP64, `long` cannot hold them all. The common
   type is `unsigned long`. Converting −1 gives 4,294,967,295.
   The comparison is $4\,294\,967\,295 < 1$, so `less` is **0**.
+
+</div>
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -435,14 +485,23 @@ the change?
 </div>
 </div>
 
+<div class="text-pair">
+
 On [Windows x64][x64], `id` and `len` together occupy eight bytes.
 In the original order the pointer can follow immediately. With
 `id` last, four bytes of padding go before the pointer and four
-after `id`. The stride grows from 16 to 24 bytes. To predict the
+after `id`.
+
+The stride grows from 16 to 24 bytes. To predict the
 [member offsets](#structure-offsets) I needed each ABI’s alignment
 rules as well as the widths in its data model.
 
+</div>
+
 ## Ask the compiler
+
+<div class="text-pair">
+<div>
 
 Here is my test for a C11 implementation with the standard
 library. Compile it with the same options as the code you want
@@ -453,10 +512,16 @@ Here `sizeof(struct block)` gives the stride of the array. The two
 highlighted calls to `offsetof` count bytes from the start of a
 block to the start of each member.
 
+</div>
+<div>
+
 Predict the two offsets and the stride for your target. Check them
 with `id` first, as in the listing. Then move `id` after `ptr`
 and repeat the experiment. Can two targets give you the same
 offsets and different strides?
+
+</div>
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -529,6 +594,8 @@ pointers into the same array, I use `ptrdiff_t`.
 </div>
 </div>
 
+<div class="text-pair">
+
 **A field in a file.** For an unsigned field exactly 32 bits wide
 I use `uint32_t` from `<stdint.h>` where available, and encode the
 bytes in the order the format specifies. Writing an entire C
@@ -538,6 +605,8 @@ byte order.
 **An address.** I keep it in a pointer. Where available, `uintptr_t`
 permits a `void *` to travel through an unsigned integer and back
 to a pointer that compares equal to the original.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -559,6 +628,8 @@ printf("%" PRIu64 "\n", total);
 </div>
 </div>
 
+<div class="text-pair">
+
 One extra row brought us to exactly 4 GiB. We lost bit 32 at
 the multiplication because both operands were 32-bit unsigned
 values on Windows. Widen either one first and the very same
@@ -568,6 +639,8 @@ I can count that many bytes even on our Cortex-M target. Its
 32-bit `size_t` cannot describe a single object that large.
 With enough memory for a single row, I can still count the whole
 image and read it one row at a time.
+
+</div>
 
 ## Sources
 
