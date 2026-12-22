@@ -87,9 +87,15 @@ class ValidatorTests(unittest.TestCase):
              "two orders of two sequentially", "Acceptance IF-SWQ-05"),
             ("Requirements", "including static figures", "excluding stills",
              "Acceptance IF-READ-05"),
+            ("Requirements", "32.8 computed em", "30 computed em",
+             "Requirement text IF-READ-02"),
+            ("Requirements", "any tighter instance limit", "a fixed width",
+             "Acceptance IF-VIEW-02"),
             ("Verification", "At 3.5 expect", "At 4.5 expect", "Procedure IV-ADD"),
             ("Verification", "the tables alone", "the plot alone", "Procedure IV-ADD"),
             ("Verification", "the 6 ms deadline", "the 5 ms deadline", "Procedure IV-SWQ"),
+            ("Verification", "visible border box", "plot",
+             "Procedure IV-VIEW"),
         ]:
             with self.subTest(message):
                 register = copy / (name + ".csv")

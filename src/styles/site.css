@@ -28,9 +28,9 @@
   --radius: .45rem;
   --sans: Lato, Arial, sans-serif;
   --mono: 'JetBrains Mono Variable', monospace;
-  --measure: 30em;
-  --label-to-prose: .75;
-  --prose-size: 1.125rem;
+  --measure: 32.8em;
+  --label-to-prose: .8;
+  --prose-size: 1.0625rem;
   --leading: 1.55;
   --gutter: clamp(1rem, 4vw, 4rem);
   --gap: clamp(1rem, 2.6vw, 3rem);
@@ -161,6 +161,27 @@ body.article { --frame: 100rem; }
 }
 .flex { justify-content: space-between; }
 
+@media screen {
+  :root { --paragraph-alignment: justify; }
+  :root[data-align=start] { --paragraph-alignment: start; }
+  body p {
+    text-align: var(--paragraph-alignment);
+    text-align-last: start;
+    hyphens: auto;
+    hyphenate-limit-chars: 6 3 3;
+  }
+  p :is(code, math, kbd, samp, abbr) { hyphens: none; }
+  .align-choice {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .align-choice input { width: 1.1rem; height: 1.1rem; }
+}
+@media print { .align-choice { display: none; } }
+
 /* Navigation */
 /* Tabbing inside the pinned bar must not scroll the article behind it. */
 :root:has(.mast:focus-within) { scroll-padding-block-start: 0; }
@@ -287,7 +308,6 @@ dialog input {
   border-radius: var(--radius);
   padding: .75rem;
 }
-dialog p { margin-block: 1rem; }
 dialog ul { margin: 0; padding: 0; list-style: none; }
 dialog li { border-top: var(--rule); padding-block: .8rem .35rem; }
 dialog a {
@@ -376,10 +396,19 @@ dialog a:has(.example-name:not([hidden])) .story-title {
   justify-self: center;
 }
 .section-title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
   border-top: 2px solid;
   padding-block: 1.1rem;
 }
-.section-title h2 { font-size: 1.85rem; font-weight: 900; }
+.section-title h2 {
+  font-size: 1.85rem;
+  font-weight: 900;
+  /* Keep the rule in view when following the Articles link. */
+  scroll-margin-block-start: 2rem;
+}
 .views { gap: 0; }
 .views button {
   padding-inline: .75rem;
@@ -506,6 +535,41 @@ a:hover :is(.story-title, .last-word) { text-decoration-thickness: .13em; }
 @container card (width < 24rem) {
   .grid .details { flex-basis: 100%; }
 }
+/* When one story would be left over, let the first one span the grid.
+   The image stays with the title in their single link, in source order. */
+@container page (41rem <= width < 65rem) {
+  .grid .story:first-child:nth-last-child(2n + 3) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template: repeat(3, auto) / 24% minmax(0, 1fr);
+    column-gap: var(--gap);
+    & .story-link {
+      grid-area: 1 / 1 / -1 / -1;
+      grid-template-columns: subgrid;
+      column-gap: var(--gap);
+    }
+    & .drawing { grid-row: 1 / -1; }
+    & h3 { grid-column: 2; margin-top: 0; }
+    & .meta { grid-area: 2 / 2; }
+    & p { grid-area: 3 / 2; }
+  }
+}
+@container page (width >= 65rem) {
+  .grid .story:first-child:nth-last-child(3n + 4) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template: auto auto / minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: var(--gap);
+    & .story-link {
+      grid-row: 1 / -1;
+      grid-template: auto / 31% minmax(0, 1fr);
+      align-items: center;
+      column-gap: 1.25rem;
+    }
+    & h3, & .meta { margin-top: 0; }
+    & .meta { align-self: end; }
+  }
+}
 .page-heading { padding-block: 2.25rem; }
 .jump { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin-top: 1.25rem; }
 .jump a { font-size: 1.1rem; font-weight: 700; }
@@ -599,7 +663,6 @@ output { display: block; margin-top: .75em; }
   .hero { padding-block: 1.75rem; }
   h1 { font-size: 2.5rem; }
   h2 { font-size: 1.6rem; }
-  .views span { display: none; }
 }
 @container page (width < 41rem) {
   .hero { display: block; }

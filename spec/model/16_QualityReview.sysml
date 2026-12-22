@@ -129,13 +129,16 @@ package QualityReview {
              * Empirical comprehension claims shall require user evaluation. Contrast checks
              * alone shall never be represented as full accessibility conformance.
              */
-            attribute :>> sourceRefs = "V3 U15";
+            attribute :>> sourceRefs = "V3 U15 U16";
             require constraint {
                 doc /*
-                 * The scope of each claim is supported by the corresponding
-                 * type of evidence. Record actual reader responses separately
-                 * from editorial judgement and automated checks. Identify
-                 * unobserved tasks as open.
+                 * Separate actual reader responses, editorial judgement and
+                 * automated results. Identify unobserved tasks as open. Record
+                 * column allocation, visible frame, alignment and unsupported
+                 * reading distances under matched conditions. Inspect the
+                 * actual drawing and passage. A measured gap prompts review
+                 * and cannot by itself establish reading difficulty or
+                 * compliance.
                  */
             }
         }

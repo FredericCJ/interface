@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Panel from './Panel.astro';
 import Transport from '../adders/Transport.astro';
-import { commands, orders, signed, snapshot } from '../../logic/quality/torque';
+import { orders, signed, snapshot } from '../../logic/quality/torque';
 
 const fields = ['request', 'limit'] as const;
 const records = [
@@ -19,14 +19,15 @@ const records = [
   <p>R reads one field. W writes one. Each task accesses the request first
     and the limit second. A and B identify the source of each value.
     All torques in N·m.</p>
-  <div class="q-controls orders" role="group" aria-label="Access order"
-    hidden data-live>
-    {orders.map(order =>
-      <button type="button" data-order={order}
-        aria-pressed={order === orders[0]}>{order}</button>
-    )}
+  <div class="selectors" hidden data-live>
+    <div class="q-controls orders" role="group" aria-label="Access order">
+      {orders.map(order =>
+        <button type="button" data-order={order}
+          aria-pressed={order === orders[0]}>{order}</button>
+      )}
+    </div>
+    <Transport label="Step through the selected order" />
   </div>
-  <Transport label="Step through the selected order" />
   <div class="copy-lab" data-live hidden data-play-region>
     <p class="q-result" role="status" aria-atomic="true">
       <span data-action></span>{' '}<b data-result></b>
@@ -74,9 +75,20 @@ const records = [
       </div>
     </div>
   </div>
-  <div class="q-fallback">
+  <div class="q-controls compare-actions" data-live hidden>
+    <button type="button" data-reveal>Show selected result</button>
+    <button type="button" data-clear>Clear comparison</button>
+  </div>
+  <details data-comparison>
+    <summary>
+      <span class="q-fallback">Check all six orders</span>
+      <span data-live hidden>Compare completed orders</span>
+    </summary>
+    <p class="empty" data-live hidden>
+      Complete an order or show its result to add it here.
+    </p>
     <table>
-      <caption>Reader’s copy after both reads</caption>
+      <caption>Reader’s copy after both reads, in N·m</caption>
       <thead>
         <tr><th scope="col">Order</th><th scope="col">Request</th>
           <th scope="col">Limit</th><th scope="col">Output</th></tr>
@@ -84,7 +96,7 @@ const records = [
       <tbody>
         {orders.map(order => {
           const { output, copy } = snapshot(order).at(-1)!;
-          return <tr>
+          return <tr data-copy={order}>
             <th scope="row">{order}</th>
             <td><span>Request </span>{copy.request}
               {' '}{signed(output!.request)}</td>
@@ -95,10 +107,19 @@ const records = [
         })}
       </tbody>
     </table>
-    <p>In RWWR the reader takes A’s request of {signed(commands.A.request)}.
-      The writer replaces both fields. When the reader returns it gets
-      B’s limit of {commands.B.limit}.</p>
-  </div>
+    <div class="worked">
+      <p data-copy="RWWR"><strong>RWWR.</strong> Only the fourth step
+        completes the copy. By then <code>request</code> holds −10.
+        The reader kept the +80 it saw at step one. It takes B’s limit
+        of 80 and hands <code>clip</code> the pair <code>(+80, 80)</code>.
+        The program prints <strong>+80 N·m</strong>. Check the two strict
+        inequalities again. The result comes from the last line.</p>
+      <p data-copy="WRRW"><strong>WRRW.</strong> The reader takes both
+        fields between the two stores. B’s request and A’s limit give{' '}
+        <strong>−10 N·m</strong>, exactly what I expected from B. The
+        bad copy passes. I need to test the inputs as well as the output.</p>
+    </div>
+  </details>
 </Panel>
 <script>
   import { player } from '../adders/player';
@@ -116,6 +137,9 @@ const records = [
     const range = root.querySelector('[data-range]')!;
     const status = root.querySelector('[data-action]')!;
     const summary = root.querySelector<HTMLElement>('[data-result]')!;
+    const comparison =
+      root.querySelector<HTMLDetailsElement>('[data-comparison]')!;
+    const copies = comparison.querySelectorAll<HTMLElement>('[data-copy]');
     let order: Order = 'RRWW';
     let frames = snapshot(order);
 
@@ -127,7 +151,10 @@ const records = [
     }
     showOrder();
 
-    const clock = player(root, 4, (step, forward) => {
+    const clock = player(root, 4, (step, forward, printing) => {
+      // Print uses the entire worked comparison. Borrowing its last
+      // frame must never count as a completed attempt on screen.
+      if (printing) return;
       const current = frames[step];
       steps.forEach((el, i) => {
         el.toggleAttribute('data-current', i + 1 === step);
@@ -166,8 +193,24 @@ const records = [
       status.textContent = current.note;
       summary.textContent = conclusion(current.copy);
       summary.toggleAttribute('data-mixed', output?.mixed === true);
+      if (step === 4) {
+        for (const item of copies) {
+          if (item.dataset.copy === order) item.dataset.completed = '';
+        }
+        comparison.open = true;
+      }
     }, 1900);
 
+    root.querySelector<HTMLButtonElement>('[data-reveal]')!.onclick = () => {
+      clock.seek(4);
+      comparison.open = true;
+    };
+    root.querySelector<HTMLButtonElement>('[data-clear]')!.onclick = () => {
+      clock.seek(0);
+      for (const item of copies) delete item.dataset.completed;
+      comparison.open = true;
+      status.textContent = 'Comparison cleared. ' + frames[0].note;
+    };
     choices.forEach(button => {
       button.onclick = () => {
         order = button.dataset.order as Order;
@@ -180,11 +223,23 @@ const records = [
     });
     root.querySelectorAll<HTMLElement>('[data-live]').forEach(el =>
       el.hidden = false);
+    comparison.dataset.active = '';
     root.dataset.enhanced = '';
   }
 </script>
 <style>
-  .orders [data-order] { font-family: var(--mono); }
+  .selectors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    margin-block: 1rem;
+  }
+  .selectors > :global(.transport) { min-inline-size: 0; }
+  .orders [data-order] {
+    font-family: var(--mono);
+    padding-inline: .5rem;
+  }
   .operations {
     list-style-position: inside;
     padding: 0;
@@ -284,20 +339,42 @@ const records = [
   .range { display: block; }
   [data-result] { color: var(--result); }
   [data-result][data-mixed], td strong { color: var(--change); }
-  .copy-lab .q-result { margin-block: 0 1rem; min-block-size: 2lh; }
+  .copy-lab .q-result { margin-block: 0 1rem; min-block-size: 1lh; }
+  .compare-actions {
+    border-block-start: var(--rule);
+    padding-block-start: 1rem;
+  }
+  .worked {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 1rem;
+  }
+  .worked p { max-inline-size: 40em; margin: 0; }
+  @media screen {
+    details[data-active] [data-copy]:not([data-completed]),
+    details[data-active] table:not(:has([data-completed])),
+    details:has([data-completed]) .empty { display: none; }
+  }
   caption { text-align: start; font-weight: 700; }
   td span { display: none; }
   table { margin-block-end: .75rem; }
   @container (width >= 48rem) {
     .bench { grid-template-columns: 3fr 2fr; }
   }
+  @container (width < 40rem) {
+    .copy-lab .q-result { min-block-size: 2lh; }
+  }
   @container (width < 33rem) {
     .copy-lab .q-result { min-block-size: 3lh; }
     .operations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    table, tbody, tr, th, td { display: block; }
-    thead { display: none; }
-    td { padding-block: .15rem; }
-    td span { display: inline; }
+    th, td { padding-inline: .12rem; }
+  }
+  @container (width < 26rem) {
+    .selectors .orders {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      width: 100%;
+    }
   }
   @container (width < 22rem) {
     .transfer { gap: 7.5%; }
@@ -306,6 +383,14 @@ const records = [
     .key { font-weight: 700; }
   }
   @container (width < 17rem) {
+    .selectors .orders {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.7rem), 1fr));
+    }
+    .orders [data-order] { padding-inline: .25rem; }
+    table, caption, tbody, tr, th, td { display: block; }
+    thead { display: none; }
+    td { padding-block: .15rem; }
+    td span { display: inline; }
     .operations { grid-template-columns: 1fr; }
     .transfer { display: block; text-align: start; }
     .station { margin-block: .75rem; }
@@ -313,5 +398,14 @@ const records = [
     .signal svg { display: none; }
     .sample-value { flex-direction: row; gap: .25rem; }
     .ticks { display: flex; justify-content: space-between; flex-wrap: wrap; }
+  }
+  /* Reserve the longest change of status at large text sizes, keeping
+     the four events still as the active label becomes bold. */
+  @container (width < 14rem) {
+    .copy-lab .q-result { min-block-size: 4lh; }
+  }
+  @container (width < 10rem) {
+    .copy-lab .q-result { min-block-size: 6lh; }
+    .operations [data-op] { padding-inline: .12rem; }
   }
 </style>

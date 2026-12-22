@@ -56,12 +56,18 @@ changed it on the way here?
 
 </div>
 
+<div class="text-pair">
+<div>
+
 The observatory and its booking service are fictional. You can save the
 <a href={siteUrl('samples/observatory.txt')}>original message as plain text</a>
 and work through the example without sending any DNS queries.
 I have supplied the records we need. The example domains and IP
 addresses are reserved for documentation. The signature on the
 message is real.
+
+</div>
+<div>
 
 Find `Reply-To` in the original. That field suggests where to send a
 reply, as [RFC 5322 explains][reply]. A booking service might quite
@@ -74,7 +80,13 @@ stop here and use a contact I already have. The [FTC’s advice][ftc]
 applies even when the message looks familiar. We have the luxury of
 working out the rest on a specimen.
 
+</div>
+</div>
+
 ## What did my provider see?
+
+<div class="text-pair">
+<div>
 
 In [Gmail on a computer][gmail], open the menu beside Reply and choose
 **Show original**. In [new Outlook or Outlook on the web][outlook],
@@ -86,10 +98,16 @@ signature check I need the original message, body and line endings
 included. Save it locally as an `.eml` file if possible. Forwarding it
 may change the very bytes we want to examine.
 
+</div>
+<div>
+
 Keep that file private. Even a header can disclose recipients, message
 identifiers and internal hostnames. A link in the body might contain a
 sign-in token. Use a local text viewer with remote content disabled. At work,
 follow your organisation’s reporting procedure.
+
+</div>
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -112,6 +130,8 @@ Received: from smtp.post.example
 </div>
 </div>
 
+<div class="text-pair">
+
 At 08:00:03 UTC on 13 December, the gateway received the message
 from **192.0.2.44**. The computer at the other end, the *peer*, called
 itself `smtp.post.example`. The gateway could observe its IP address
@@ -122,6 +142,8 @@ relay prepends a trace field. Read down through the hops inside your
 provider until you find the handoff from outside. Earlier entries
 below it may have arrived with the message. I can type a convincing
 account of a journey into a text file without going anywhere.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -144,6 +166,9 @@ Authentication-Results: mx.reader.example;
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 I get two. The first check names `post.example`. The other two
 name `meridian.example`. None mentions `booking.example`.
 
@@ -154,12 +179,20 @@ claim one of those names. If I cannot establish who added a result,
 I use the provider’s security view or ask the administrator.
 [RFC 8601 describes this trust boundary][boundary].
 
+</div>
+<div>
+
 A line beginning with a space or tab continues the preceding field.
 I have folded some long fields here for reading. For a record of the
 investigation I would keep the originals with the time of receipt.
 The next step uses information that can change while we are reading.
 
+</div>
+</div>
+
 ## Read one DNS record
+
+<div class="text-pair">
 
 Before the message itself crossed the connection, the sending server
 gave the receiving server a return address for delivery errors. This
@@ -171,6 +204,8 @@ Our return address is `bounce@post.example`. Imagine a letter coming
 back undelivered. The address on the envelope would matter rather more
 than the letterhead. That is why I start the first check with
 `post.example`.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -262,6 +297,8 @@ v=spf1 ip4:192.0.2.44 -all
 </div>
 </div>
 
+<div class="text-pair">
+
 The version marker is `v=spf1`. The next term, `ip4:192.0.2.44`,
 matches the peer exactly. The default qualifier is `+`, which means
 pass. Evaluation stops there.
@@ -270,6 +307,8 @@ Suppose the last octet had been `45`. The first mechanism would miss
 and `all` would match, as it always does. Its `-` gives fail.
 Substituting `~all` would give softfail and `?all` would give neutral.
 Neither would produce a pass.
+
+</div>
 
 The distinction between the two names in our results is already
 useful. We have accounted for `spf=pass` using only the delivery
@@ -319,6 +358,8 @@ result in the author check we will make shortly.
 
 </div>
 
+<div class="text-pair">
+
 The first match decides a longer SPF policy too, provided evaluation
 reaches it without error. `ip4` and `ip6` can describe address
 prefixes. The `a` mechanism checks address records and `mx` checks the
@@ -329,6 +370,8 @@ Two applicable SPF records at one name cause a permanent error. You
 cannot combine the favourable terms. A complete evaluator also handles
 macros, `redirect`, DNS errors and lookup limits. With a complex policy
 I keep the gateway’s full result.
+
+</div>
 
 ## Did the signer choose that reply address?
 
@@ -382,6 +425,8 @@ dig east._domainkey.meridian.example. TXT
 Here `a=rsa-sha256` tells us which signature algorithm (RSA)
 and hash function (SHA-256) the signer used. We need two checks.
 
+<div class="text-pair">
+
 **First, check the body.** The two parts of `c=simple/simple` specify
 how to put the headers and body into a standard form, a process called
 *canonicalisation*. Even the simple body rule deals with empty lines
@@ -394,6 +439,8 @@ the signature.
 listed in `h=` and includes the DKIM field itself with just the
 signature value `b=` emptied. The field still contains `bh=`. The
 verifier checks the signature over these bytes using the public key.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -418,6 +465,8 @@ different results of the two edits?
 
 </div>
 
+<div class="text-pair">
+
 Now I can answer a narrower question than the heading suggests.
 The single `Reply-To` field in our specimen was covered by a valid
 signature. The booking address was present when that signature was
@@ -428,6 +477,8 @@ The message is readable throughout. A signature provides no secrecy.
 For real mail I use a maintained verifier or my provider’s result.
 Repeated fields, folding, MIME encoding, whitespace and multiple
 signatures matter. An old message can also outlive its public key.
+
+</div>
 
 ## Which pass counts for DMARC?
 
@@ -479,6 +530,8 @@ still signs, but the envelope now uses `news.meridian.example`.
 
 </div>
 
+<div class="text-pair">
+
 There is a useful pair of counterexamples here. If the delivery
 service signs under its own name, both checks can pass while DMARC
 fails. If I change the author to `meridian-visits.example` and that
@@ -491,6 +544,8 @@ organisational domains. If there is no policy at the author name,
 a parent policy may apply. Some older implementations use a public
 suffix list. Taking the last two labels would make a great many
 Japanese companies share the domain `co.jp`.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -523,6 +578,8 @@ message. Forwarding helps explain why.
 
 ## What survives forwarding?
 
+<div class="text-pair">
+
 Imagine that the astronomy club receives the invitation and forwards
 it to its members. The club’s server now makes the connection to my
 provider. Its IP address may fall outside the original envelope
@@ -532,6 +589,8 @@ give DMARC its one aligned pass.
 Suppose the club’s mailing list adds its customary footnote about
 unsubscribing. That is enough to change our body hash. What did the
 list see *before* it added the footnote?
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -558,6 +617,8 @@ dig list1._domainkey.club.example. TXT
 </div>
 </div>
 
+<div class="text-pair">
+
 Check that the sets run consecutively from 1. The first seal has
 `cv=none`. In a passing chain, subsequent seals say `cv=pass`.
 That tells me what the intermediaries claimed. I still want my
@@ -566,6 +627,8 @@ recent message signature and the seals back through the chain.
 
 Even if the chain verifies, my receiver has to decide how much
 weight to give the club’s account of the original delivery.
+
+</div>
 
 ## Where did the logo come from?
 
@@ -599,6 +662,8 @@ a=https://meridian.example/mark.pem
 </div>
 </div>
 
+<div class="text-pair">
+
 First check for a DMARC pass and an enforcement policy covering the
 organisation and its subdomains (`quarantine` or `reject`). The `l=`
 location can point to a logo in the restricted SVG Tiny PS format.
@@ -610,6 +675,8 @@ I leave retrieval and validation to a supporting provider or an
 approved validator. A published assertion cannot tell me which image
 my program displayed. And a perfectly genuine observatory logo would
 leave me with exactly the same problem about `booking.example`.
+
+</div>
 
 ## Who holds the reply domain?
 
@@ -640,13 +707,18 @@ the part after `@` in each. Which name do I still need to check?
 </div>
 </div>
 
+<div class="text-pair">
+
 I need to investigate **booking.example**. I take the name from
 the actual mailbox address and check each label.
 For `visits@news.meridian.example` I would consider the
 registered parent `meridian.example` as well as the full hostname.
+
 In `meridian.example.someone.example` the name that matters in this
 exercise is `someone.example`. For internationalised names I compare
 the displayed spelling with the ASCII form that uses `xn--` labels.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -709,14 +781,20 @@ or two copies of one record?
 
 </div>
 
+<div class="text-pair">
+
 The registrant’s name is redacted. I can identify the registrar,
 South Cape Registrar, but I still cannot connect `booking.example`
-to the observatory. I can place the start of this registration
-on 11 December, just two days before the invitation. If someone
-claimed to have used this exact domain for years, I would ask about
-that date. The change on 12 December could have been routine. Even an
-old registration can change hands and unrelated customers can share
-nameservers.
+to the observatory. Even an old registration can change hands and
+unrelated customers can share nameservers.
+
+I can place the start of this registration on 11 December, just
+two days before the invitation. If someone claimed to have used
+this exact domain for years, I would ask about that date. The
+change on 12 December could have been routine.
+
+</div>
+
 
 <div class="pair">
 <div class="explain">
@@ -776,6 +854,9 @@ dig smtp.post.example. AAAA
 
 </div>
 
+<div class="text-pair">
+<div>
+
 Our answer contains both `192.0.2.41` and `192.0.2.44`. Stopping at
 the first address would give the wrong result. I want to find the
 original IP anywhere in the set. If several names come back from the
@@ -786,12 +867,18 @@ reverses the individual hexadecimal digits of the expanded address
 under `ip6.arpa.`. To go forward again, use `A` for IPv4 and `AAAA`
 for IPv6.
 
+</div>
+<div>
+
 When the greeting name differs from the PTR name, resolve the
 greeting name separately and compare it with the same observed IP.
 One service can have several names. A mismatch warrants a closer
 look, especially alongside other failures. A match establishes
 consistency between records. The person who requested the list
 remains unidentified.
+
+</div>
+</div>
 
 ## How far can I trust a DNS answer?
 
@@ -821,6 +908,8 @@ delv _dmarc.meridian.example. TXT
 </div>
 </div>
 
+<div class="text-pair">
+
 Continue through the signed delegations to the answer. A signed zone
 can even provide authenticated evidence that a record is absent.
 
@@ -828,6 +917,8 @@ can even provide authenticated evidence that a record is absent.
 still needs verification. The `ad` flag reports authenticated data
 when set by a validating resolver. I rely on it only if I trust both
 the resolver and the path to it.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -885,6 +976,8 @@ dig inbound.booking.example. AAAA
 </div>
 </div>
 
+<div class="text-pair">
+
 Suppose the answer is `10 inbound.booking.example.`. The number is
 a preference. Of several exchangers, the lower number is tried first.
 Resolving the host to an address gives me a configured route. I still
@@ -895,6 +988,8 @@ service.
 If an existing domain has no MX records, SMTP can fall back to its
 own A or AAAA records. A single *null MX*, `0 .`, explicitly declines
 mail. There is no address fallback in that case.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -913,11 +1008,16 @@ reader.example.  MX  10 mx.reader.example.
 </div>
 </div>
 
+<div class="text-pair">
+
 The gateway recorded `ESMTPS`, evidence of Transport Layer Security
 (TLS) on that connection. Each SMTP hop gets its own connection.
+
 Which security policy did the sending MTA actually apply? For that I
 would need its delivery logs at the time. We can work out which names
 it would consult for two common policies.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -1017,12 +1117,19 @@ max_age: 604800
 </div>
 </div>
 
+<div class="text-pair">
+
 In `enforce` mode a supporting sender applying this policy must
 negotiate TLS and validate the MX certificate against a trusted
 certification authority and the MX hostname. If those checks fail,
-it must withhold delivery. In `testing` mode a policy failure can
-still allow delivery. The `none` mode withdraws enforcement. Today’s
-file cannot tell me which policy a sender had cached yesterday.
+it must withhold delivery.
+
+In `testing` mode a policy failure can still allow delivery. The
+`none` mode withdraws enforcement. Today’s file cannot tell me
+which policy a sender had cached yesterday.
+
+</div>
+
 
 <div class="pair">
 <div class="explain">
@@ -1135,7 +1242,7 @@ time. A timeout, a refusal or a service error leaves the question open.
 
 ## Would I send the list?
 
-<div class="worksheet" id="exercise-7" tabindex="-1">
+<div class="worksheet" data-span="full" id="exercise-7" tabindex="-1">
 <p class="exercise-title"><span class="figure-label">Exercise</span>
 7 · Write a finding</p>
 
@@ -1185,12 +1292,16 @@ the decision. Every DNS record could stay exactly as it was.
 
 </div>
 
+<div class="text-pair">
+
 I would keep the reservation and leave the reply unsent.
 
 A booking error, a compromised account and a perfectly ordinary
 contract with a supplier are all consistent with our results. If
 the observatory disowns the request, I would report it with the
 original message through the designated reporting channel.
+
+</div>
 
 ## Sources and tools
 

@@ -10,63 +10,73 @@ const reply = acknowledgementTrace('A')[3];
 ---
 <Panel id="release-review" number={18} kind="exercise"
   title="Would you authorise release to vehicles?"
-  hint="Choose the decision you could defend. Which piece of evidence carries the most weight?">
-  <dl class="record">
-    <div>
-      <dt>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10" cy="10" r="7.5"/>
-          <path d="m15.5 15.5 6 6M6 10h2l2-3 2 6 2-3"/>
-        </svg>
-        Tested
-      </dt>
-      <dd>In a single run of T1 the reply to A left {reply.guarded}.</dd>
+  hint="Choose the decision you could defend. Which piece of evidence
+    carries the most weight?">
+  <div class="experiment-grid">
+    <dl class="record">
+      <div>
+        <dt>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.5"/>
+            <path d="m15.5 15.5 6 6M6 10h2l2-3 2 6 2-3"/>
+          </svg>
+          Tested
+        </dt>
+        <dd>In a single run of T1 the reply to A left {reply.guarded}.
+          The controller stayed in the same session throughout the test.</dd>
+      </div>
+      <div>
+        <dt>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 20h20M2 20V4m4 12 4-7 4 4 5-8"/>
+            <path d="M14 5h5v5"/>
+          </svg>
+          Modelled
+        </dt>
+        <dd>With the immediate ceiling, H finishes at {ceiling.finish} ms.
+          That leaves {ceiling.margin} ms before its deadline
+          at {jobs.H.deadline} ms.</dd>
+      </div>
+      <div>
+        <dt>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2 23 21H1Z"/>
+            <path d="M12 9v5m0 3v.1"/>
+          </svg>
+          Missing
+        </dt>
+        <dd>No independent test on the target shows what happens when a late
+          reply survives a restart that reuses the identifier.</dd>
+      </div>
+    </dl>
+    <div class="case-actions">
+      <div class="q-controls" data-live role="group"
+        aria-label="Release decision" hidden>
+        {decisions.map(({ action }) =>
+          <button type="button" aria-pressed="false">{action}</button>
+        )}
+      </div>
+      <div class="q-result" data-live role="status" aria-atomic="true" hidden>
+        <strong>Decision pending</strong>
+        <span>Check which assumptions the test actually exercised.</span>
+      </div>
+      <div class="q-fallback">
+        <strong>Which decision could you defend?</strong>
+        <ol>
+          {decisions.map(({ action }) => <li>{action}</li>)}
+        </ol>
+      </div>
     </div>
-    <div>
-      <dt>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M2 20h20M2 20V4m4 12 4-7 4 4 5-8"/>
-          <path d="M14 5h5v5"/>
-        </svg>
-        Modelled
-      </dt>
-      <dd>With the immediate ceiling, H finishes at {ceiling.finish} ms.
-        Its deadline is at {jobs.H.deadline} ms.</dd>
-    </div>
-    <div>
-      <dt>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 2 23 21H1Z"/>
-          <path d="M12 9v5m0 3v.1"/>
-        </svg>
-        Missing
-      </dt>
-      <dd>No independent test on the target shows what happens when a late
-        reply survives a restart that reuses the identifier.</dd>
-    </div>
-  </dl>
-  <div class="q-controls" data-live role="group" aria-label="Release decision"
-    hidden>
-    {decisions.map(({ action }) =>
-      <button type="button" aria-pressed="false">{action}</button>
-    )}
   </div>
-  <div class="q-result" data-live role="status" aria-atomic="true" hidden>
-    <strong>Decision pending</strong>
-    <span>Check which assumptions the test actually exercised.</span>
-  </div>
-  <div class="q-fallback">
-    <strong>Which decision could you defend?</strong>
-    <ol>
-      {decisions.map(({ action }) => <li>{action}</li>)}
-    </ol>
-    <details>
-      <summary>Worked decision</summary>
+  <details>
+    <summary>Read my release decision</summary>
+    <div class="q-fallback">
       {decisions.map(({ verdict, reason }) =>
         <p><strong>{verdict}</strong> {reason}</p>
       )}
-    </details>
-  </div>
+    </div>
+    <slot />
+  </details>
 </Panel>
 <script>
   import { decisions } from '../../logic/quality/review';
@@ -75,6 +85,7 @@ const reply = acknowledgementTrace('A')[3];
   if (panel) {
     const answers = panel.querySelectorAll<HTMLButtonElement>('button');
     const feedback = panel.querySelector<HTMLElement>('[role=status]')!;
+    const decision = panel.querySelector('details')!;
     answers.forEach((button, i) => {
       button.onclick = () => {
         answers.forEach(item => {
@@ -83,6 +94,7 @@ const reply = acknowledgementTrace('A')[3];
         const { verdict, reason } = decisions[i];
         feedback.querySelector('strong')!.textContent = verdict;
         feedback.querySelector('span')!.textContent = reason;
+        decision.open = true;
       };
     });
     panel.querySelectorAll<HTMLElement>('[data-live]').forEach(el => {
@@ -94,7 +106,7 @@ const reply = acknowledgementTrace('A')[3];
 </script>
 <style>
   .record {
-    margin: 1rem 0;
+    margin: 0;
     border-block: var(--rule);
   }
   .record div {
@@ -124,13 +136,18 @@ const reply = acknowledgementTrace('A')[3];
     stroke-linecap: round;
     fill: none;
   }
+  .q-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .q-controls button { justify-content: start; text-align: start; }
+  button[aria-pressed=true] { text-decoration: underline double; }
   .q-result strong { display: block; }
+  details { margin-block-start: .75rem; max-inline-size: 40em; }
   .q-fallback ol { margin-block: .6rem; padding-inline-start: 1.5em; }
+  details .q-fallback { margin-block-end: .6rem; }
   .q-fallback p + p { margin-block-start: .6rem; }
   @container (min-width: 28rem) {
     .record div { grid-template-columns: 9rem minmax(0, 1fr); }
-  }
-  @media print {
-    .q-fallback summary { font-weight: 900; }
   }
 </style>

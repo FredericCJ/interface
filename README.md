@@ -32,9 +32,16 @@ retains the earlier Utopia conversion under its
 
 The [Design as a Science](https://github.com/FredericCJ/DaaS) course
 informs the layout, typography and geometric covers. Each subject has a
-recognisable shape and colour. The reading column uses Lato with a 30em
-measure and 1.55 line spacing. On wide screens a diagram can sit alongside
-its introductory paragraph. On narrow screens the paragraph comes first.
+recognisable shape and colour. Screen paragraphs use Lato with a maximum
+measure of 32.8em and 1.55 line spacing. Clear **Justify paragraphs** in
+the footer to align text at the start of each line. The browser remembers
+the choice when local storage is available.
+
+On wide screens a short explanation can sit beside its evidence. A larger
+experiment can occupy both columns. Each figure has its own width limit.
+The explanation below it resumes in two columns. Narrow screens preserve
+the same reading order in one column. See the
+[MDX examples](.codex/editorial/compose-a-lesson.md) for these layouts.
 
 Inline mathematics shares the surrounding ink and baseline. Paired rules
 set off standalone equations. Live calculations keep the controls and
@@ -76,7 +83,9 @@ Run `./scripts/interface test` in Docker. The browser suite reads
 [the display profiles](spec/Displays.csv) and exercises the built site.
 
 For a visual review, check 320 CSS pixels, 200% text, keyboard navigation,
-forced colors, grayscale and color-vision simulations. Apply text spacing
+forced colours, greyscale and colour-vision simulations. Read a section
+through the next heading in both themes. Try both paragraph alignments
+with and without automatic hyphenation. Apply text spacing
 overrides together with line height 1.5, paragraph spacing 2em, letter
 spacing 0.12em and word spacing 0.16em. Automated checks alone cannot
 establish accessibility conformance.

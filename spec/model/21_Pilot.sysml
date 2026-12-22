@@ -47,16 +47,16 @@ package Pilot {
              * a prediction to make, a change to try and an explanation of the
              * outcome.
              */
-            attribute :>> sourceRefs = "U11 DAAS-M U13 U15";
+            attribute :>> sourceRefs = "U11 DAAS-M U13 U15 U16";
             require constraint {
                 doc /*
                  * Identify the reference inputs, ask one prediction and give
                  * the same first action in the text and at the experiment.
-                 * Match instructions to what the reader can do in the current
-                 * state. Give the reader a chance to inspect the relevant
-                 * evidence before revealing the answer. A reader using paper or
-                 * blocked scripts can still follow a complete worked case and
-                 * account for the result.
+                 * Match instructions to the available actions. For a
+                 * prediction, keep the outcome and any nearby answer out of
+                 * view until the reader completes the task or requests the
+                 * solution. Preserve solved demonstrations and a complete
+                 * worked path on paper or with scripts blocked.
                  */
             }
         }
@@ -210,33 +210,44 @@ package Pilot {
              * one illustrated engineering question followed by the complete
              * article index.
              */
-            attribute :>> sourceRefs = "U11 DAAS-V U13";
+            attribute :>> sourceRefs = "U11 DAAS-V U13 U16";
             require constraint {
                 doc /*
-                 * A linked cover and title have one keyboard stop. Match the
-                 * featured action to its landing position. Link the catalogue
-                 * entry to the article opening. Abstracts, subject and
-                 * publication metadata remain selectable. The catalogue
-                 * supports a saved list or grid preference.
+                 * Make the linked title and drawing one keyboard stop. Match
+                 * the featured action to its destination. Open catalogue
+                 * entries at the article start. Keep abstracts, subjects and
+                 * metadata selectable. Align the saved list and grid choices
+                 * with the catalogue heading. When a grid of multiple stories
+                 * in two or more columns would end with one entry, present the
+                 * first as a compact horizontal record. Keep source and focus
+                 * order.
                  */
             }
         }
 
         requirement <'IF-READ-02'> readingColumn : BlogRequirement {
             doc /*
-             * Running prose shall have a maximum measure of 30 computed em and
-             * default line height of 1.55.
+             * On screen, running prose shall have a maximum measure of
+             * 32.8 computed em and a default line height of 1.55. Readers
+             * shall be able to switch between justified and start-aligned
+             * paragraphs when scripts are available.
              */
-            attribute :>> sourceRefs = "U11 DAAS-L U13";
+            attribute :>> sourceRefs = "U11 DAAS-L U13 U16";
             require constraint {
                 doc /*
-                 * Maintain a single reading sequence across four responsive
-                 * modes. Stack ordinary pairs with explanation first. For a
-                 * task that begins with inspection, put the exhibit first in
-                 * the document. Keep visual and keyboard order consistent
-                 * throughout. Centre only a complete reflective section with
-                 * its heading. Keep following paragraphs on the normal prose
-                 * edge. Permit reader spacing overrides.
+                 * Start at 1.25rem on desktop and 1.0625rem on phones. Justify
+                 * all screen paragraphs by default, including introductions,
+                 * captions, hints and feedback. Align final lines to the
+                 * start. Use language-aware hyphenation. Preserve specialised
+                 * alignment for headings, controls, tables, code and
+                 * mathematics. Offer a checked Justify paragraphs option in
+                 * the footer. Hide it when scripts are blocked. Apply the
+                 * stored choice before paint and tolerate unavailable
+                 * storage. Honour text and spacing overrides.
+                 * Across all four modes keep reading, focus and source order
+                 * consistent. Put the explanation first unless the task starts
+                 * with inspection. Centre only a complete reflection with its
+                 * heading within the reading grid.
                  */
             }
         }
@@ -282,22 +293,25 @@ package Pilot {
              * Article, topic and example addresses shall remain reachable
              * after rewriting.
              */
-            attribute :>> sourceRefs = "U11 DAAS-V U13 U15";
+            attribute :>> sourceRefs = "U11 DAAS-V U13 U15 U16";
             require constraint {
                 doc /*
                  * Check canonical URLs, historical fragments, bylines, RSS
                  * dates and identifiers, discovery, correction links and
-                 * downloads against the previous edition. Give every registered
-                 * figure, including static figures, and every separately
-                 * addressed exercise a unique address and a label in Examples
-                 * with and without scripts. Search these labels and headings
-                 * alongside article metadata. Normalise queries and indexed
-                 * text consistently for case, apostrophes, word dashes and
-                 * whitespace while preserving technical distinctions. Rank
-                 * exact example matches first and link them to the fragment.
-                 * Keep broad matches at article level. End every article with a
-                 * catalogue link. Include a reason for each related article and
-                 * omit the suggestion when no distinct story fits.
+                 * downloads against the previous edition. Give every
+                 * registered figure, including static figures, and every
+                 * separately addressed exercise a unique address and short
+                 * label in a single Examples index with and without scripts.
+                 * Include visible numbers, roles and captions where present.
+                 * Search these, aliases, headings and article metadata.
+                 * Normalise case, apostrophes, word dashes and whitespace
+                 * consistently while preserving technical distinctions. Rank
+                 * exact labels first and link to their fragments. Keep broad
+                 * matches at article level. Offer a direct target under its
+                 * article for a distinctive match. Give Articles and the home
+                 * link distinct destinations. End each article with a
+                 * catalogue link. Give reasons for related stories and omit
+                 * suggestions without a distinct match.
                  */
             }
         }

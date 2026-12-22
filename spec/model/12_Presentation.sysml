@@ -55,16 +55,17 @@ package Presentation {
              * Related material shall be grouped by alignment and proximity. Distinct sections
              * shall have purposeful spacing, informative headings or visible rules.
              */
-            attribute :>> sourceRefs = "S1 U13";
+            attribute :>> sourceRefs = "S1 U13 U16";
             require constraint {
                 doc /*
-                 * A reader can associate each explanation with its subject and
-                 * distinguish adjacent sections. Give each teaching section one
-                 * anchored heading. Let its title wrap and its rule span the
-                 * body clear of the contents rail. In a centred reflection
-                 * align the heading and rule to the text block instead. Use the
-                 * same section numbers as the contents. Keep subordinate
-                 * headings local.
+                 * Keep the article title, single introduction and metadata
+                 * together in that order. Mark the introduction with a
+                 * vertical rule in the subject colour. Bound any cover
+                 * independently. Give each teaching section one anchored
+                 * heading with a rule across the body, clear of Contents. Keep
+                 * its two-digit number with the wrapping title and match it to
+                 * Contents. A complete centred reflection may align its rule
+                 * to its own measure. A shared subheading spans both partners.
                  */
             }
         }
@@ -100,17 +101,19 @@ package Presentation {
              * Labels, units, explanations and controls shall remain close to what they describe
              * or operate.
              */
-            attribute :>> sourceRefs = "S3 U13 U15";
+            attribute :>> sourceRefs = "S3 U13 U15 U16";
             require constraint {
                 doc /*
-                 * Following a comparison or operating a demonstration requires
-                 * no avoidable separation or scrolling between related items.
-                 * Keep each inference beside its evidence. For a dense
-                 * experiment use a single caption and one set of controls. When
-                 * the main display is distant, show the result at the action
-                 * and offer a direct return to the display. Check both sides of
-                 * a pair. Keep the question, relevant evidence and check in
-                 * reading order when the columns stack.
+                 * Keep each claim beside its evidence. Use short pairs of
+                 * related paragraphs when the body splits, including the
+                 * opening passage and immediately after a wide exhibit. Align
+                 * their first lines. Start the next group below both. Document
+                 * exceptions for isolated transitions, protected answers,
+                 * sources and deliberate pauses. Use one surface with a single
+                 * caption and controls for a dense experiment. If the display
+                 * is distant, show the result at the action and offer a direct
+                 * return. Preserve the order of question, evidence and check
+                 * when stacked.
                  */
             }
         }

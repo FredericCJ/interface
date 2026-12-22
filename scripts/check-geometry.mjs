@@ -18,6 +18,7 @@ export function measureGeometry() {
   const frame = Math.min(usable - 2 * gutter, (body ? 100 : 88) * rem);
   const inset = (usable - frame) / 2;
   const problems = [];
+  const warnings = [];
   function near(actual, wanted, name) {
     if (!(Math.abs(actual - wanted) <= 1)) {
       problems.push(name + ' expected ' + wanted + ', saw ' + actual);
@@ -51,27 +52,46 @@ export function measureGeometry() {
   // have any pairs, and an individual comparison may split independently.
   const mode = !hasRail ? 'ultra_narrow' : !paired ? 'narrow' :
     frame >= 100 * rem ? 'wide' : 'regular';
+  const proseSize = px(body, 'fontSize');
+  const phone = screen.width < 800 && devicePixelRatio === 1;
+  near(proseSize, rem * (phone ? 1.0625 : 1.25), 'prose size');
+  near(px(body, 'lineHeight'), 1.55 * proseSize, 'line spacing');
+  const full = paired ? available : Math.min(available, 32.8 * proseSize);
+  const column = paired ? (full - 2 * rem) / 2 : full;
+  const start = bounds.right - available;
   near(bounds.left, inset, 'frame start');
   near(bounds.width, frame, 'frame width');
-  near(text.right, bounds.right, 'body end');
-  near(text.width, available, 'body width');
+  near(text.left, start + (available - full) / 2, 'body start');
+  near(text.width, full, 'body width');
   // The rail can extend its scroll box into the gap to protect focus rings.
   const railEnd = box(rail).right + px(rail, 'marginRight');
   const railWidth = railEnd - box(rail).left + px(rail, 'marginLeft');
   if (hasRail) {
     near(railWidth, 14 * rem, 'rail');
-    near(text.left - railEnd, 2 * rem, 'rail gap');
+    near(start - railEnd, 2 * rem, 'rail gap');
   } else {
     near(railWidth, available, 'collapsed contents');
   }
-  for (const el of all('.prose > :is(p, h2, h3, ul, ol, blockquote)')) {
+
+  const title = one('.article-heading > h1');
+  const intro = one('.article-heading > h1 + .standfirst');
+  const meta = one('.article-heading > .standfirst + .article-meta');
+  const openingOrder = Boolean(title && intro && meta &&
+    all('.standfirst').length === 1 && box(title).bottom <= box(intro).top &&
+    box(intro).bottom <= box(meta).top);
+  if (!openingOrder || !px(intro, 'borderInlineStartWidth')) {
+    problems.push('Missing title, ruled standfirst or metadata in sequence');
+  } else {
+    near(box(intro).left, box(title).left, 'standfirst start');
+    near(px(intro, 'fontSize'), proseSize, 'standfirst size');
+  }
+  for (const el of all('.prose > :is(p, h2, h3, ul, ol):not([data-span])')) {
     near(box(el).left, text.left, el.tagName + ' start');
   }
   for (const el of all('.prose > .reading-only')) {
-    const width = Math.min(available, 30 * px(el, 'fontSize'));
+    const width = Math.min(column, 32.8 * proseSize);
     near(box(el).width, width, 'reading section width');
-    near(box(el).left, text.left + (paired ? (available - width) / 2 : 0),
-      'reading section start');
+    near(box(el).left, text.left + (full - width) / 2, 'reading section start');
     if (!el.firstElementChild?.matches('h2') ||
         el.querySelectorAll('h2').length !== 1 || el.querySelector('figure')) {
       problems.push('Expected a whole text-only section');
@@ -88,34 +108,50 @@ export function measureGeometry() {
     }
   }
   for (const p of all('.prose > p, .explain > p, .exhibit > p, ' +
+      '.text-pair > p, .text-pair > div > p, .standfirst, ' +
       '.reading-only p, .inspect-first > p')) {
-    if (box(p).width > 30 * px(p, 'fontSize') + 1 / 64) {
-      problems.push('Prose exceeds 30em');
+    if (box(p).width > 32.8 * px(p, 'fontSize') + 1 / 64) {
+      problems.push('Prose exceeds 32.8em');
+    }
+    const style = getComputedStyle(p);
+    if (style.textAlign !== 'justify' || style.textAlignLast !== 'start') {
+      problems.push('Expected default justification on ' +
+        p.textContent.trim().slice(0, 30));
     }
   }
-  for (const pair of all('.pair, .inspect-first')) {
-    // Astro may emit a script after a component. Only count drawn items.
-    const [lead, exhibit] = [...pair.children].filter(el =>
-      el.checkVisibility());
+
+  // Measure the reserved slot from the body and the track containing it.
+  // A capped drawing may be much smaller than the track on either side.
+  const pairSelector = '.pair, .inspect-first, .text-pair';
+  const items = pair => [...pair.children].filter(el => el.checkVisibility());
+  const trackLeft = index => index && paired ? text.right - column : text.left;
+  for (const pair of all(pairSelector)) {
+    if (!pair.checkVisibility()) continue;
+    const [lead, exhibit, extra] = items(pair);
     const inspect = pair.matches('.inspect-first');
-    if (!lead?.matches(inspect ? 'figure' : '.explain') || !exhibit ||
+    const prose = pair.matches('.text-pair');
+    if (!lead || !exhibit || extra ||
+        (!prose && !lead.matches(inspect ? 'figure, .exhibit' : '.explain')) ||
         (inspect && !exhibit.matches('.explain'))) {
       problems.push('Missing or reordered pair ' + pair.className);
       continue;
     }
     const a = box(lead), b = box(exhibit);
-    const split = paired && !pair.matches('.full');
-    const width = Math.min(30 * px(inspect ? pair : lead, 'fontSize'),
-      available * (split ? .52 : 1));
     const name = pair.className + ' ' + exhibit.className;
-    near(a.left, text.left, name + ' start');
-    if (split || !inspect) near(a.width, width, name + ' first track');
-    if (split) {
-      near(b.left - a.right, 2 * rem, name + ' gap');
+    near(box(pair).left, text.left, name + ' start');
+    near(box(pair).width, full, name + ' allocation');
+    for (const [index, el] of [lead, exhibit].entries()) {
+      // The painted frame of a figure is checked separately below.
+      if (el.hasAttribute('data-span')) continue;
+      near(box(el).left, trackLeft(index), name + ' track ' + index + ' start');
+      const width = el.matches('p') ? Math.min(column, 32.8 * proseSize)
+        : column;
+      near(box(el).width, width, name + ' track ' + index + ' width');
+    }
+    if (paired) {
       near(b.top, a.top, name + ' top');
-    } else {
-      near(b.left, a.left, name + ' stacked start');
-      if (b.top < a.bottom) problems.push(name + ' reversed stack');
+    } else if (b.top < a.bottom) {
+      problems.push(name + ' reversed stack');
     }
   }
   const tracks = {};
@@ -131,23 +167,24 @@ export function measureGeometry() {
     }
     const rect = box(grid);
     const [a, b] = children.map(box);
-    // Compare the outer experiment allocation with the body width.
-    // Only the two outside edges lose space to the shared frame.
-    const pad = px(fig, 'paddingLeft') + px(fig, 'borderLeftWidth');
-    near(box(fig).width, available, name + ' figure width');
-    near(rect.left, text.left + pad, name + ' inner start');
-    near(rect.right, text.right - pad, name + ' inner end');
+    // Internal grids respond to the frame's content box. Count the
+    // padding and border once, regardless of the space outside the frame.
+    const inset = side => px(fig, 'padding' + side) +
+      px(fig, 'border' + side + 'Width');
+    near(rect.left, box(fig).left + inset('Left'), name + ' inner start');
+    near(rect.right, box(fig).right - inset('Right'), name + ' inner end');
     near(a.left, rect.left, name + ' first area');
     if (single) {
       near(a.right, rect.right, name + ' single area');
       continue;
     }
     near(b.right, rect.right, name + ' second area');
-    if (comparison ? rect.width >= 41 * rem : paired) {
-      const width = comparison ? (rect.width - 2 * rem) / 2 :
-        Math.min(56 * rem, available - 26 * rem) - pad;
-      near(a.width, width, name + ' first width');
-      near(b.left - a.right, 2 * rem, name + ' gap');
+    if (rect.width >= (comparison ? 41 : 58) * rem) {
+      const gap = (comparison ? 2 : 1.6) * rem;
+      const side = comparison ? (rect.width - gap) / 2 : rect.width * .36;
+      near(a.width, rect.width - side - gap, name + ' first width');
+      near(b.width, side, name + ' second width');
+      near(b.left - a.right, gap, name + ' gap');
       near(b.top, a.top, name + ' top');
       tracks[name] = [a.width, b.left - a.right, b.width];
     } else {
@@ -157,32 +194,66 @@ export function measureGeometry() {
       tracks[name] = [a.width];
     }
   }
-  for (const el of all('.prose figure, .comparison, .exhibit, .prose table')) {
+  const figures = [];
+  const exhibits = '[data-span], figure, .comparison, .formula, blockquote, ' +
+    '.worksheet, table, video, iframe, embed, pre';
+  for (const el of all('.prose :is(' + exhibits + ')')) {
+    if (!el.checkVisibility()) continue;
     const rect = box(el);
-    if (!rect.width && el.matches('table')) continue;
     const parent = box(el.parentElement);
-    const cap = el.matches('.experiment, .timing') ? 84 :
-      el.matches('.quality-panel') ? 64 :
-      el.matches('.column-demo') ? 30 :
+    const id = el.id || (el.className || el.tagName) + ' ' +
+      el.textContent.trim().replace(/\s+/g, ' ').slice(0, 24);
+    if (rect.width <= 0 || rect.left < parent.left - 1 ||
+        rect.right > parent.right + 1 || el.scrollWidth > el.clientWidth) {
+      problems.push(id + ' outside containing block or overflowing');
+    }
+    // These ceilings are specified independently of component presets.
+    const ceiling = el.matches('.column-demo') ? 30 :
       el.matches('.capacity, .page-break') ? 32 :
-      el.matches('.mail-lab.challenge') ? 36 :
-      el.matches('.mail-lab') ? 45 :
-      el.matches('.chain, .floating, .listing, .comparison, table')
-        ? 56 : 42;
-    const limit = Math.min(parent.right - rect.left, cap * rem);
-    const name = el.className || el.tagName;
-    if (rect.width <= 0 || rect.width > limit + 1 ||
-        rect.left < parent.left - 1 || el.scrollWidth > el.clientWidth) {
-      problems.push(name + ' exceeds its track or ' + cap + 'rem cap');
+      el.matches('table') ? 56 : Infinity;
+    if (rect.width > ceiling * rem) {
+      problems.push(id + ' exceeds ' + ceiling + 'rem');
     }
-    if (!el.matches('table') && !el.parentElement.matches('.pair')) {
-      near(rect.left, parent.left, name + ' start');
+    // A table or diagram within an experiment has no independent outer
+    // allocation. Its enclosing figure, including the key, is the frame.
+    if (!el.hasAttribute('data-span') && el.parentElement.closest(exhibits)) {
+      continue;
     }
-    if (el.matches('.column-demo, .capacity')) {
-      near(rect.width, limit, name + ' width');
+    const pair = el.closest(pairSelector);
+    const span = el.dataset.span;
+    if (!['column', 'full'].includes(span) || (pair && span === 'full')) {
+      problems.push(id + ' invalid or missing span');
+      continue;
     }
+    const index = pair && items(pair).findIndex(child => child.contains(el));
+    const slotLeft = trackLeft(index);
+    const slotWidth = span === 'full' ? full : column;
+    const style = getComputedStyle(el);
+    function cap(key, optional = false) {
+      const raw = style.getPropertyValue('--figure-' + key).trim();
+      if (!raw && optional) return Infinity;
+      const value = parseFloat(raw);
+      if (!(value > 0) || !/^\d*\.?\d+(?:px|rem)$/.test(raw)) {
+        problems.push(id + ' missing or invalid figure ' + key + ' ' + raw);
+      }
+      return raw.endsWith('rem') ? value * rem : value;
+    }
+    const hard = cap('hard-max');
+    const limit = cap('limit', true);
+    if (Number.isFinite(limit) && limit > hard) {
+      warnings.push(id + ' --figure-limit exceeds the hard maximum of ' +
+        hard + 'px and will be clamped');
+    }
+    const effectiveMax = Math.min(cap('max'), hard, limit,
+      cap('intrinsic', true));
+    const centreError = rect.left + (rect.width - slotWidth) / 2 - slotLeft;
+    near(rect.width, Math.min(slotWidth, effectiveMax), id + ' frame width');
+    near(centreError, 0, id + ' centre error');
+    if (rect.width > hard) problems.push(id + ' exceeds hard maximum');
+    figures.push({ id, span, slotLeft, slotWidth, effectiveMax,
+      frameWidth: rect.width, centreError });
   }
-  const eligible = one('.pair:not(.full)');
+  const eligible = one('.pair');
   const lead = eligible?.querySelector('.explain') ?? one('.prose > p');
   const companion = eligible?.children[1];
   const gap = companion && (paired
@@ -190,6 +261,7 @@ export function measureGeometry() {
     : box(companion).top - box(lead).bottom);
   return {
     problems, mode, rem, usable, tracks, viewport: [innerWidth, innerHeight],
+    full, column, figures, openingOrder, proseSize, warnings,
     readingOnly: one('.reading-only')?.getBoundingClientRect().width,
     inspectFirst: one('.inspect-first')?.getBoundingClientRect().width,
     screen: [screen.width, screen.height], scale: devicePixelRatio,
@@ -293,6 +365,17 @@ async function probe(browser, base, display, routes, reserve = false) {
             reading.problems.push(...await checkEquations(page, route));
           }
         }
+        // The cover is optional. Repeat the real title group with the
+        // art removed, without changing the page used by the next theme.
+        if (route === quality && ['320', '1600'].includes(id)) {
+          const drawing = page.locator('.feature-head .drawing');
+          const art = await drawing.elementHandle();
+          await art.evaluate(el => el.remove());
+          const bare = await page.evaluate(measureGeometry);
+          reading.problems.push(...bare.problems.map(s => 'no art ' + s));
+          await art.evaluate(el =>
+            document.querySelector('.feature-head').append(el));
+        }
         results.push({ id, theme, route, ...reading });
       }
     }
@@ -313,6 +396,7 @@ export async function checkGeometry(browser, base, displays, routes,
     '14-half-150': 'narrow', '27-half-150': 'narrow',
   };
   const errors = [];
+  const warnings = new Set();
   const summary = [];
   function collect(id, readings, expected, paths) {
     for (const theme of ['light', 'dark']) {
@@ -320,6 +404,12 @@ export async function checkGeometry(browser, base, displays, routes,
       assert.deepEqual(new Set(samples.map(s => s.route)), new Set(paths), id);
       for (const sample of samples) {
         const where = [id, theme, sample.route].join(' ');
+        for (const message of sample.warnings ?? []) {
+          const warning = sample.route + ' ' + message;
+          if (warnings.has(warning)) continue;
+          console.warn('IV-VIEW', warning);
+          warnings.add(warning);
+        }
         errors.push(...sample.problems.map(msg => where + ' ' + msg));
         if (sample.route.startsWith('articles/') && sample.mode !== expected) {
           errors.push(where + ' expected ' + expected + ', saw ' + sample.mode);
@@ -332,9 +422,21 @@ export async function checkGeometry(browser, base, displays, routes,
       assert.ok(logic.tracks.experiment && logic.tracks.comparison &&
         logic.inspectFirst && history.readingOnly,
         id + ' missing composition');
-      const { problems, route, ...record } = storage;
+      const { problems, route, figures, ...record } = storage;
+      const panels = samples.find(s => s.route === quality).figures;
+      for (const [id, span, limit] of [
+        ['torque-path', 'column', 38],
+        ['deadline-test', 'full', 64],
+      ]) {
+        const panel = panels.find(item => item.id === id);
+        assert.equal(panel?.span, span, id + ' span');
+        assert.equal(panel.effectiveMax, limit * Math.min(18, storage.rem),
+          id + ' maximum');
+      }
       summary.push({ ...record, tracks: logic.tracks, opener: logic.opener,
-        openerStart: logic.openerStart });
+        openerStart: logic.openerStart,
+        figures: panels.filter(item =>
+          ['torque-path', 'deadline-test'].includes(item.id)) });
     }
   }
   for (const display of displays) {
@@ -396,15 +498,13 @@ async function checkCompositionBoundaries(browser, base, ref, collect) {
     const wide = 108 * rem + bar;
     const starts = [rail, pairs, wide];
     if (reserve) {
-      // Before and after the rail appears, 41rem plus a shared figure
-      // frame gives the comparison two tracks. 82rem of body width caps
-      // the experiment's first track. Also cross the heading, task marker
-      // and compact tool boundaries and the desktop 30em prose cap.
-      const comparison = 43 * rem + 2;
+      // Cross the compact figures' 30/32rem limits, the 32.8em prose
+      // ceiling (41rem on desktop) with and without the rail, then
+      // 32rem and 38rem in a single track of a two-column body.
+      assert.equal(Math.ceil(pairs), 1582, 'Classic scrollbar split');
       starts.push(20 * rem + bar, 24 * rem + bar, (30 * rem + bar) / .92,
-        (32 * rem + bar) / .92, (comparison + bar) / .92,
-        (comparison + 16 * rem + bar) / .92,
-        (40 / .52 + 24) * rem + bar, 106 * rem + bar);
+        (32 * rem + bar) / .92, (41 * rem + bar) / .92,
+        (57 * rem + bar) / .92, (82 * rem + bar) / .92, 102 * rem + bar);
     }
     for (const threshold of starts) {
       for (const offset of [-1, 0, 1]) {

@@ -10,12 +10,13 @@ interface Props {
   kind: 'static' | 'live' | 'trace' | 'inspection' | 'exercise';
   title: string;
   hint?: string;
+  'data-span'?: 'column' | 'full';
 }
 const { id, number, kind, title, hint } = Astro.props;
 const caption = id + '-label';
 ---
 <figure class="quality-panel" id={id} data-figure={kind}
-  aria-labelledby={caption}>
+  data-span={Astro.props['data-span']} aria-labelledby={caption}>
   <figcaption id={caption}>
     <FigureLabel /> <span class="fig-id">{String(number).padStart(2, '0')}</span>{' '}
     {title}

@@ -38,6 +38,11 @@ supporting sources. Record the applicable IDs and your evidence separately
 from the article. Keep the author's decisions distinct from suggestions,
 measurements and reader comments.
 
+Use the [MDX examples](editorial/compose-a-lesson.md) to place the
+explanation, figure and outcome in reading order. Ask the agent to check
+the rendered lesson on a phone and a wide screen, including what a reader
+can see before answering a question.
+
 ## What belongs in Git
 
 Share reusable instructions in [AGENTS.md](../AGENTS.md) or Markdown

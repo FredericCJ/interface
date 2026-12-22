@@ -19,7 +19,7 @@ keywords: [
 ---
 
 import { url as siteUrl } from '../publication';
-import { subtractionRows, tieRows } from '../logic/numbers';
+import { bitRuns, decode, subtractionRows, tieRows } from '../logic/numbers';
 import Comparison from '../components/Comparison.astro';
 import Word from '../components/numbers/Word.astro';
 import Integers from '../components/numbers/Integers.astro';
@@ -52,6 +52,8 @@ we given that bit?
 
 ## How much is one bit worth?
 
+<div class="text-pair">
+
 The prefix `0x` means the digits are hexadecimal. Each digit stands
 for four binary digits, or **bits**. The first digit, `8`, expands to
 `1000`. Each of the seven remaining zeros contributes four more zeros.
@@ -61,6 +63,8 @@ I will keep the leading `1000` and put the other 28 bits aside for a
 moment. Four bits give us a **word** small enough to list every
 possibility. There are $2^4 = 16$ of them. By *word* I mean the group
 of bits we have agreed to handle together.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -83,6 +87,8 @@ before `0000`?
 
 </div>
 
+<div class="text-pair">
+
 Work backwards from addition. One more than `1111` is `10000`. Keep
 only the four places we have room for and the result is `0000`.
 The extra 1 is the **carry out**. The pattern just before zero is
@@ -92,6 +98,10 @@ This is arithmetic **modulo sixteen**. The numbers 2, 18 and 34
 share the same four low bits, `0010`. In general, keeping $n$ bits
 picks the remainder modulo $2^n$, from 0 through $2^n - 1$.
 
+</div>
+
+<div class="text-pair">
+
 Now put back the 28 bits. The 1 in our register is in position 31.
 Its unsigned weight is $2^{31}$, or 2,147,483,648. That accounts for
 the drop to zero.
@@ -100,6 +110,8 @@ I am writing the most significant position on the left. **Byte order**
 tells us which byte goes at the lowest address when we store a word in
 memory. Once we have assembled the word, bit 0 has the same weight on
 a little-endian and a big-endian machine.
+
+</div>
 
 ## Can I give the top bit to the sign?
 
@@ -164,13 +176,17 @@ $$
 </div>
 </div>
 
-The adder has faithfully added five and eleven. I wanted two.
+<div class="text-pair">
 
+The adder has faithfully added five and eleven. I wanted two.
 A circuit for sign and magnitude can inspect both signs first. When
-they agree, add the magnitudes and keep the common sign. When they
-differ, subtract the smaller magnitude from the larger and take the
-sign of the larger. If the magnitudes tie, decide which zero to
-return.
+they agree, add the magnitudes and keep the common sign.
+
+When they differ, subtract the smaller magnitude from the larger
+and take the sign of the larger. If the magnitudes tie, decide
+which zero to return.
+
+</div>
 
 I would rather keep the adder and change the encoding. **What pattern
 can I add to three to get zero?**
@@ -242,9 +258,15 @@ $$
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 It works for any first operand. Adding thirteen gives a result exactly
 sixteen higher than subtracting three. Those results agree in all four
 places we keep.
+
+</div>
+<div>
 
 For a width of $n$ bits, I can form the negative of an unsigned
 magnitude $B$ by keeping the low $n$ bits of $2^n - B$. This gives
@@ -254,6 +276,9 @@ outside the word. We have one zero again.
 
 In eight bits I start from `00000011` and finish at `11111101`. I have
 to know the width before I start inverting.
+
+</div>
+</div>
 
 ### Reading a negative weight
 
@@ -280,6 +305,8 @@ $$
 </div>
 </div>
 
+<div class="text-pair">
+
 All the other weights stay positive. The smallest value has only the
 top bit set. The largest has every other bit set. For $n$ bits the
 range runs from $-2^{n-1}$ to $2^{n-1}-1$.
@@ -287,6 +314,8 @@ range runs from $-2^{n-1}$ to $2^{n-1}-1$.
 In our 32-bit register the top weight is now $-2^{31}$. Clearing
 the bit **increases** the value by 2,147,483,648. This is the
 reading that goes up.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -315,6 +344,8 @@ happen if I filled all four new positions with zeros instead?
 </div>
 </div>
 
+<div class="text-pair">
+
 The four leading ones contribute $-128 + 64 + 32 + 16 = -16$. The
 old top position now contributes +8. Between them they have preserved
 the original −8. Four leading zeros would leave me with +13.
@@ -323,6 +354,8 @@ There is one negative value whose positive counterpart we cannot
 store. In four bits, inverting `1000` and adding one gives `1000`
 again. The exact answer +8 exceeds the maximum +7. We have just
 encountered **signed overflow**.
+
+</div>
 
 ## How does the adder subtract?
 
@@ -425,6 +458,8 @@ out, $C_4$. In which row do they differ?
 </div>
 </div>
 
+<div class="text-pair">
+
 Only the second row has a carry into the sign position and none out.
 The stored word `1000` reads as −8. On a two’s complement adder the
 XOR of $C_3$ and $C_4$ is one when they differ, in either order.
@@ -435,17 +470,19 @@ One last test is `1000` minus `1000`. Inverting the second word gives
 `1 | 0000`. We managed to subtract −8 without ever storing +8 in
 four bits.
 
+</div>
+
 These rules describe the wires. Before relying on a wrapped result
 in a program I would also check the language rules for that operation.
 
 ## How do I store a quarter?
 
+<div class="pair">
+<div class="explain">
+
 We have one zero left to explain. It comes from a format designed
 to hold fractions. To get there I want to recover a number we
 already know, thirteen, and add a quarter.
-
-<div class="pair">
-<div class="explain">
 
 A step to the right divides the weight by two. Take two more steps
 past the units position. The new weights are one half and one quarter.
@@ -461,6 +498,8 @@ $$
 </div>
 </div>
 
+<div class="text-pair">
+
 Suppose I tell you that my readings always come in quarters. The
 six bits `110101` give the count of quarters, 53. Divide by four
 to recover 13.25. That is **fixed point**. The point takes up no
@@ -470,6 +509,8 @@ Adding two counts of quarters is easy. What if I also want to record
 a millionth, using the same six bits? Even the very first step away
 from zero is too big. I could change the scale, but I would lose the
 ability to record 13.25.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -484,6 +525,8 @@ by two. What must happen to the scale to keep the value at 13.25?
 
 </div>
 
+<div class="text-pair">
+
 After three moves the digits stand for an eighth of the original
 value. I multiply by $2^3$, or eight, to undo the change.
 
@@ -492,6 +535,8 @@ significant digits. The **exponent**, 3, sets their scale. You may
 also hear *mantissa* used for the significand. I will call the part
 stored after the point the *fraction field*. That distinction is
 worth a whole bit.
+
+</div>
 
 ## Why do 23 fraction bits give 24 bits of precision?
 
@@ -562,22 +607,52 @@ $$
 
 ### Packing minus thirteen and a quarter
 
+<div class="pair">
+<div class="explain">
+
 I want the binary32 encoding of −13.25. We did most of the work when
 we moved the point.
 
-1. The sign bit is `1`.
-2. The exponent is 3. Add 127 and write 130 in eight bits, `10000010`.
-3. Take `1.10101`, leave the first 1 to the decoder and store `10101`
-   followed by eighteen zeros.
+1. **Sign.** The number is negative, so I set bit 31 to `1`.
+2. **Exponent.** Add the bias of 127 to 3 and write 130 in eight
+   bits, `10000010`.
+3. **Fraction.** Take `1.10101`, leave the first 1 to the decoder
+   and store `10101` followed by eighteen zeros.
 
-Group all 32 bits in fours and you get `0xC1540000`. The exponent
-ends one bit into the third hexadecimal digit. That is where I would
-check my working first.
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="The three fields of −13.25 in binary32"
+  columns={[
+    ['Field', 'start'],
+    ['Bits', 'center'],
+    ['Stored digits', 'start', 'code'],
+  ]}
+  rows={decode(0xc1540000n, 32).fields.map((bits, i) => [
+    ['Sign', 'Exponent', 'Fraction'][i],
+    ['31', '30–23', '22–0'][i],
+    bitRuns(bits, [31, 30, 22][i]).map(run => run.digits).join(' '),
+  ])}
+/>
+
+</div>
+</div>
+
+<div class="text-pair">
+
+Join the three rows, then group all 32 bits in fours. I get
+`0xC1540000`. The exponent ends one bit into the third hexadecimal
+digit. That is where I would check my working first.
 
 Now change only bit 23, the low bit of the exponent field. Would
 you expect a small correction to the last decimal place?
 
+</div>
+
 <Floating />
+
+<div class="text-pair">
 
 That single change takes $E$ from 130 to 131. The significand is
 untouched. The scale doubles and the result is −26.5.
@@ -586,6 +661,8 @@ For −13.25 in binary64 the exponent field holds $3 + 1023 = 1026$.
 The word is `0xC02A800000000000`. I have gained 29 fraction positions
 and filled every one of them with a zero. Both formats hold the
 original number exactly.
+
+</div>
 
 ### Why a tenth is harder than a quarter
 
@@ -608,6 +685,9 @@ $$
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 The denominator of a tenth has a factor of five that no power of
 two will cancel.
 
@@ -616,9 +696,15 @@ in binary32 is `0x3DCCCCCD`. Its exact value is
 `0.100000001490116119384765625`. Binary64 gets closer. Its last digit
 still has a finite weight, so it too has to round.
 
+</div>
+<div>
+
 How does a debugger manage to print `0.1`? It can print the shortest
 decimal string that converts back to the same word. That test only
 asks whether a round trip preserves the bits.
+
+</div>
+</div>
 
 ## Where did negative zero come from?
 
@@ -656,12 +742,16 @@ the exponent **before** putting back the leading 1.
 
 ### Reading the sign of zero
 
+<div class="text-pair">
+
 Look again at `0x80000000`. In binary32 only the sign bit is set.
 The exponent field and the fraction are both zero. That gives us
 the second reading of **−0**.
 
 Why give zero a sign again? Suppose a tiny negative result rounds
 to zero. Its sign still tells us which side of zero we came from.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -839,6 +929,9 @@ that send the first sum down and the second up?
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 The two ties share a neighbour, 16,777,218. It loses both times.
 Its last fraction bit is `1`. The two outer neighbours end in `0`.
 
@@ -846,11 +939,17 @@ That explains why the counter sticks. Every second it attempts the
 same addition and loses the same one. Adding two in one operation
 takes a full step. Adding one twice fails twice.
 
+</div>
+<div>
+
 The precision $p$ counts the leading bit too. Both binary formats
 hold every integer from $-2^p$ through $2^p$ exactly. Larger powers
 of two remain exact within the exponent range, but gaps open between
 the integers we can store. In binary64 the corresponding counter
 reaches $2^{53}$, or 9,007,199,254,740,992.
+
+</div>
+</div>
 
 ## What has to happen before two significands can add?
 
@@ -902,6 +1001,8 @@ $$
 </div>
 </div>
 
+<div class="text-pair">
+
 Those six steps describe the work of a **floating-point unit**
 (FPU). They count logical operations. How many clock cycles they
 take depends on the implementation.
@@ -911,6 +1012,8 @@ exponent difference. A shifter aligns the significands. An adder
 combines them. When the operands have opposite signs we may have
 to subtract magnitudes and count leading zeros to locate the new
 leading 1. The problem we met in sign and magnitude is back.
+
+</div>
 
 ### Which discarded bits matter?
 
@@ -974,6 +1077,8 @@ round position is worth one half. Where did the quarter in
 </div>
 </div>
 
+<div class="text-pair">
+
 The quarter falls beyond the round position. It sets the sticky bit.
 That final 1 changes the decision from a tie to rounding up.
 
@@ -981,7 +1086,11 @@ At a tie we still need the last retained bit. If it is 1, increment
 the retained significand. A carry from the rounding step can itself
 increase the exponent.
 
+</div>
+
 ### Where does the arithmetic run?
+
+<div class="text-pair">
 
 I can do every one of these steps with integer instructions.
 [Berkeley SoftFloat][softfloat] implements floating-point arithmetic
@@ -998,9 +1107,11 @@ then look at the generated instructions.
 Single-precision addition might use an instruction while double
 precision takes a call to a routine such as GCC’s [`__adddf3`][gcc].
 
-<div class="reading-only">
+</div>
 
 ## How would you change the sign of this word?
+
+<div class="text-pair">
 
 A debugger shows `0xC1200000`. The producer says the value is
 binary32. Can you recover it and make it positive by changing
@@ -1008,6 +1119,8 @@ exactly one bit?
 
 Use the [word inspector](#word-inspector) to check the boundaries
 of the three fields. Which two fields can you leave alone?
+
+</div>
 
 <details class="solution">
   <summary>Check the sign, exponent and fraction</summary>
@@ -1024,6 +1137,8 @@ of the three fields. Which two fields can you leave alone?
   To get +10, invert all eight bits and add one.
 
 </details>
+
+<div class="text-pair">
 
 My first question about a register dump is therefore *what wrote
 this word?* Clearing bit 31 of `0x80000000` subtracts $2^{31}$ from

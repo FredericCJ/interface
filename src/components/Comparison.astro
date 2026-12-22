@@ -10,10 +10,13 @@ interface Props {
   caption?: string;
   columns: Column[];
   rows: string[][];
+  compact?: boolean;
+  'data-span'?: 'column' | 'full';
 }
-const { columns, rows, caption } = Astro.props;
+const { columns, rows, caption, compact } = Astro.props;
 ---
-<div class="comparison">
+<div class="comparison" data-span={Astro.props['data-span']}
+  data-compact={compact || undefined}>
   <table>
     {caption && <caption>{caption}</caption>}
     <thead>
@@ -63,6 +66,9 @@ const { columns, rows, caption } = Astro.props;
   thead th {
     color: var(--secondary);
     vertical-align: bottom;
+    /* Reserve the width of the longest word in a heading before the
+       table divides the remaining space between prose-heavy columns. */
+    overflow-wrap: break-word;
     border-block-end: 2px solid var(--ink);
   }
   tbody th, td {
@@ -93,6 +99,12 @@ const { columns, rows, caption } = Astro.props;
     dt { color: var(--secondary); }
     dd { margin: 0; text-align: end; }
     :is(dt, dd):first-of-type { font-weight: 700; color: var(--subject); }
+  }
+  /* Keep two short sequences side by side on a phone. At large text
+     sizes the labelled records still group both observations per step. */
+  @container (16rem <= width < 28rem) {
+    .comparison[data-compact] table { display: table; }
+    .comparison[data-compact] .records { display: none; }
   }
   @container (width < 16rem) {
     dl { grid-template-columns: 1fr; }

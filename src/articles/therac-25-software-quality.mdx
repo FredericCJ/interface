@@ -19,6 +19,7 @@ keywords: [
 ---
 
 import Comparison from '../components/Comparison.astro';
+import { schedule } from '../logic/quality/shared';
 import Chronology from '../components/quality/Chronology.astro';
 import Accelerator from '../components/quality/Accelerator.astro';
 import Modes from '../components/quality/Modes.astro';
@@ -38,6 +39,9 @@ import Acknowledgement from '../components/quality/Acknowledgement.astro';
 import Evidence from '../components/quality/Evidence.astro';
 import Review from '../components/quality/Review.astro';
 
+<div class="text-pair">
+<div>
+
 The operator corrected the setting. The screen displayed the correct
 setting. The machine reported that it was ready. What, exactly, had
 the machine verified?
@@ -49,6 +53,9 @@ limits?
 
 I point to the right number on the screen.
 
+</div>
+<div>
+
 I hope you’d send me back to my desk. You asked which value the
 controller *used*. To answer you, I have to follow a change from
 the person who made it all the way to the equipment. By the time
@@ -56,6 +63,9 @@ the change arrives, the equipment may already be acting on the
 previous value.
 
 That distinction cost people their lives in Tyler, Texas.
+
+</div>
+</div>
 
 ## Which accidents can we explain?
 
@@ -81,6 +91,9 @@ account for both accidents by the same sequence of events?
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 At the East Texas Cancer Center in Tyler, the staff managed to
 reproduce what happened when an operator corrected a treatment
 setting. In Yakima, Washington, investigators traced the *second*
@@ -89,6 +102,9 @@ deliver radiation with a mirror in position to project a visible
 light field for alignment. A software check had failed. The hospital
 and AECL both reproduced the fault, according to [the report filed
 with the US Food and Drug Administration][h-yakima].
+
+</div>
+<div>
 
 The accounts differ on the part that injury played in the Yakima
 patient’s subsequent death. [The UN report’s Table 6][h-outcomes]
@@ -103,6 +119,9 @@ I’ll concentrate on Tyler. Here we can follow a correction at a
 keyboard through to a combination of settings that the machine
 should never have allowed.
 
+</div>
+</div>
+
 ## How can one machine deliver two treatments?
 
 A physician could prescribe electrons for a tumour near the surface
@@ -111,16 +130,28 @@ treatments started with the same kind of particle.
 
 ### Follow one electron
 
+<div class="text-pair">
+<div>
+
 An electron gun supplies electrons to an evacuated tube. Along the
 tube an electric field alternates direction at radio frequency.
 Electrons travelling through it at the right instants gain energy.
 This part of the machine is the **accelerating structure**.
 
+</div>
+<div>
+
 How many times does an electron pass through that structure on its
 way to the treatment head? Follow the electron past the far end of the
 tube. Watch which way it travels when it next encounters the accelerating field.
 
+</div>
+</div>
+
 <Accelerator />
+
+<div class="text-pair">
+<div>
 
 Twice. A magnet turns the beam back through the same structure. A
 field that accelerated the electrons on the outward journey would
@@ -129,11 +160,17 @@ way. The field keeps alternating during the turn. The length of the
 return path determines which part of the cycle the electrons
 encounter when they come back.
 
+</div>
+<div>
+
 That gave the designers a way to adjust the final energy. [The AECL
 team’s measurements][h-prototype] describe the double pass, and the
 [Chalk River archive][h-archive] shows how the design developed into
 the Therac-25. On the way back, the beam passes through a hole in the
 centre of the gun. Another magnet bends it towards the treatment head.
+
+</div>
+</div>
 
 ### What goes in the beam?
 
@@ -144,18 +181,33 @@ beam leaving the head still consist of electrons?
 
 <Modes />
 
+<div class="text-pair">
+<div>
+
 In **electron mode** a scanning magnet sweeps the beam across the
 treatment area. Think of shading in a patch with a pencil. Leave
 the point still and you keep marking the same spot.
+
+</div>
+<div>
 
 In **X-ray mode** the electrons strike a metal **target**. They slow
 down and change direction, emitting X-rays. A **flattening filter**
 absorbs more of the radiation near the centre, where the beam is more
 intense, to make the field more uniform.
 
+</div>
+</div>
+
+<div class="text-pair">
+<div>
+
 Only part of the electron beam’s energy emerges as useful X-rays.
 To get the required output the machine sends many more electrons
 per second towards the target. That’s a higher **beam current**.
+
+</div>
+<div>
 
 Both paths include an **ionisation chamber**. Radiation frees
 electrons in the gas inside it. Collecting the resulting charges
@@ -164,6 +216,9 @@ gives the machine a measure of its output.
 Compare [Leveson’s drawing of the turntable][h-head] with the
 [IAEA handbook, §§5.5.10–15][h-physics] on forming and monitoring
 the two beams.
+
+</div>
+</div>
 
 ### Three quantities worth keeping separate
 
@@ -201,6 +256,9 @@ if the target is out of the way?
 
 ## What did the operator correct?
 
+<div class="text-pair">
+<div>
+
 On 21 March 1986 the patient in Tyler was due to receive electron
 treatment. The operator had entered X-ray mode, a selection she made
 frequently. She spotted the mistake and changed the entry to electron
@@ -208,11 +266,20 @@ mode. [Leveson and Turner describe what she saw][h-lt2]. The
 parameters appeared to have been verified. The console indicated
 **beam ready**.
 
+</div>
+<div>
+
 Look for the point in this reconstruction
 where the console and the target position agree. Has the beam current
 preset caught up?
 
+</div>
+</div>
+
 <Display />
+
+<div class="text-pair">
+<div>
 
 The machine had already begun preparing for X-ray treatment.
 One part of the control program acted on the correction, leaving
@@ -223,10 +290,16 @@ delivered an intense beam of electrons directly to the patient.
 investigation and an interview with AECL’s quality assurance chief,
 describes this mismatch in both Texas accidents.
 
+</div>
+<div>
+
 Pick either setting in isolation. A high beam current belonged to
 one legitimate treatment. A clear path for electrons belonged to
 another. Both could pass a test that merely asked whether each was
 a value the machine supported. **The combination was dangerous.**
+
+</div>
+</div>
 
 ### What did the instruments say?
 
@@ -264,8 +337,11 @@ She continued. The machine stopped again with the same message.
 
 ### The experiment the clinic could repeat
 
+<div class="pair">
+<div class="explain">
+
 AECL engineers spent a day testing the machine after the March
-accident and couldn’t reproduce the fault. On 11 April the same
+accident and [couldn’t reproduce the fault][h-lt2]. On 11 April the same
 operator corrected the mode for another patient. Again the machine
 reported readiness. Again `Malfunction 54` followed.
 
@@ -274,16 +350,41 @@ out of service. He and the operator reconstructed her actions.
 **The time taken to make the correction mattered.** Her familiarity
 with the console helped uncover a fault that had eluded the engineers.
 
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="What made the fault reproducible?"
+  columns={[['Test', 'start'], ['Observation', 'start']]}
+  rows={[
+    ['AECL, March', 'No Malfunction 54 in a day of tests'],
+    ['Clinic, April', 'Hager practised the rapid edit until he could repeat the fault'],
+    ['AECL, April', 'Once told how quickly to edit, the engineers reproduced a similar fault'],
+  ]}
+/>
+
+</div>
+</div>
+
+<div class="text-pair">
+<div>
+
 Hager encountered a problem you may recognise. Once a sensor
 saturates, increasing the input can produce almost no increase in
 the reading. Can you still infer the input? His own ionisation
 chamber saturated during a test. Extending the measurement range
 gave him a much larger reading.
 
+</div>
+<div>
+
 That test couldn’t recover either patient’s absorbed dose.
 The [April report to the FDA][h-tyler] records the total dose as
 unknown. It refers to photon mode. A mode label alone cannot
 establish which particles reached the patient.
+
+</div>
+</div>
 
 ## What should have stopped the beam?
 
@@ -307,6 +408,9 @@ Which check could contradict the screen?
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 I need evidence of both the turntable position and the corresponding
 beam settings. Reading the operator’s request twice tells me neither.
 A monitor that interrupts excessive output can limit the consequences,
@@ -319,6 +423,9 @@ from coming on. On the Therac-25, AECL gave software more
 responsibility for protection and [left residual programming errors
 out of its 1983 safety analysis][h-lt1].
 
+</div>
+<div>
+
 That’s the engineering decision I consider reckless. If I transfer
 a protective function to software, I owe you an account of what
 happens when that software is wrong. Can I cite a record of safe
@@ -330,6 +437,9 @@ the changes would interact with existing checks and requested a
 documented test plan. I’d start with one question. How could one
 part of the program learn of the edit while another carried on
 using the old setting?
+
+</div>
+</div>
 
 [h-un]: https://www.unscear.org/unscear/uploads/documents/publications/UNSCEAR_2008_Annex-C-CORR.pdf#page=23
 [h-outcomes]: https://www.unscear.org/unscear/uploads/documents/publications/UNSCEAR_2008_Annex-C-CORR.pdf#page=43
@@ -347,9 +457,15 @@ using the old setting?
 
 ## Which request did I check?
 
+<div class="text-pair">
+<div>
+
 Suppose I give you a calibration list. While you check it, I
 change a value in the original. You sign your copy. Which list
 can I honestly say you reviewed?
+
+</div>
+<div>
 
 I doubt you’d let me transfer your signature to the new list.
 Replace the signature with a green lamp marked *Ready* and that
@@ -358,17 +474,29 @@ transfer becomes surprisingly easy to miss.
 I’ll build a tiny controller on this page that makes just that
 mistake. It’ll teach us the terms we need back at the Therac-25.
 
+</div>
+</div>
+
 ### A name, a place and a value
+
+<div class="text-pair">
+<div>
 
 Think of a calibration table. I can give you directions to a row
 or I can tell you the number I read there. Only the directions
 let you see subsequent changes for yourself.
+
+</div>
+<div>
 
 A **variable** gives me a name for stored information. In
 [C terminology][ii-object] the region of storage holding a value
 is an *object*. I’ll draw a box for each variable. Reading takes
 its current value. Writing replaces it. I’m leaving the compiler
 free to decide how to store it on a real processor.
+
+</div>
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -396,6 +524,9 @@ boxes containing A do you expect to change when Edit writes B?
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 Only `request` changes from A to B. Check still has A. When it
 reads the request again, the copy catches up.
 
@@ -405,24 +536,41 @@ between samples is another task’s decision. Check is entitled to
 finish its calculation on the sample it took. We still need a rule
 for using the result.
 
+</div>
+<div>
+
 I would write one down even for this tiny controller. **Whenever
 ready is Yes, the revision that passed the check must be the
 current request.** A condition I require to hold throughout the
 operation of a system is called an *invariant*. Notice how much
 more information I needed to state it than fits in the lamp.
 
+</div>
+</div>
+
 ## How do two tasks run on one processor?
+
+<div class="text-pair">
+<div>
 
 Suppose one core runs just one task at a time. Is it safe for
 both tasks to use the same variables?
 
 I’ll give you an even stronger guarantee. Each operation finishes
 before the next begins. Edit replaces the request and clears the
-flag in one indivisible operation. Check gets two operations.
-First it takes its copy. Then it validates that copy and sets
+flag in one indivisible operation.
+
+</div>
+<div>
+
+Check gets two operations. First it takes its copy.
+Then it validates that copy and sets
 the flag. Every read returns a complete value.
 
 What can run **between** Check’s two operations?
+
+</div>
+</div>
 
 ### Who gets the processor next?
 
@@ -445,9 +593,9 @@ this scheduling policy and [one implementation][ii-context]
 for the register handling. Change the priorities or policy
 and you could change our trace.
 
-Start with A requested and the lamp off. Stop after Edit has
-written B. When Check gets the processor back, which revision
-will it use to turn the lamp on?
+We started with A requested and the lamp off. I’ve stopped the
+trace just after Edit wrote B. When Check gets the processor back,
+which revision will it use to turn the lamp on?
 
 </div>
 <div class="exhibit">
@@ -456,6 +604,12 @@ will it use to turn the lamp on?
 
 </div>
 </div>
+
+<div class="text-pair">
+<div>
+
+<details>
+<summary>Check which revision gets approved</summary>
 
 Check resumes with A. It picks up *after* the read. The system
 could restore every register perfectly and we would still get
@@ -466,13 +620,24 @@ flag. Check took a copy, validated it and set the flag. Both
 could pass their tests. Now read across the two tasks. Check
 set the flag **after** Edit cleared it.
 
+</details>
+
+</div>
+<div>
+
 The tasks are **concurrent** because one can make progress while
 the other has started and has yet to finish. The order obtained
 by fitting operations from one task between operations from the
-other is an **interleaving**. We managed to break the invariant
-without ever running the tasks in parallel.
+other is an **interleaving**. On this processor the tasks never
+run in parallel. Is that enough to preserve the invariant?
+
+</div>
+</div>
 
 ## Where did the Therac-25 lose the edit?
+
+<div class="text-pair">
+<div>
 
 Back to the Therac-25. I’ll use A for the initial X-ray selection
 and B for the correction to electrons. Those letters are mine.
@@ -480,11 +645,19 @@ So were Edit and Check.
 
 The machine ran [assembly code on a PDP-11/23][ii-executive]
 under a purpose-built real-time executive that provided the
-scheduling services we’ve just used. [Leveson and Turner][ii-tyler]
+scheduling services we’ve just used.
+
+</div>
+<div>
+
+[Leveson and Turner][ii-tyler]
 reconstructed the Tyler sequence from the manufacturer’s account
 to the US Food and Drug Administration. They identify gaps in that
 account. I can follow the dependencies. I can’t put an exact
 timestamp on each instruction.
+
+</div>
+</div>
 
 ### One value, two uses
 
@@ -514,14 +687,24 @@ electronics received?
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 Only if you know **when the table was filled**. Once the `Datent`
 routine had copied A’s settings, changing the index left that
 copy untouched. Replacing it took another lookup and transfer.
+
+</div>
+<div>
+
 Meanwhile the `Hand` task could use B to determine which equipment
 on the turntable lay in the beam path.
 
 The team had anticipated edits during setup. How could the
 code looking for a correction miss one?
+
+</div>
+</div>
 
 ### How long does a flag tell the truth?
 
@@ -564,6 +747,9 @@ to finish before each edit misses that interaction.
 
 ### What did “complete” mean?
 
+<div class="text-pair">
+<div>
+
 A treatment monitor called `Treat` used a variable named `Tphase`
 to choose the next routine to run. During phase 1 it ran `Datent`.
 When `Magnet` returned, [the next check][ii-sequence] let `Datent`
@@ -572,6 +758,9 @@ it received no indication of the edit. It went on to test a shared
 flag. If data entry was complete, it advanced to phase 3,
 the setup test. Otherwise it left the phase alone, giving
 `Datent` another turn.
+
+</div>
+<div>
 
 [The investigators describe a second difficulty][ii-completion].
 The flag could tell the program that the cursor *had reached* the
@@ -583,7 +772,13 @@ complete. A quick correction could even be over by the time
 Follow the settings one task at a time. When `Hand` uses B, which
 setting still belongs to A?
 
+</div>
+</div>
+
 <Tyler />
+
+<div class="text-pair">
+<div>
 
 The settings that determined the beam current could still be
 those selected for X-ray production. The turntable could already
@@ -593,6 +788,9 @@ combination of high current and an absent conversion target.
 The mismatch survives even in a reconstruction in which **every
 read of the two-byte value returns one complete revision**.
 
+</div>
+<div>
+
 Moving the clearing of the first flag to the end of `Magnet` and
 tracking whether the cursor was away from the command line
 addressed specific defects. I would still ask what evidence the
@@ -601,14 +799,26 @@ the physical configuration and the selected operating parameters
 agreed with the same current prescription. A cursor position
 cannot supply that evidence.
 
+</div>
+</div>
+
 ## What makes this a race?
+
+<div class="text-pair">
+<div>
 
 Let’s try every place Edit could run in our small model. Keep
 the inputs and code fixed. Every operation succeeds.
 
+</div>
+<div>
+
 Start with **After**, where Check finishes first. Predict what
 happens to the lamp if you move Edit one place earlier. Compare
 **Between** with **Before**.
+
+</div>
+</div>
 
 <Race />
 
@@ -643,6 +853,9 @@ us nothing about their probabilities in service.
 
 ### Could a tool find it?
 
+<div class="text-pair">
+<div>
+
 [Netzer and Miller][ii-races] discuss several meanings of
 *race*. A **data race** has a precise meaning in the
 [C11 committee draft, §5.1.2.4][ii-c11].
@@ -651,6 +864,9 @@ A *thread* is a sequence of execution in that model. Two
 accesses conflict if they concern the same memory location and
 at least one modifies it. An *atomic* access is indivisible with
 respect to other atomic accesses to that object.
+
+</div>
+<div>
 
 C’s *happens before* relation lets me establish an order from
 sequencing within a thread and specified synchronisation between
@@ -663,16 +879,55 @@ behaviour**. C makes no promise about the result. Even choosing
 the worst possible order of the source lines would give me a
 guarantee I don’t have.
 
-I could reproduce the broken lamp with properly synchronised
-accesses. A tool looking only for C data races could give me a
-clean report. It has no reason to know which revision the lamp
-should cover.
+</div>
+</div>
+
+<div class="pair">
+<div class="explain">
+
+Suppose I synchronise Check and Edit so that each operation in
+**Between** happens before the next. Is there a C data race?
+No. A tool looking only for C data races could give me a clean report.
+
+Now ask a different question. When the lamp comes on, **is the
+approved revision still current?** Compare the request with Check’s
+copy after approval. I’d have to tell the tool about that invariant
+for it to check the lamp.
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  caption="Three individually protected operations"
+  columns={[
+    ['Operation', 'start'], ['Request', 'center'],
+    ['Check’s copy', 'center'], ['Ready', 'center'],
+  ]}
+  rows={schedule('Between').events.map(({ action, state }) => [
+    action === 'read' ? 'Read ' + state.copy :
+      action === 'write' ? 'Store ' + state.request : 'Approve ' + state.copy,
+    state.request, state.copy, state.ready ? 'Yes' : 'No',
+  ])}
+/>
+
+</div>
+</div>
+
+<div class="text-pair">
+<div>
 
 There is a useful experiment we *can* do. Make every access to
 shared variables in a controller atomic and impose a single order
 on those operations that respects each thread’s own sequence.
+
+</div>
+<div>
+
 Could my torque controller then command a torque that
 neither of the two requests, taken as a whole, would permit?
+
+</div>
+</div>
 
 [ii-object]: https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=24
 [ii-osek]: https://chenweixiang.github.io/docs/Operating_System_Specification.pdf#page=20
@@ -721,6 +976,9 @@ int clip(Command c)
 </div>
 </div>
 
+<div class="pair">
+<div class="explain">
+
 I have two commands, A and B. Take A first. I ask for +80 N·m but
 allow only 20 N·m in magnitude. The first test succeeds and I get
 +20 N·m.
@@ -728,18 +986,32 @@ allow only 20 N·m in magnitude. The first test succeeds and I get
 In B the allowance rises to 80 N·m and I ask for −10 N·m. Both
 tests now fail. The last line returns −10 N·m.
 
-On the characteristic, follow the request along the horizontal
-axis. Which command puts the operating point on a flat portion
-of the curve?
+On each characteristic the dot marks the operating point. Follow
+the request along the horizontal axis and read the output on the
+vertical axis. Which command puts the point on a flat portion of
+the curve?
+
+</div>
 
 <TorquePath />
+
+</div>
+
+<div class="text-pair">
+<div>
 
 A is on the upper plateau. B is on the slope. Only A asks for
 +80 N·m. Only B allows it. Could you write a unit test that made
 `clip` return +80 when I passed it either of these two commands?
 
+</div>
+<div>
+
 I couldn’t. Yet I can get that result by changing how the program
 **acquires its inputs**.
+
+</div>
+</div>
 
 ### One value at a time
 
@@ -789,21 +1061,30 @@ int main(void)
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 Cover the two intervening stores. The highlighted lines now read A.
 Predict the output if the writer runs to completion between them.
-In the experiment, `R` means one read and `W` one write.
+I’ll write `R` for one read and `W` for one write.
+
+</div>
+<div>
+
 Compare `RRWW` with `RWWR`. In the second sequence the writer
-runs between the two reads. At which step does the reader have a complete pair?
+runs between the two reads. At which step does the reader have a
+complete pair? Now try `WRRW`. Would a test of the output alone
+catch an error?
+
+</div>
+</div>
 
 <Snapshot />
 
-Only the fourth step completes the copy. By then `request` holds
-−10. The reader kept the +80 it saw at step one. It takes the new
-limit of 80 and hands `clip` the pair `(+80, 80)`. The program prints
-**+80 N·m**. Check the two strict inequalities again. The result
-comes from the last line.
-
 ### What an ordering guarantee buys me
+
+<div class="text-pair">
+<div>
 
 Choose two of the four places for the reads. The writes take the
 other two. That gives six orders, preserving each participant’s
@@ -813,12 +1094,18 @@ threads agree on. Each load sees the last store to its object in
 that order, or the initial value if no store has occurred. See
 the [C11 committee draft, §§7.17.1–3][q3-order].
 
+</div>
+<div>
+
 Even this strong ordering permits a writer between my reads.
 There’s no C data race here. There is a race over which version
 of the command the reader acts on.
 
-<div class="pair">
-<div class="explain">
+</div>
+</div>
+
+<div class="text-pair">
+<div>
 
 My stores have *release* semantics and my loads have *acquire*
 semantics. When the reader sees B’s limit, [C orders][q3-sync]
@@ -826,41 +1113,29 @@ the writer’s earlier store of B’s request before work the reader
 does **after** that load. The reader already took its copy of
 the request. Learning that B has arrived cannot change it.
 
-Now try `WRRW`. Can a test of the result alone spot the error?
-
 </div>
-<div class="exhibit">
-
-<Comparison
-  caption="The two mixed copies, in N·m"
-  columns={[
-    ['Order', 'start', 'code'], ['Request', 'end'],
-    ['Limit', 'end'], ['Result', 'end'],
-  ]}
-  rows={[
-    ['RWWR', 'A · +80', 'B · 80', '+80'],
-    ['WRRW', 'B · −10', 'A · 20', '−10'],
-  ]}
-/>
-
-</div>
-</div>
-
-B’s request and A’s limit give **−10 N·m**, exactly what I
-expected from B. The bad copy passes. I need to test the inputs
-as well as the output.
+<div>
 
 A scheduler can rule out some orders. On one preemptive core,
 suppose the writer has higher priority, runs once and never blocks.
 Its stores stay together. Only `RRWW`, `RWWR` and `WWRR` remain.
 Counting mixed pairs tells us nothing about the odds of an incident.
 
+</div>
+</div>
+
 ### Would volatile help?
+
+<div class="text-pair">
+<div>
 
 You may have used `volatile` to read a peripheral register.
 It tells the compiler that accesses matter even if their purpose
 is invisible in the surrounding code. [GCC’s documentation][q3-volatile]
 explains why that doesn’t order ordinary memory accesses around them.
+
+</div>
+<div>
 
 Every access in our example already happened. Replacing the atomics
 with `volatile int` would lose atomicity. Conflicting accesses in
@@ -868,7 +1143,13 @@ different threads without the necessary synchronisation would have
 [undefined behaviour][q3-race]. We couldn’t even count on the
 result matching one of our six orders.
 
+</div>
+</div>
+
 ## Where does the lock belong?
+
+<div class="text-pair">
+<div>
 
 Imagine putting a key on the bench next to the shared command. There
 is only one key. Each participant must pick it up before touching the
@@ -880,6 +1161,9 @@ trying to lock it must wait for the lock to become available.
 The owner releases it by unlocking it. The operations between acquiring
 and releasing the lock make up a **critical section**.
 
+</div>
+<div>
+
 I could take the key, read the request, return the key and then take
 it again to read the limit. Have I improved matters? The writer can
 still pick it up between my two visits. It can even replace the entire
@@ -889,12 +1173,26 @@ Try the same interruption with the reader keeping the key for the
 whole copy. When the writer asks for
 the mutex, which value of the limit can the reader still obtain?
 
+</div>
+</div>
+
 <Mutex />
 
+<div class="text-pair">
+<div>
+
 The writer must wait. The reader copies 20 and lets go of the mutex.
-The writer can now replace both values. The reader can take as long as
+The writer can now replace both values.
+
+</div>
+<div>
+
+The reader can take as long as
 it needs to calculate +20 from its private copy without delaying that
 replacement. Whether A is still timely enough to use is another question.
+
+</div>
+</div>
 
 ### A shared agreement between reader and writer
 
@@ -948,11 +1246,17 @@ Command snapshot(void)
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 Suppose I add a diagnostic task that reads `pending` directly for the
 benefit of a service technician. The mutex has no way of detecting this
 new reader. I must review every access, including the diagnostic path.
 Keeping the object private to a small module with a single way in and
 out makes that review considerably easier.
+
+</div>
+<div>
 
 A second lock introduces another possibility. One task holds the
 command lock and waits for the log lock. The logger holds the log
@@ -963,7 +1267,13 @@ Where nesting is unavoidable, I need an acquisition order that every
 participant follows and a review of what the called functions can
 acquire.
 
+</div>
+</div>
+
 ## Can a correct calculation arrive too late?
+
+<div class="text-pair">
+<div>
 
 Let’s give the reader a deadline. I now make it the **high-priority**
 task, H. The publisher is L, the lowest-priority task. I’ve reversed
@@ -974,6 +1284,9 @@ On one core, the highest-priority ready task runs. A task waiting for
 an occupied mutex is blocked and cannot run. A release makes a new
 job eligible for execution. I use three jobs, each released once,
 and neglect the time taken by the scheduler and the locking calls.
+
+</div>
+<div>
 
 - L starts at 0 ms with the lock and needs 3 ms of processor time
   before releasing it.
@@ -987,9 +1300,15 @@ an operating system resource with an immediate priority ceiling.
 At 2 ms M becomes ready. Which task gets the processor in each
 of the three schedules?
 
-<Deadline />
+</div>
+</div>
+
+<Deadline data-span="full" />
 
 ### The task that never touches the command
+
+<div class="text-pair">
+<div>
 
 With an ordinary blocking mutex and no priority adjustment, L has
 done 1 ms of work when H arrives. H preempts L, tries the lock and
@@ -997,13 +1316,21 @@ blocks. L gets another millisecond. At 2 ms, L has just 1 ms left.
 M outranks L and runs until 6 ms.
 
 H’s deadline has arrived. L gets its last millisecond, unlocks at
-7 ms and H finishes at 9 ms. H took 2 ms of processor time and
+7 ms and H finishes at 9 ms.
+
+</div>
+<div>
+
+H took 2 ms of processor time and
 **8 ms of elapsed time** from release to completion. It missed
 its deadline by 3 ms.
 
 I can cause this failure just by keeping L from finishing.
 M has delayed H despite having lower priority than H and sharing
 no data with it. This is **priority inversion**.
+
+</div>
+</div>
 
 ### Same finish time, different sequence
 
@@ -1040,10 +1367,16 @@ it has no higher priority than L. Can H even try to take the lock?
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 Under the ceiling H first tries after L releases at 3 ms.
 Both adjustments let H finish at 5 ms, a millisecond early.
 Identical processor traces conceal **when L’s priority changed**
 and whether H tried to take an occupied lock.
+
+</div>
+<div>
 
 Now look at M. Its completion moved from 6 ms to 9 ms. If its
 own deadline were 8 ms, what would I have fixed? Before accepting
@@ -1052,7 +1385,13 @@ from interrupts, the longest time a resource can be held and the
 cost of changing tasks. This one schedule gives me a test case.
 It cannot establish the worst case.
 
+</div>
+</div>
+
 ## What did AUTOSAR protect?
+
+<div class="text-pair">
+<div>
 
 Suppose I now open the configuration of an electronic control unit
 (ECU) built with AUTOSAR Classic. I’ll use release R24-11. Where
@@ -1061,7 +1400,12 @@ would I look for the lock?
 I start with an application software component. It contains two
 **runnables**, pieces of code the AUTOSAR runtime environment (RTE)
 can invoke. The **task** is what the real-time operating system
-(RTOS) schedules. Several runnables can execute in one task. Here I
+(RTOS) schedules. Several runnables can execute in one task.
+
+</div>
+<div>
+
+Here I
 put `SaveDemand` in L and `UseDemand` in H, on the same core.
 The RTOS can switch tasks between two instructions. The shared
 command survives the switch, just as `request` did when Edit
@@ -1071,6 +1415,9 @@ The component receives commands through a port called `DemandIn`.
 I give it a single data element, `Pair`, containing both fields.
 Follow B from the port to the calculation. Which copies can
 another task change?
+
+</div>
+</div>
 
 <Runnable />
 
@@ -1122,17 +1469,26 @@ void UseDemand(void)
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 `SaveDemand` obtains its input before entering the area. It replaces
 `pending` inside it. `UseDemand` copies `pending` out under the
 same protection and then passes the limited result to a fictional
 evaluation function. Neither the input read nor the calculation
 extends the critical section.
 
+</div>
+<div>
+
 I’d check the [generated read interface][q3-iread] for its return
 type, initial value and the separate means of checking status.
 Getting a value tells me very little about whether a new command
 has arrived. I’d also check that **both** runnables are configured
 to [enter the same area][q3-enter].
+
+</div>
+</div>
 
 ### From the area to the processor
 
@@ -1163,6 +1519,9 @@ that H cannot interrupt the copy?
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 The [OS specification, §7.9.21][q3-core], restricts this resource
 mechanism to one core. Across cores I’d examine a configured
 spinlock and account for the time the processor can spend actively
@@ -1172,7 +1531,12 @@ elsewhere.
 Now suppose a sensor interrupt can update the same record. An
 **interrupt service routine** (ISR) can interrupt a task that already
 holds a lock. If the ISR waits for the interrupted task to release
-it, how does that task get to run? I need to establish which interrupts
+it, how does that task get to run?
+
+</div>
+<div>
+
+I need to establish which interrupts
 can reach the data. A [category 1 ISR][q3-services] cannot call `GetResource`.
 With a category 2 ISR I’d check the [resource configuration for
 interrupts][q3-interrupt] and the resulting interrupt latency.
@@ -1182,9 +1546,15 @@ A category 2 ISR can also activate a task to do the work.
 on execution time, locking time and arrival frequency. It doesn’t
 monitor H’s deadline directly. I’d still ask for the timing analysis.
 
+</div>
+</div>
+
 ### Could I dispense with the mutex?
 
 <Choices />
+
+<div class="text-pair">
+<div>
 
 With C atomics I could publish an entire `_Atomic(Command)` and
 load the whole record in one operation. Would that meet the deadline?
@@ -1194,6 +1564,9 @@ for some atomic operations. With a [lock-free algorithm][q3-progress],
 even if one participant stops mid-operation the others can still
 make progress. A particular participant may have to retry while
 others succeed. What bounds the time H can spend on its own call?
+
+</div>
+<div>
 
 I could make one task the sole owner of the command and send it
 complete records. What does the owner do if an update is lost? An
@@ -1207,7 +1580,13 @@ reader. Then I must know when the reader has finished with the old
 buffer. Imagine the writer getting two updates ahead. Which buffer
 is it about to overwrite?
 
+</div>
+</div>
+
 ## Which command did the actuator acknowledge?
+
+<div class="text-pair">
+<div>
 
 Give the controller a coherent, timely copy. It sends A, +20 N·m,
 then B, −10 N·m. Suppose the actuator replies after accepting each
@@ -1215,15 +1594,27 @@ command and the reply for A is delayed. I’ve added an identifier
 to each outgoing message. Neither of the integers I copied earlier
 identifies the command.
 
+</div>
+<div>
+
 The first reply arrives after I’ve sent B. What has the actuator
 accepted?
 
+</div>
+</div>
+
 <Acknowledgement />
+
+<div class="text-pair">
+<div>
 
 The first receiver cleared a `ready` bit when it sent B. The
 delayed reply for A sets the bit. The controller now credits B
 with an acceptance it has yet to hear about. I can put a mutex around
 every access to that bit and still get exactly this sequence.
+
+</div>
+<div>
 
 The second receiver compares the identifier in the reply with the
 one it is waiting for. A’s reply leaves B pending. Now suppose
@@ -1233,6 +1624,9 @@ acceptance intact.
 This time I can say exactly what *ready* means. The actuator has
 acknowledged acceptance of B. How much torque has appeared at
 the shaft?
+
+</div>
+</div>
 
 [q3-services]: https://www.autosar.org/fileadmin/standards/R24-11/CP/AUTOSAR_CP_SWS_OS.pdf#page=72
 [q3-sync]: https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=36
@@ -1257,18 +1651,30 @@ the shaft?
 
 ## What can go wrong at the wheels?
 
+<div class="text-pair">
+<div>
+
 Suppose I bring the equation, the code and a plot of the torque
 request to a design review. You’ve seen the controller reject
 the late reply for A. Where would you put the next probe?
 
 I’d like one outside the computer.
 
+</div>
+<div>
+
 Imagine manoeuvring towards a wall. Take positive torque to drive
 the vehicle towards it. As the driver calls for deceleration,
 the request goes negative. The drive keeps propelling the vehicle
 briefly. Is there room to stop?
 
+</div>
+</div>
+
 ### Start with the unwanted motion
+
+<div class="text-pair">
+<div>
 
 I’ll call unintended propulsion **H1**. Put a person between the
 vehicle and the wall and those last centimetres matter. How fast
@@ -1276,11 +1682,17 @@ are we going? How far away is the wall? What are the brakes doing,
 how does the drive respond and how long does the unintended torque
 last? The acknowledgement test tells me none of that.
 
+</div>
+<div>
+
 A hazard analysis raises these questions early enough to influence
 the design. [ISO 26262-3:2018][q-concept] covers defining the system,
 analysing hazards, assessing risk and developing a functional safety
 concept. I’m examining one situation. A real decision needs the
 team responsible for the whole vehicle, including brakes and drive.
+
+</div>
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -1309,10 +1721,16 @@ applies to every successive pair of commands.
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 The owner needs the request’s identity as well as its contents.
 Permission must belong to that request at the point of use.
 Checking the identity, getting interrupted and granting permission
 to whatever is now current would give us another race.
+
+</div>
+<div>
 
 Trace the diagram backwards from the result. In test **T1**, B
 was already pending when A’s reply arrived. That gives me evidence about
@@ -1323,6 +1741,9 @@ Suppose the drive never receives B. It could continue to act on an
 earlier request while our beautifully behaved receiver waits for
 a reply. Rejecting the old reply and stopping the old action are
 two quite different operations.
+
+</div>
+</div>
 
 ### Which controller gets the last word?
 
@@ -1358,12 +1779,18 @@ I can start by sketching who could supply each piece of evidence.
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 If the protective function computes its expected torque from the
 same mixed pair of fields as the controller, both can agree on
 +80 N·m. I would ask the designer to trace the two paths back to
 their sources. Where could one mistake defeat both checks? What
 observation would still tell us something had gone wrong? A second
 task on a diagram is an inexpensive way of drawing independence.
+
+</div>
+<div>
 
 The same question came up in the [Therac-25 corrective
 action][q-corrective]. The proposed changes included hardware
@@ -1373,7 +1800,13 @@ hardware interlock. One protection concerns what the machine
 delivered. The other concerns whether it should have been allowed
 to start.
 
+</div>
+</div>
+
 ## What would convince you the fix works?
+
+<div class="text-pair">
+<div>
 
 I would begin by asking to see T1 fail.
 
@@ -1384,10 +1817,16 @@ fail the check. Now put back the guard and run exactly the
 same test. If both versions pass, I want to examine the test before
 I examine the fix.
 
+</div>
+<div>
+
 Why stop there? Suppose the test waits for *both* replies and then
 checks whether B has permission. By then the reply to B has arrived.
 Both versions can give the right final answer. The entire defect
 fits between two observations.
+
+</div>
+</div>
 
 ### What has the test exercised?
 
@@ -1427,6 +1866,9 @@ condition at a time.
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 Deliberately delaying, duplicating or discarding a message is
 **fault injection**. [ISO 26262-6:2018, §D.2.4][q-software] discusses
 delayed, repeated and out-of-order messages in an informative annex.
@@ -1437,11 +1879,17 @@ to stay asleep would tell us very little. I want the record to show
 that the intended overlap occurred, or that the protection made it
 impossible.
 
+</div>
+<div>
+
 Look again at the timeout row. How could you decide that it
 had passed? We still owe the tester a duration, a starting event,
 a place to observe the response and an allowable measurement error.
 That missing time limit is a design defect I can find before I run
 the first test.
+
+</div>
+</div>
 
 ### Put the controller on the bench
 
@@ -1483,12 +1931,51 @@ software from the drive’s response?
 </div>
 </div>
 
-I’d compare the time from request to output with the time from
-output to motion. Could the vehicle respond before we got the reply?
+<div class="pair">
+<div class="explain">
+
+I’d record all five events on a common clock and compare the time
+from request to output with the time from output to motion.
+Could the vehicle respond before we got the reply?
+
+Read each sequence from the top. In both, the owner waits for
+the reply before granting permission. In which sequence is the
+vehicle already responding by then?
+
+</div>
+<div class="exhibit">
+
+<Comparison
+  compact
+  caption="Two hypothetical orders on the bench"
+  columns={[
+    ['Step', 'start'], ['Reply first', 'start'], ['Motion first', 'start'],
+  ]}
+  rows={[
+    ['1', 'Request', 'Request'],
+    ['2', 'Output B', 'Output B'],
+    ['3', 'Reply', 'Motion'],
+    ['4', 'Permission', 'Reply'],
+    ['5', 'Motion', 'Permission'],
+  ]}
+/>
+
+</div>
+</div>
+
+<div class="text-pair">
+<div>
+
+In the second sequence the drive has already acted on B while
+the reply is still on its way. Timing the reply alone would
+overestimate the delay to the start of motion.
 
 What did recording the trace cost? A diagnostic routine that
 disables interrupts to copy a buffer can change the very order
 I’m trying to observe.
+
+</div>
+<div>
 
 If my simulator drops torque the instant a message expires,
 I may have programmed the answer I wanted into the bench. How was
@@ -1497,17 +1984,29 @@ loss? **Verification** asks whether the implementation meets the
 stated requirements. **Validation** takes us back to the manoeuvre
 and asks whether the vehicle meets the need in use.
 
+</div>
+</div>
+
 ### What does a quality system add?
+
+<div class="text-pair">
+<div>
 
 I want the next engineer changing the receiver to know which
 arguments the change might invalidate. Whoever discovers a missing
 test needs the means to get it run and the authority to raise an
 unresolved objection. That takes some organisation.
 
+</div>
+<div>
+
 [ISO 26262-6:2018][q-software] follows automotive software from
 safety requirements through architecture, implementation,
 verification and embedded software testing. [Part 8][q-support]
 covers configuration, change and requirements management.
+
+</div>
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -1546,20 +2045,31 @@ from checking consistency.
 
 ## Would you authorise this release?
 
+<div class="text-pair">
+<div>
+
 Suppose the team now asks to put the new software into vehicles.
 You have the result of the guarded experiment and the timing
 calculation. You have heard my proposals for further tests. Keep
 separate the tests we have proposed and the results we actually
 have.
 
+</div>
+<div>
+
 Choose the release decision you could defend from the evidence.
 Give one reason for it before you read the finding.
 
-<Review />
+</div>
+</div>
+
+<Review>
 
 I would **hold the release**. Here is one question I would take
 back to the designer. Where does the command identifier come from
 when the controller restarts?
+
+</Review>
 
 ### Two different commands with the same number
 
@@ -1569,6 +2079,10 @@ when the controller restarts?
 Suppose the counter starts at 1. The controller restarts before
 its first reply arrives. The peer keeps running.
 
+I’ll call the two runs of the controller sessions I and II.
+Those labels are in my notebook. The only identifier in a reply
+is the number the controller sent with the command.
+
 Follow the two commands across the restart. When the old reply
 finally arrives, what will the comparison return?
 
@@ -1577,24 +2091,35 @@ finally arrives, what will the comparison return?
 
 <Comparison
   caption="Two sessions, one identifier"
-  columns={[['Event', 'start'], ['Pending ID', 'end'], ['Reply ID', 'end']]}
+  columns={[['Step', 'start'], ['Controller', 'start'], ['Peer', 'start']]}
   rows={[
-    ['First command', '1', 'None yet'],
-    ['New command after restart', '1', 'None yet'],
-    ['First reply arrives', '1', '1'],
+    ['1', 'Session I. Sends A with ID 1', 'Accepts A and sends reply 1'],
+    ['2', 'Restarts before the reply arrives', 'Keeps running'],
+    ['3', 'Session II. Sends B with ID 1', 'Has yet to receive B'],
+    ['4', 'Receives reply 1 while waiting for ID 1', 'Still waiting for B'],
   ]}
 />
 
 </div>
 </div>
 
-Equal. The little function has passed its unit test again.
+<div class="text-pair">
+<div>
+
+Equal. The pending ID is 1 for B. The reply carries 1 for A.
+The little function has passed its unit test again, and the
+controller has just authorised a command the peer has yet to see.
 
 The designers might show that no reply can survive a restart in
 this architecture. They might distinguish one operating session
 from the next. Either way, I need to see the argument, including
 what happens when only one participant restarts and when a finite
-counter comes back to a previously used value. I would ask someone
+counter comes back to a previously used value.
+
+</div>
+<div>
+
+I would ask someone
 independent of the implementation to challenge the argument and
 check the restart case on the proposed release build. Repeating
 T1 a million times within one session would leave this question
@@ -1604,6 +2129,9 @@ This concern travels well beyond the automotive industry.
 [NASA’s guidance for safety-critical software][q-nasa] brings
 restart, command ordering, prerequisites and the time available
 to respond to a fault into the same set of design questions.
+
+</div>
+</div>
 
 ### Which software did we test?
 
@@ -1630,7 +2158,7 @@ and expected results.
   columns={[['Item', 'start'], ['Evidence to match', 'start']]}
   rows={[
     ['Build', 'Source revision, tool versions and options, executable'],
-    ['Scheduling', 'Generated runtime environment and OS configuration'],
+    ['Scheduling', 'Receiving runnable’s task and priority in the generated runtime environment and OS configuration'],
     ['Installation', 'Hardware revision and calibration'],
     ['Test report', 'Executable tested, hardware and bench configuration'],
   ]}
@@ -1639,10 +2167,16 @@ and expected results.
 </div>
 </div>
 
+<div class="text-pair">
+<div>
+
 [SUP.8.BP5 and BP7][q-baseline] concern establishing and checking
 baselines. [SPL.2.BP3–5][q-release] bring the question right up to
 delivery. Can we identify this release, reconstruct it from
 controlled items and show that it satisfied the approval criteria?
+
+</div>
+<div>
 
 I would keep the objection open until the relevant evidence had
 been reviewed. The person responsible for quality assurance needs
@@ -1651,12 +2185,21 @@ date is tomorrow. [SUP.1.BP1][q-independence] addresses that
 independence. An assessment of the team’s processes cannot tell me
 the torque that appeared at the shaft.
 
+</div>
+</div>
+
 ### When a fault refuses to happen twice
+
+<div class="text-pair">
+<div>
 
 After the first Tyler accident, engineers spent a day trying to
 reproduce the malfunction without success. After the second, the
 [operator and hospital physicist][q-tyler] managed to reproduce it.
 What should I do about an intermittent fault in the meantime?
+
+</div>
+<div>
 
 For a report of unintended propulsion I’d preserve the observations,
 identify affected builds and conditions, alert those responsible
@@ -1664,6 +2207,9 @@ for the vehicles at risk and seek an immediate containment decision.
 Investigation can continue while people are protected.
 [SUP.9][q-problem] follows a problem from first record through
 impact analysis, urgent action and alerts to closure.
+
+</div>
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -1698,12 +2244,18 @@ questions for anyone inclined to dismiss software quality as paperwork.
 
 ### What had the machine verified?
 
+<div class="text-pair">
+<div>
+
 The operator could see the corrected prescription. The machine had
 progressed far enough through its checks to announce readiness.
 The [reconstruction of the Tyler failure][q-tyler] shows how the
 parameters governing the beam and the physical configuration could
 still belong to different choices. The word *ready* gave the
 operator no way to see that disagreement.
+
+</div>
+<div>
 
 I can get the sign wrong in a control equation. I can also get
 the sign right, calculate −10 N·m and leave the drive acting on
@@ -1713,6 +2265,9 @@ the wall depends on me getting both parts right.
 What I find reckless is knowing that both failures are possible
 and accepting a plot of the control law as sufficient evidence to
 release the machine.
+
+</div>
+</div>
 
 [q-concept]: https://www.iso.org/standard/68385.html
 [q-software]: https://www.iso.org/standard/68388.html

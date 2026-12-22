@@ -25,14 +25,25 @@ import Chain from '../components/adders/Chain.astro';
 import Timing from '../components/adders/Timing.astro';
 import Challenge from '../components/adders/Challenge.astro';
 
+<div class="text-pair">
+<div>
+
 How can a column with two zeros in it give a sum of one?
 
 Write `0111` above `0001`. Cover the rightmost three columns with a
-slip of paper. I can see two zeros on the left. If I add the numbers,
-the only 1 in the answer goes in that very column.
+slip of paper.
+
+</div>
+<div>
+
+I can see two zeros on the left. If I add the numbers, the only 1
+in the answer goes in that very column.
 
 What do I need to know about the six digits under the paper to get
 that bit right?
+
+</div>
+</div>
 
 ## What reaches the eights column?
 
@@ -57,6 +68,8 @@ does the first carry come from? How does it reach the eights?
 
 </div>
 
+<div class="text-pair">
+
 Read the weights from right to left. They double at each step.
 Exchange two ones for a two. Pair it with the two already in
 the next column and we have a four. The fours column also has a four
@@ -65,6 +78,8 @@ waiting. Together they make the eight we were looking for.
 Move the paper one place to the right. Now I need to know whether
 the last two columns contribute a four. We can keep doing this all
 the way down to the question of whether two bits add up to two.
+
+</div>
 
 ## The half adder
 
@@ -86,9 +101,15 @@ $$
 </div>
 </div>
 
+<div class="text-pair">
+
 I use low for a signal at 0 and high for a signal at 1. Read the
-carry before the sum. With inputs `01` there’s a single unit to
-write under the line, so the two output bits read `01` as well.
+carry before the sum.
+
+With inputs `01` there’s a single unit to write under the line, so
+the two output bits read `01` as well.
+
+</div>
 
 ### Which row rules out OR?
 
@@ -188,6 +209,8 @@ half adder?
 
 <OneBit fullAdder />
 
+<div class="text-pair">
+
 For the original inputs 1, 0, 1, the first pair gives $P = 1$ and
 $G = 0$. The second half adder has two ones, so $S = 0$ and $H = 1$.
 The carry comes from the second half.
@@ -195,6 +218,8 @@ The carry comes from the second half.
 With 1, 1, 1, the first half supplies the carry. Now $G = 1$ and
 $P = 0$, so $H = 0$. The incoming 1 ends up in $S$. Both rows send
 a 1 to the next column.
+
+</div>
 
 ### Why the carries can share an OR gate
 
@@ -270,18 +295,28 @@ Only a mixed pair leaves the question open.
 </div>
 </div>
 
+<div class="pair">
+<div class="explain">
+
 The shared carry input starts at 1. Two circuits give a high output.
 Which one will stay high when you switch the input to zero?
 
+Read across each row. Which stage ignores its carry input and
+always produces a zero? Which one copies every change?
+
+</div>
+
 <Modes />
+
+</div>
+
+<div class="pair">
+<div class="explain">
 
 The pair of ones **generates** its own carry. The mixed pair
 **propagates** either input value, including zero. A pair of zeros
 **kills** the carry. In that last case an incoming 1 still contributes
 to the sum bit.
-
-<div class="pair">
-<div class="explain">
 
 We already have signals for generating and propagating. $G$ detects
 a pair of ones and $P$ detects a mixed pair. Substitute for $H$ in
@@ -304,6 +339,8 @@ done here, we need the XOR definition.
 
 ## The ripple-carry adder
 
+<div class="text-pair">
+
 Number the columns from zero at the right. Bit 0 takes a carry
 $C_0$ and produces $C_1$. Connect that output to the carry input of
 bit 1. Repeat the connection at each boundary and we have a
@@ -313,6 +350,8 @@ For seven plus one, set $C_0 = 0$. We could use a half adder at bit 0
 if that input were always zero. A full adder lets us connect another
 word below this one and take its final carry as our $C_0$.
 
+</div>
+
 ### Four experiments with four bits
 
 Start with `0111 + 0001`. In each addition, follow the arrows
@@ -321,9 +360,15 @@ The bar in the result separates the final carry from the stored word.
 
 <Chain />
 
+<div class="text-pair">
+
 For a longer path, select eight bits and add 255 to zero. Raise
-$C_0$. Every pair propagates, so all eight sum bits fall to zero and
-the final carry rises to one. The whole answer is 256.
+$C_0$. How far does the change travel?
+
+Every pair propagates, so all eight sum bits fall to zero and the
+final carry rises to one. The whole answer is 256.
+
+</div>
 
 ### Why one wire suffices at every boundary
 
@@ -470,6 +515,9 @@ $$
 
 ## When can I trust the result?
 
+<div class="text-pair">
+<div>
+
 So far we have read the outputs after the gates have settled. Suppose
 I watch a four-bit adder go from fifteen to sixteen. Could I see it
 read twelve along the way?
@@ -477,6 +525,9 @@ read twelve along the way?
 Hold $A$ at `1111` and $B$ at `0000`. Let the circuit settle with
 $C_0 = 0$. At time zero I raise $C_0$ and leave everything else at
 the inputs alone.
+
+</div>
+<div>
 
 I give each two-input gate one unit of delay and the wires none.
 Every stage has already computed $P = 1$ and $G = 0$. From the carry
@@ -487,14 +538,22 @@ Compare this path with a second case in which $A$ is `1011`.
 In both plots, start at tick 8 and go back one tick. What changes
 between ticks 7 and 8, if anything?
 
+</div>
+</div>
+
 <Timing />
 
 ### Two different readings of twelve
 
-Both plots use the same time scale. The top trace of each shows
-$C_0$. Below it, each pair of traces shows the sum bit and the carry
-leaving a stage. Time −1 shows the initial state. Each sample includes
-the changes at its tick.
+<div class="text-pair">
+
+The top trace of each plot shows $C_0$. Below it, each pair of
+traces shows the sum bit and the carry leaving a stage.
+
+Both plots use the same time scale. Time −1 shows the initial state.
+Each sample includes the changes at its tick.
+
+</div>
 
 <div class="pair">
 <div class="explain">
@@ -535,6 +594,9 @@ interval before the sampling edge.
 
 ### The cost of one more bit
 
+<div class="text-pair">
+<div>
+
 The step-by-step addition shows dependencies. In hardware all the
 stages can work out their own $P$ and $G$ in parallel. Once those are
 stable, each propagating stage adds two gate delays to the path
@@ -544,11 +606,17 @@ For $n$ propagating stages, $C_n$ changes after $2n$ delays. The
 highest sum bit changes after $2(n-1)+1$ delays. Doubling the width
 doubles the delay to the last carry in this experiment.
 
+</div>
+<div>
+
 Those times belong to this model. A change to $A$ or $B$ may first
 have to pass through the gates producing $P$ and $G$. In hardware,
 rise and fall times, the load on each output and the wiring also
 matter. The [critical path][mit] is the one with the greatest delay
 from an input to an output in the actual circuit.
+
+</div>
+</div>
 
 ## Build a carry path
 
@@ -567,11 +635,16 @@ where can the eight come from?
 
 </div>
 
+<details>
+<summary>Compare two solutions</summary>
+
 Try `1001 + 0011`. The two low pairs generate and propagate in that
 order. The next pair turns the incoming carry into a four. The
 eight comes from $A$. Exchange just the two bits in the twos column.
 You get `1011 + 0001`, with the same sum and the same carry at every
 boundary.
+
+</details>
 
 ## Looking ahead across two columns
 
@@ -619,6 +692,8 @@ $$
 </div>
 </div>
 
+<div class="text-pair">
+
 We’ve replaced $C_2$ with an expression in $G_1$, $P_1$ and $C_1$.
 The block can work out whether it generates or propagates from
 the operand bits while the ones column is still working out $C_1$.
@@ -630,6 +705,8 @@ combine adjacent groups by the same rule. A balanced tree doubles
 the span of a group at each level. [Parallel-prefix adders][brent]
 can thus achieve logarithmic logic depth, with extra gates and
 wiring to account for in the layout.
+
+</div>
 
 For `0111 + 0001` the twos and fours both propagate. The entire
 expression for $C_3$ reduces to $C_1$. The pair of ones at the far

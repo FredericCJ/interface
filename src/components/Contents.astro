@@ -5,6 +5,7 @@ import type { MarkdownHeading } from 'astro';
 import { fromHtml } from 'hast-util-from-html';
 import { visit } from 'unist-util-visit';
 import { examplesFor } from '../example-labels';
+import { markExhibits } from '../exhibits';
 import { headingAliases } from '../heading-aliases';
 
 interface Props { id: string; headings: MarkdownHeading[] }
@@ -18,11 +19,12 @@ const aliases = Map.groupBy(
 const inserts: [offset: number, html: string][] = [];
 // The rendered source determines reading order, including nested exercises.
 // Attach the same short names that Search uses to their native targets.
-const labels = new Map(Object.entries(examplesFor(article)));
 let content = await Astro.slots.render('default');
-const examples = new Map<string, string>();
-visit(fromHtml(content, { fragment: true }), 'element', node => {
-  const { id, dataFigure, tabIndex } = node.properties;
+const tree = fromHtml(content, { fragment: true });
+const examples = examplesFor(article, tree);
+markExhibits(tree, inserts);
+visit(tree, 'element', node => {
+  const { id, tabIndex } = node.properties;
   // Wrap the visible heading text so saved URLs land on the same words
   // with or without scripts. Keep the current slug on the heading itself.
   const old = typeof id === 'string' && aliases.get(id);
@@ -42,26 +44,20 @@ visit(fromHtml(content, { fragment: true }), 'element', node => {
       [end, '</span>'.repeat(saved.length + (number ? 1 : 0))],
     );
   }
-  const label = typeof id === 'string' && labels.get(id);
-  if (!label && (!dataFigure || dataFigure === 'listing')) return;
+  if (typeof id !== 'string') return;
+  const example = examples.get(id);
+  if (!example) return;
   const start = node.position?.start.offset;
-  if (typeof id !== 'string' || !label || examples.has(id)
-      || start === undefined) {
-    throw new Error('Missing or repeated example for ' + article + '#' + id);
-  }
-  const name = label.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
+  if (start === undefined) throw new Error('Missing position for #' + id);
+  const name = example.label.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
     .replaceAll('<', '&lt;');
   const focus = tabIndex === undefined ? ' tabindex="-1"' : '';
   inserts.push([start + 1 + node.tagName.length,
     ` data-example="${name}"${focus}`]);
-  examples.set(id, label);
 });
-for (const id of labels.keys()) {
-  if (!examples.has(id)) throw new Error('Missing target ' + article + '#' + id);
-}
 // Work backwards to preserve source offsets and leave the rest of the
 // rendered MDX, including highlighted code and MathML, byte for byte intact.
-for (const [offset, html] of inserts.reverse()) {
+for (const [offset, html] of inserts.sort(([a], [b]) => b - a)) {
   content = content.slice(0, offset) + html + content.slice(offset);
 }
 ---
@@ -71,8 +67,20 @@ for (const [offset, html] of inserts.reverse()) {
     {examples.size > 0 && <details class="examples">
       <summary>Examples</summary>
       <ul>
-        {Array.from(examples, ([id, label]) =>
-          <li><a href={'#' + id}>{label}</a></li>)}
+        {Array.from(examples, ([id, example]) => {
+          const { label, role, number, caption, interactive } = example;
+          const mail = label === `${role} ${number} · ${caption}`;
+          return <li><a href={'#' + id}>
+            <span class="example-key">
+              <span data-role={interactive ? role : undefined}>
+                {interactive ? 'Figure' : role}
+              </span>
+              {number && <span class="example-number">{number}</span>}
+            </span>
+            {!mail && label !== caption && <span>{label}</span>}
+            <span class="example-caption">{caption}</span>
+          </a></li>;
+        })}
       </ul>
     </details>}
     <ol>
@@ -92,6 +100,9 @@ for (const [offset, html] of inserts.reverse()) {
     const mast = document.querySelector<HTMLElement>('.mast')!;
     const details = nav.querySelector('details')!;
     const summary = details.querySelector('summary')!;
+    for (const label of nav.querySelectorAll<HTMLElement>('[data-role]')) {
+      label.textContent = label.dataset.role!;
+    }
     const links = [...nav.querySelectorAll<HTMLAnchorElement>('ol a')];
     const sections = links.map(link =>
       document.getElementById(decodeURIComponent(link.hash.slice(1))));
@@ -191,7 +202,25 @@ for (const [offset, html] of inserts.reverse()) {
     line-height: 1.35;
     text-underline-offset: .15em;
   }
-  span {
+  .examples a {
+    display: grid;
+    gap: .12rem;
+    text-decoration: none;
+  }
+  .example-key {
+    display: flex;
+    gap: .35em;
+    color: var(--subject);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+  .examples a > span:nth-child(2) {
+    text-decoration: underline;
+    font-weight: 700;
+  }
+  .examples a:hover > span:nth-child(2) { text-decoration-thickness: .13em; }
+  .examples a > span:nth-child(3) { color: var(--secondary); }
+  ol span {
     flex: none;
     white-space: nowrap;
     text-align: center;

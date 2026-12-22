@@ -846,9 +846,13 @@ package Workshop {
             column, a print break or a substituted face. A thumbnail can conceal
             a lost decimal point.";
         :>> inspection = "Log viewport or paper size, scale, theme and state.
-            Report missing geometry or unreadable text as gaps in coverage.
-            Justify each exception and retest changes.";
-        :>> related = "IF-PLATE-05 IF-QA-01 IF-QA-07 IF-QA-10 IF-FIG-13";
+            On screen measure the allocated column or full body first. Then
+            measure the whole visible frame, including controls and caption.
+            Check its centre and maximum independently. Try a tighter limit
+            and the smallest useful width. Report missing geometry or
+            unreadable text. Justify each exception and retest changes.";
+        :>> related = "IF-PLATE-05 IF-QA-01 IF-QA-07 IF-QA-10 IF-FIG-13
+            IF-VIEW-01 IF-VIEW-02";
         :>> evidence = "project";
     }
 
@@ -1372,16 +1376,19 @@ package Workshop {
     metadata <P086> entryP086 : Practice
         about InterfaceBaseline::mandatory::readingExperience::readingColumn {
         :>> heading = "Preserve the line a reader can find again";
-        :>> selector = "feature=prose";
-        :>> technique = "Use the approved 30em measure and 1.55 line height for
-            sustained reading. Keep a ragged trailing edge. Spend wider space on
-            a neighbouring example when it fits at its own readable size.";
+        :>> selector = "feature=prose medium=screen";
+        :>> technique = "For screen prose use at most 32.8em with a 1.55 line
+            height. Justify paragraphs with a natural final line. Mark up the
+            language for hyphenation and protect units, identifiers and
+            formulae. Keep an example beside the passage that explains it.";
         :>> rationale = "The return from the end of a line to the next start is
             part of every sentence. A narrow column can also split a quantity
             from its unit.";
-        :>> inspection = "Read across the paragraph containing the longest
-            expression at normal size and with the spacing overrides. Check the
-            line return, the unit and the following paragraph.";
+        :>> inspection = "Read across the longest expression at normal size
+            and with spacing overrides. At phone width look for rivers with
+            and without a dictionary. When scripting is available, turn off
+            Justify paragraphs and revisit the page. Check the line return,
+            unit and next paragraph.";
         :>> related = "IF-READ-02 IF-LAY-03 IF-REC-02 IF-REC-03 IF-QA-06";
         :>> evidence = "project";
     }
@@ -1621,9 +1628,10 @@ package Workshop {
         :>> technique = "Mark a destination heading at its leading edge.
             Reserve the link treatment for an action. Name the first thing
             a reader reaches. Give stills and experiments short, distinctive
-            names that work in Examples and Search. At the end, explain the
-            connection to the next story and leave a route back to the
-            complete index.";
+            names that work in Examples and Search. Extract each visible
+            number, role and caption for that same entry. At the end,
+            explain the connection to the next story and leave a route back
+            to the complete index.";
         :>> rationale = "A reader arriving from a saved address may have
             missed both the page introduction and the site navigation.";
         :>> inspection = "Follow the current address and its older alias by
@@ -1656,18 +1664,20 @@ package Workshop {
         about InterfaceBaseline::mandatory::composition::proximity {
         :>> heading = "Review a gap in the worked example";
         :>> selector = "width=wide feature=prose";
-        :>> technique = "When a full screen separates a claim from needed
-            evidence, try moving the actual example, dividing the question
-            or giving a dense experiment both columns. Leave a deliberate
-            pause for prediction or reflection.";
+        :>> technique = "Group short related passages under one heading.
+            Pair a claim with the example that tests it. After a full
+            experiment restore both tracks immediately for the result and
+            its interpretation. Reserve deliberate pauses for prediction
+            or reflection.";
         :>> rationale = "Filling a column with repeated evidence can make a
             reader search for a difference where none exists.";
-        :>> inspection = "Measure unpaired passages and both sides of each
-            pair. Subtract the pinned header from the viewport height. For
-            each gap that reaches this height, record the state, dimensions
-            and reason to keep, split or move the material. Check the stacked
-            reading order too. Confine sticky evidence to its section and
-            release it when it exceeds the available height or enters print.";
+        :>> inspection = "Read left then right and through the next heading.
+            Check both first lines and any unsupported run, even a short
+            one. Measure both sides of the pair. For gaps as tall as the
+            viewport below the pinned header, record the state, dimensions
+            and reason to keep, split or move the material. Check stacked
+            order too. Release sticky evidence at the section end, in print
+            or when it exceeds the available height.";
         :>> related = "IF-LAY-07 IF-READ-02 IF-QA-08 IF-QA-09";
         :>> evidence = "project";
     }

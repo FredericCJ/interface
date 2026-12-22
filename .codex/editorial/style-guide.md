@@ -14,9 +14,9 @@ closest [existing piece](../../src/articles/) before drafting.
 
 Start with something the reader can inspect. Keep one thing fixed, change
 one assumption and follow the result. Give the puzzle a short, specific
-title. Use the description to tell readers what they will be able to
-explain. Make the opening stand alone, even if the reader comes straight
-to the first paragraph.
+title. The description appears directly under the title. Tell readers
+what they will be able to explain. Begin the article with the puzzle
+itself, keeping the first paragraph intelligible on its own.
 
 For a brief, follow one observation through to a check the reader can run.
 
@@ -80,3 +80,17 @@ For a worked exercise, put the explanation within reach of the result.
 A native `details` element can defer the solution while keeping it
 available without scripts. Include the reasoning in print. Keep any
 definitions needed for the next section in the main text.
+
+## Continue the argument
+
+Put a shared question above the paragraphs or evidence it introduces.
+Start the explanation where the reader needs it. After a wide figure,
+give the observation and its interpretation a short passage each.
+For example, first trace when a waiting task finally runs. Then compare
+the time it spent on the processor with the time on the clock.
+
+Read each group from left to right, then down to the next heading.
+If you have to scroll back to find the second paragraph, split the group
+at a change of idea. Let an isolated question stand on its own when the
+reader needs time to think. See [Compose a lesson](compose-a-lesson.md)
+for the corresponding MDX.

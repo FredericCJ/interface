@@ -38,12 +38,18 @@ package DesignGuidance {
 
         requirement <'IF-REC-03'> alignmentAndEmphasis : BlogRequirement {
             doc /*
-             * Prose should have a ragged trailing edge and restrained bold emphasis.
+             * Paragraphs should preserve even word spacing, a natural final
+             * line and restrained bold emphasis.
              */
-            attribute :>> sourceRefs = "T3";
+            attribute :>> sourceRefs = "T3 U16";
             require constraint {
                 doc /*
-                 * Review the readability and density of justification and emphasis.
+                 * Inspect justified text for conspicuous gaps and rivers,
+                 * particularly at narrow widths with and without a hyphenation
+                 * dictionary. Prefer a minimum word length of six with three
+                 * characters on either side of a break where supported. Keep
+                 * units, abbreviations, code and technical tokens intact.
+                 * Review the reader’s start-aligned alternative as well.
                  */
             }
         }

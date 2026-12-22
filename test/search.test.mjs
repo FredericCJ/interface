@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fromHtml } from 'hast-util-from-html';
 import { visit } from 'unist-util-visit';
 import { readBriefs } from '../scripts/figure-briefs.mjs';
-import { searchText } from '../src/search.ts';
+import { searchText, indexExamples } from '../src/search.ts';
 
 test('search folds punctuation in words and retains technical signs', () => {
   for (const phrase of ['ripple carry', 'Ripple-Carry', 'ripple‑carry',
@@ -38,19 +38,63 @@ test('Examples covers every brief and both mail worksheets without JS', () => {
       if (dataExample !== undefined) {
         assert.equal(tabIndex, -1, article + '#' + id);
         assert.ok(dataExample.trim(), article + '#' + id);
-        targets.set(id, dataExample);
+        const role = {
+          static: 'Figure', trace: 'Figure', live: 'Figure',
+          exercise: 'Exercise', inspection: 'Inspect',
+        }[node.properties.dataFigure ?? 'exercise'];
+        let caption = '';
+        visit(node, 'element', el => {
+          if (el.tagName !== 'figcaption' &&
+            !el.properties.className?.includes('exercise-title')) return;
+          visit(el, child => {
+            if (child.properties?.className?.includes('figure-label')) {
+              return 'skip';
+            }
+            if (child.type === 'text') caption += child.value;
+          });
+          return false;
+        });
+        targets.set(id, { label: dataExample, role, caption });
       }
       if (!className?.includes('examples')) return;
       visit(node, { type: 'element', tagName: 'a' }, link => {
         const segments = [];
         visit(link, 'text', text => segments.push(text.value));
-        links.push([link.properties.href, segments.join('')]);
+        links.push([link.properties.href, segments.join(' ')]);
       });
     });
     assert.deepEqual([...targets.keys()].sort(), expected.sort(), article);
-    const keys = [...targets.values()].map(searchText);
+    const keys = [...targets.values()].map(t => searchText(t.label));
     assert.equal(new Set(keys).size, expected.length, article);
-    assert.deepEqual(links, [...targets].map(([id, name]) => ['#' + id, name]),
-      article);
+    assert.deepEqual(links.map(([href]) => href),
+      [...targets.keys()].map(id => '#' + id), article);
+    const compact = text => text.replaceAll('·', '').replace(/\s+/gu, ' ').trim();
+    for (const [href, text] of links) {
+      const { label, role, caption } = targets.get(href.slice(1));
+      assert.ok(compact(text).includes(compact(label)), href + ' ' + text);
+      assert.ok(compact(text).startsWith(role + ' '), href + ' ' + text);
+      const [number] = caption.trim().match(/^\d+\b/u) ?? [''];
+      const title = compact(caption.trim().slice(number.length));
+      assert.ok(compact(text).startsWith(compact(role + ' ' + number)), href);
+      assert.ok(title && compact(text).endsWith(title), href + ' ' + text);
+    }
   }
+});
+
+test('only distinctive caption words suggest a subordinate link', () => {
+  const quote = {
+    id: 'schedule', label: 'One core', caption: 'Which task missed the deadline?',
+    prefix: 'Trace 13', aliases: ['Priority inversion'],
+  };
+  const examples = indexExamples([quote, {
+    ...quote, id: 'delay', label: 'Two cores', prefix: 'Figure 14',
+    aliases: [], caption: 'What delayed the task?',
+  }]);
+  for (const term of ['One core', quote.caption, quote.prefix, 'Priority inversion']) {
+    assert.equal(examples.match(searchText(term)).exact.id, 'schedule');
+  }
+  assert.equal(examples.match('deadline').suggestion.id, 'schedule');
+  assert.deepEqual(examples.match('task'), {});
+  assert.deepEqual(examples.match('sched'), {});
+  assert.deepEqual(examples.match(''), {});
 });

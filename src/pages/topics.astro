@@ -81,6 +81,25 @@ const topics = topicDirectory(await latest());
     font-weight: 700;
     text-decoration: none;
   }
+  /* Finish a row of one with the titles next to their subject.
+     Keep its heading on the same track as the subjects above it. */
+  @container page (41rem <= width < 65rem) {
+    .topic:last-child:nth-child(2n + 3) {
+      grid-column: 1 / -1;
+      grid-row: auto;
+      grid-template: auto / subgrid;
+      align-items: center;
+    }
+  }
+  @container page (width >= 65rem) {
+    .topic:last-child:nth-child(3n + 4) {
+      grid-column: 1 / -1;
+      grid-row: auto;
+      grid-template: auto / subgrid;
+      align-items: center;
+      & ul { grid-column: 2 / -1; }
+    }
+  }
   @container page (width < 16rem) {
     header { flex-direction: column; }
   }

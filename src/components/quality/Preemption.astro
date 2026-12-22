@@ -6,10 +6,11 @@ import Transport from '../adders/Transport.astro';
 import { schedule } from '../../logic/quality/shared';
 
 const { events } = schedule('Between');
+const checkpoint = events.findIndex(event => event.task === 'Edit') + 1;
 const notes = [
   'The shared request is A. Ready is clear. Check has no copy yet.',
   'Check reads A. The private copy and the shared request agree.',
-  'Edit takes the core, writes B and clears ready. Check still holds A.',
+  'Edit takes the core, writes B and clears ready.',
   'Check resumes and approves A. Ready is now set beside B.',
 ];
 const fields = [
@@ -18,7 +19,7 @@ const fields = [
 ---
 <Panel id="one-processor" number={7} kind="trace"
   title="Which task has the processor?"
-  hint="Choose Trace from start. Watch the copy while Edit runs.">
+  hint="Use Previous and Next to follow Check’s copy.">
   <table class="schedule" data-play-region>
     <caption>
       Follow the thick line from left to right. Each column shows the
@@ -54,9 +55,12 @@ const fields = [
         <tr>
           <th scope="row">{title}</th>
           {events.map(({ state }, i) =>
-            <td data-step={i+1}><span>
-              {key === 'ready' ? state.ready ? 'Yes' : 'No' : state[key]}
-            </span></td>
+            <td data-step={i+1}
+              class:list={{ predict: key === 'copy' && i+1 === checkpoint }}>
+              <span>
+                {key === 'ready' ? state.ready ? 'Yes' : 'No' : state[key]}
+              </span>
+            </td>
           )}
         </tr>
       )}
@@ -66,18 +70,22 @@ const fields = [
     {events.map(({ task, state, label }, i) =>
       <li data-step={i+1} data-task={task}>
         <strong>{task} · {label}</strong>
-        <span>Request {state.request}. Copy {state.copy}.
+        <span>Request {state.request}.
+          Copy <span class:list={{ predict: i+1 === checkpoint }}>
+            <span>{state.copy}</span></span>.
           Ready {state.ready ? 'yes' : 'no'}.</span>
       </li>
     )}
   </ol>
   <Transport label="Follow Check and Edit" />
-  <div class="q-fallback">
-    {notes.slice(1, -1).map(text => <p>{text}</p>)}
-  </div>
+  <details class="q-fallback">
+    <summary>See what happens when Check resumes</summary>
+    {notes.slice(1).map(text => <p>{text}</p>)}
+  </details>
   <p class="q-result" role="status" aria-atomic="true"
-    data-notes={JSON.stringify(notes)} data-play-region>
-    {notes.at(-1)}
+    data-notes={JSON.stringify(notes)} data-checkpoint={checkpoint}
+    data-play-region data-live hidden>
+    {notes[checkpoint]}
   </p>
 </Panel>
 <script>
@@ -87,7 +95,9 @@ const fields = [
     const cells = panel.querySelectorAll<HTMLElement>('[data-step]');
     const note = panel.querySelector<HTMLElement>('[data-notes]')!;
     const notes: string[] = JSON.parse(note.dataset.notes!);
-    player(panel, notes.length - 1, (index, forward) => {
+    const last = notes.length - 1;
+    const trace = player(panel, last, (index, forward) => {
+      panel.toggleAttribute('data-complete', index === last);
       for (const cell of cells) {
         const step = Number(cell.dataset.step);
         cell.classList.toggle('pending', step > index);
@@ -96,6 +106,8 @@ const fields = [
       }
       note.textContent = notes[index];
     }, 2300);
+    trace.seek(Number(note.dataset.checkpoint));
+    note.hidden = false;
     panel.dataset.enhanced = '';
   }
 </script>
@@ -157,10 +169,36 @@ const fields = [
     border-inline-start: var(--rule);
   }
   .values tr:nth-child(2) { background: var(--highlight); }
-  .values .pending span, .pending .sr-only,
-  .compact .pending span { visibility: hidden; }
-  .values .pending { position: relative; }
-  .values .pending::after { content: '…'; position: absolute; inset: .45rem 0; }
+  @media screen {
+    .values .pending span, .pending .sr-only,
+    .compact .pending > span { visibility: hidden; }
+    .values .pending { position: relative; }
+    .values .pending::after {
+      content: '…';
+      position: absolute;
+      inset: .45rem 0;
+    }
+
+    /* Reserve the final event's space in both views. The saved copy is
+       the prediction, so mask it at the interruption as well. */
+    :global(#one-processor:not([data-complete], :has(details[open]))) {
+      & [data-step="3"] > :not(b), & .predict > span { visibility: hidden; }
+      & .predict, & [data-step="3"] { position: relative; }
+      & .predict::after, & .values [data-step="3"]::after {
+        content: '?';
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+      }
+      & .compact [data-step="3"] { color: var(--ink); }
+      & .compact [data-step="3"]::after {
+        content: '?';
+        position: absolute;
+        inset: 0 auto auto 1.8rem;
+      }
+    }
+  }
   .compact { display: none; }
   @container (width < 26rem) {
     th:first-child { width: 5.5rem; }
@@ -170,8 +208,12 @@ const fields = [
   @container (width < 16rem) {
     .schedule { display: none; }
     .compact { display: block; padding: 0; list-style-position: inside; }
-    .compact li { border-left: .16rem solid; padding-inline-start: .5rem; }
-    .compact span { display: block; color: var(--ink); }
+    .compact li {
+      border-left: .16rem solid;
+      padding-inline-start: .5rem;
+      text-align: start;
+    }
+    .compact li > span { display: block; color: var(--ink); }
     .compact .current { border-left: .32rem double; }
     .compact .pending { border-left-style: dashed; }
   }

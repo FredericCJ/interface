@@ -150,6 +150,8 @@ class GuideTests(unittest.TestCase):
                 guide.Catalogue()
 
     def test_static_media_and_script_states(self):
+        self.assertNotIn('P086', ids(self.book.resolve(medium=['print'])))
+        self.assertIn('P086', ids(self.book.resolve(scripts=['off'])))
         for arg in (dict(medium=['print']), dict(scripts=['off'])):
             query = self.book.resolve('binary-adders', 'timing-diagram', **arg)
             self.assertIn('P091', ids(query))
